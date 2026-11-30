@@ -22,9 +22,9 @@ test("le mode invité du professionnel ne laisse jamais le profil seul : compara
 
 test("l'espace patient a un petit bouton « Mode invité » à droite de l'étape 1", () => {
   const source = read("src/components/PatientConsultationFlow.tsx");
-  assert.match(source, /<span className="eyebrow">Étape 1<\/span>\s*<button[^>]*onClick=\{\(\) => setGuestOpen[\s\S]*Mode invité<\/button>/);
-  assert.match(source, /\{guestOpen && <PatientGuestProfessional /);
-  assert.match(source, /<PatientGuestConsultations refreshKey=\{guestRefresh\} \/>/);
+  assert.match(source, /<span className="eyebrow">Étape 1<\/span>\s*\{guestMode && <button[^>]*onClick=\{\(\) => setGuestOpen[\s\S]*Mode invité<\/button>/);
+  assert.match(source, /\{guestMode && guestOpen && <PatientGuestProfessional /);
+  assert.match(source, /\{guestMode && <PatientGuestConsultations refreshKey=\{guestRefresh\} \/>/);
 });
 
 test("côté patient, le médecin est identifié puis la consultation est enregistrée SANS signature, en attente", () => {
@@ -50,7 +50,7 @@ test("le médecin relit chaque consultation dans le formulaire habituel, prérem
   assert.match(source, /function reviewGuest[\s\S]*setClinical\(\{ selected: \[\], other: draft\.clinical_exam/);
   assert.match(source, /guest_consultation_id: guestPending\.id/);
   assert.match(source, /Quitter la relecture/);
-  assert.match(source, /!pending && !guestPending && <button[\s\S]*?waitResults/, "pas d'attente de résultats sur un accès fermé");
+  assert.match(source, /!pending && !guestPending && pilotOpen\("laboratory"\) && <button[\s\S]*?waitResults/, "pas d'attente de résultats sur un accès fermé");
   assert.match(source, /const selectedGrant = guestPending \? null :/, "pas de saisie de mesure pendant la relecture");
   assert.match(read("src/components/ProfessionalGuestToConfirm.tsx"), /Je ne la reconnais pas/);
 });

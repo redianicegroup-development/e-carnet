@@ -12,6 +12,7 @@ import { initials, useSpaceAccount } from "./shell/SpaceShell";
 import { profileInitials, type PatientProfileEntry } from "../lib/patient-profiles";
 import { Icon } from "./ui/Icon";
 import { SectionIntro } from "./ui/InfoTip";
+import { usePilotFeature } from "./shell/usePilot";
 
 type EmergencyCard = {
   first_name: string;
@@ -72,7 +73,9 @@ export function PatientEmergencyCardSettingsClient({ variant = "patient", profil
     } finally { setExporting(false); }
   }
 
-  const publicUrl = card.qr_enabled && card.qr_token && typeof window !== "undefined" ? `${window.location.origin}/urgence/${encodeURIComponent(card.qr_token)}` : "";
+  // Pilotes : la lecture publique par QR (secours) n'ouvre qu'au pilote 2 ; avant, la carte reste visible de son titulaire sans lien public.
+  const publicOpen = usePilotFeature("emergency_card_public");
+  const publicUrl = publicOpen && card.qr_enabled && card.qr_token && typeof window !== "undefined" ? `${window.location.origin}/urgence/${encodeURIComponent(card.qr_token)}` : "";
   async function disableQr() {
     const ok = await confirm({ title: "Désactiver le QR ?", message: "Le QR cessera immédiatement de donner accès à votre carte virtuelle.", note: "Il n’est plus possible de le réactiver.", confirmLabel: "Désactiver", cancelLabel: "Garder le QR", mood: "question", tone: "danger" });
     if (!ok) return;

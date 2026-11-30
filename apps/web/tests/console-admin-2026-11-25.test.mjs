@@ -1,4 +1,4 @@
-// Console d'administration du 25/11/2026 : profil grid, huit onglets, utilisateurs, indicateurs, portail de surveillance séparé,
+// Console d'administration du 25/11/2026 : profil grid, neuf onglets (dont « Pilotage »), utilisateurs, indicateurs, portail de surveillance séparé,
 // suspension et suppression immédiates, récupération retirée, bannières sans lien ni texte.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -10,10 +10,10 @@ const read = (rel) => readFileSync(new URL(rel, root), "utf8");
 const api = (rel) => readFileSync(new URL(`../api/apps/identity/${rel}`, root), "utf8");
 const walk = (dir) => readdirSync(dir).flatMap((name) => { const path = join(dir, name); return statSync(path).isDirectory() ? walk(path) : [path]; });
 
-test("la console tient en huit onglets : la barre du bas ne masque plus les pages", () => {
+test("la console tient en neuf onglets : la barre du bas ne masque plus les pages", () => {
   const page = read("src/app/admin/page.tsx");
   const ids = [...page.matchAll(/\{ id: "([a-z-]+)", label: "[^"]+", short: "[^"]+", icon: "[a-z]+" \}/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ["overview", "users", "establishments", "billing", "banners", "audit", "feedback", "settings"]);
+  assert.deepEqual(ids, ["overview", "pilot", "users", "establishments", "billing", "banners", "audit", "feedback", "settings"]);
   assert.doesNotMatch(page, /AdminRecoveryClient|AdminOperationsClient|AdminAccountActionRequestsClient/);
   const css = read("src/app/globals.css");
   assert.match(css, /\.space--admin \.sb__list \{[^}]*flex-wrap: nowrap/, "une seule ligne d'onglets");

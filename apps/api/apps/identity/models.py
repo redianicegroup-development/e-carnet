@@ -382,3 +382,30 @@ class LoginEvent(models.Model):
 
     def __str__(self):
         return f"{self.get_outcome_display()} · {self.user_id} · {self.created_at:%d/%m/%Y %H:%M}"
+
+
+class PlatformPilot(models.Model):
+    """Niveau de pilote de la plateforme : une seule ligne (pk = 1), réglée par le superadministrateur dans la console (onglet « Pilotage »).
+
+    Pilote 1 : la consultation de bout en bout ; pilote 2 : le suivi au quotidien et la famille ; pilote 3 : toute l'application.
+    Sans ligne, le niveau vient de `ECARNET_PILOT_LEVEL` (3 par défaut). Le catalogue des fonctions et leur niveau sont dans `pilot.py`.
+    Baisser le niveau cache des fonctions sans rien supprimer : en le remontant, les données réapparaissent."""
+    LEVELS = ((1, "Pilote 1 — la consultation"), (2, "Pilote 2 — le suivi et la famille"), (3, "Pilote 3 — toute l’application"))
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    level = models.PositiveSmallIntegerField(choices=LEVELS, default=3, validators=[MinValueValidator(1), MaxValueValidator(3)])
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "niveau de pilote"
+        verbose_name_plural = "niveau de pilote"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+        from .pilot import clear_pilot_cache
+        clear_pilot_cache()
+
+    def __str__(self):
+        return self.get_level_display()

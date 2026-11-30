@@ -30,6 +30,7 @@ import { purgeOfflineCache } from "../../lib/offline-cache";
 import { NETWORK_RESTORED_EVENT, OFFLINE_NO_COPY_MESSAGE } from "../../lib/network-status";
 import { useNetwork } from "../network/NetworkProvider";
 import { RevocationNotices, type RevocationNotice } from "../RevocationNotices";
+import { lockedFeatureForPath, type PilotState } from "../../lib/pilot";
 
 export type SpaceAccount = {
   id: string;
@@ -44,6 +45,8 @@ export type SpaceAccount = {
   patient_profile: { completed: boolean; id: string | null };
   /** Motifs de révocation pas encore lus (rattachement ou accès de laboratoire retiré par un établissement). */
   revocation_notices?: RevocationNotice[];
+  /** Niveau de pilote et fonctions ouvertes (absent avec une API antérieure : tout reste ouvert). */
+  pilot?: PilotState;
 };
 
 const AccountContext = createContext<SpaceAccount | null>(null);
@@ -317,6 +320,14 @@ export function SpaceShell({ space, children }: { space: SpaceId; children: Reac
     if (spaceRedirect) router.replace(spaceRedirect);
   }, [spaceRedirect, router]);
 
+  // Pilotes : une page dont la fonction est fermée (lien direct, favori, notification) renvoie à l'accueil de l'espace.
+  // L'espace laboratoire entier dépend du pilote 3 : on y affiche un message au lieu de rediriger (son accueil est fermé aussi).
+  const pilotLock = state.status === "ready" && !bare && !passwordChangePending && !profilePending && !spaceRedirect ? lockedFeatureForPath(pathname, state.account.pilot) : null;
+  const pilotRedirect = pilotLock && pilotLock !== "laboratory" ? config.home : null;
+  useEffect(() => {
+    if (pilotRedirect) router.replace(pilotRedirect);
+  }, [pilotRedirect, router]);
+
   const moi = config.tabs[config.tabs.length - 1];
   const shownAccount = state.status === "ready"
     ? organisationSpace
@@ -385,7 +396,11 @@ export function SpaceShell({ space, children }: { space: SpaceId; children: Reac
         )}
         {passwordChangePending && <ScreenLoader label="Redirection vers le choix de votre mot de passe…" />}
         {spaceRedirect && <ScreenLoader label="Ouverture de votre espace…" />}
-        {((state.status === "ready" && !passwordChangePending && !spaceRedirect) || bare) && (
+        {pilotRedirect && <ScreenLoader label="Cette fonction n’est pas encore ouverte. Retour à l’accueil…" />}
+        {pilotLock === "laboratory" && (
+          <section className="card gate" role="status"><h1>L’espace laboratoire arrive bientôt</h1><p className="muted">Les dépôts de résultats ne sont pas encore ouverts sur Mon E-Carnet. Votre compte est prêt : vous serez prévenu à l’ouverture.</p></section>
+        )}
+        {((state.status === "ready" && !passwordChangePending && !spaceRedirect && !pilotLock) || bare) && (
           <AccountContext.Provider value={state.status === "ready" ? state.account : null}>
             <PatientAccessQrContext.Provider value={{ qr: patientAccessQr, setQr: setPatientAccessQr }}>
               {space === "patient" && state.status === "ready" && !bare && <TrustedDelegationBanner />}

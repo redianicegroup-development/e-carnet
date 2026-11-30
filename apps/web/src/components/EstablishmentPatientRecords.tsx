@@ -9,6 +9,7 @@ import { AvatarBadge } from "./shell/SpaceShell";
 import { ProfileSheet, type ProfileRow } from "./ui/ProfileSheet";
 import "./join-codes.css";
 import "./establishment-patient-records.css";
+import { usePilotFeature } from "./shell/usePilot";
 type Establishment = { id: string; name: string; status: string };
 type Patient = { id: string; first_name: string; last_name: string; age?: number | null; avatar_url?: string; last_service_at?: string | null };
 type Data = { establishment: Establishment | null; patients: Patient[] };
@@ -40,7 +41,7 @@ function PatientAvatar({ patient, size = 64 }: { patient: Patient; size?: number
 }
 /* Fiche simple du patient : identité et dernier soin. Le contenu du dossier n'apparaît qu'après le choix d'un motif (étape suivante).
    Même fiche que partout ailleurs (ProfileSheet) : « Voir le dossier » est en bas, avec « Fermer ». */
-function PatientDetail({ patient, onClose, onOpen }: { patient: Patient; onClose: () => void; onOpen: () => void }) {
+function PatientDetail({ patient, onClose, onOpen }: { patient: Patient; onClose: () => void; onOpen: (() => void) | null }) {
   const rows: ProfileRow[] = [
     { label: "Nom", value: patient.last_name || "Non renseigné" },
     { label: "Prénoms", value: patient.first_name || "Non renseigné" },
@@ -51,9 +52,9 @@ function PatientDetail({ patient, onClose, onOpen }: { patient: Patient; onClose
     name={[patient.first_name, patient.last_name].filter(Boolean).join(" ") || "Patient sans nom"}
     avatar={(size) => <PatientAvatar patient={patient} size={size} />}
     rows={rows}
-    note="Le contenu du dossier s’affiche après le choix d’un motif. Chaque ouverture est notifiée au patient."
+    note={onOpen ? "Le contenu du dossier s’affiche après le choix d’un motif. Chaque ouverture est notifiée au patient." : "L’ouverture du dossier par l’établissement n’est pas encore disponible."}
     onClose={onClose}
-    actions={[{ label: "Voir le dossier", tone: "primary", onClick: () => onOpen() }]}
+    actions={onOpen ? [{ label: "Voir le dossier", tone: "primary", onClick: () => onOpen() }] : []}
   />;
 }
 function reasonLabel(value: string) { return REASONS.find(([key]) => key === value)?.[1] ?? "Motif enregistré"; }
@@ -78,6 +79,8 @@ function ClinicalSection({ name, rows }: { name: string; rows: Record<string, un
   </article>)}</section>;
 }
 export function EstablishmentPatientRecords() {
+  // Pilotes : l'ouverture de dossier par l'administrateur (ETA-09) n'existe qu'au pilote 3 ; avant, la fiche reste en lecture simple.
+  const recordOpening = usePilotFeature("record_opening");
   const [data, setData] = useState<Data | null>(null); const [error, setError] = useState(""); const [selected, setSelected] = useState<Patient | null>(null); const [detail, setDetail] = useState<Patient | null>(null);
   const [reason, setReason] = useState(""); const [note, setNote] = useState(""); const [record, setRecord] = useState<ClinicalData | null>(null); const [openingId, setOpeningId] = useState("");
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState(""); const [openedAt, setOpenedAt] = useState("");
@@ -108,7 +111,7 @@ export function EstablishmentPatientRecords() {
           return <li key={patient.id}><button type="button" className="patient-tile" aria-label={`Voir la fiche de ${fullName}`} onClick={() => setDetail(patient)}><PatientAvatar patient={patient} size={64} /><span className="patient-tile__name">{patient.first_name || patient.last_name || "Patient"}</span></button></li>;
         })}</ul>
       </section>}
-    {detail && <PatientDetail patient={detail} onClose={() => setDetail(null)} onOpen={() => { setSelected(detail); setReason(""); setNote(""); setDetail(null); }} />}
+    {detail && <PatientDetail patient={detail} onClose={() => setDetail(null)} onOpen={recordOpening ? () => { setSelected(detail); setReason(""); setNote(""); setDetail(null); } : null} />}
     {selected && <div className="modal-backdrop" role="presentation"><section className="modal-dialog establishment-record-dialog" role="dialog" aria-modal="true" aria-labelledby="opening-title"><h2 id="opening-title">Pourquoi ouvrir ce dossier ?</h2><fieldset className="reason-options"><legend>Choisissez un motif</legend>{REASONS.map(([value, label]) => <label key={value}><input type="radio" name="reason" value={value} checked={reason === value} onChange={() => setReason(value)} />{label}</label>)}</fieldset>{reason === "autre" && <label className="field">Précision (140 caractères maximum)<textarea maxLength={140} value={note} onChange={(event) => setNote(event.target.value)} required /><small>{note.length}/140</small></label>}<div className="modal-actions"><button type="button" className="button" onClick={() => setSelected(null)}>Annuler</button><button type="button" className="button primary" disabled={busy || !reason || (reason === "autre" && !note.trim())} onClick={() => void openRecord()}>{busy ? "Ouverture…" : "Continuer"}</button></div></section></div>}
     <p className="notice"><strong>Périmètre d’accès.</strong> Seules les données associées à cet établissement sont affichées. Chaque ouverture est notifiée au patient.</p>
   </div>;

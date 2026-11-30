@@ -35,3 +35,7 @@
 .professional-compact-record__who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .professional-compact-record__who > span:last-child { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .professional-compact-record__reason { font-size: .9rem; line-height: 1.35; }
+
+/* Bouton « RDV » de la consultation (le médecin donne le prochain rendez-vous) et sa confirmation. */
+.consult-rdv { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0; }
+.consult-rdv .notice { margin: 0; flex: 1 1 220px; }

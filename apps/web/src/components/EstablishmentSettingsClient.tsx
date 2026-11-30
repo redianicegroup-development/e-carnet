@@ -20,6 +20,7 @@ import "./establishment-settings.css";
 import { primeCsrf, readCsrfToken } from "../infrastructure/api/client";
 import { cleanUpBeforeLogout } from "../lib/logout";
 import { LogoutAllSetting } from "./LogoutAllSetting";
+import { usePilotOpen } from "./shell/usePilot";
 
 type Account = { email: string; first_name: string; last_name: string; avatar_url?: string; is_privileged: boolean; contexts: { role: string; is_active: boolean }[] };
 type Establishment = { id: string; name: string; establishment_type: string; city: string; address: string; phone: string; email: string; responsible_name: string; logo: string; updated_at: string | null; status: "pending" | "active" | "rejected" | string; internal_code: string | null };
@@ -42,6 +43,7 @@ function statusLabel(status: Establishment["status"]): string {
 
 /** `laboratory` (PRO-21) : même page « Moi », sans le modèle d'ordonnance ni la copie hors connexion, qui ne concernent pas un laboratoire. */
 export function EstablishmentSettingsClient({ laboratory = false }: { laboratory?: boolean } = {}) {
+  const pilotOpen = usePilotOpen();
   const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
   const [establishments, setEstablishments] = useState<Establishment[]>([]);
@@ -90,7 +92,7 @@ export function EstablishmentSettingsClient({ laboratory = false }: { laboratory
 
   const selected = establishments.find((item) => item.id === selectedId) ?? establishments[0] ?? null;
   const accountName = `${account?.first_name ?? ""} ${account?.last_name ?? ""}`.trim() || account?.email || "Compte établissement";
-  const navItems: SettingsNavItem[] = [
+  const allNavItems: SettingsNavItem[] = [
     { id: "administratif", title: "Informations administratives", description: "Identité, logo, cachet et signature de la structure.", icon: "building" },
     { id: "coordonnees", title: "Coordonnées", description: "Adresse, position sur la carte, contacts et responsable.", icon: "pin" },
     { id: "ordonnance", title: "Modèle d’ordonnance", description: "En-tête et pied de page de l’ordonnance.", icon: "document" },
@@ -102,7 +104,9 @@ export function EstablishmentSettingsClient({ laboratory = false }: { laboratory
     { id: "en-savoir-plus", title: "En savoir plus", description: "Aide, informations et documents Mon E‑Carnet.", icon: "help" },
     { id: "avis", title: "Noter l’application", description: "Partager une suggestion ou signaler un problème.", icon: "pencil" },
   ];
-  const titleFor = (id: string) => navItems.find((item) => item.id === id)?.title ?? "Paramètres";
+  // Pilotes : facturation (pilote 3) et carte des établissements proches (pilote 2) n'apparaissent que si le niveau les ouvre.
+  const navItems = allNavItems.filter((item) => (item.id !== "facturation" || pilotOpen("billing")) && (item.id !== "etablissements-partenaires" || pilotOpen("nearby_establishments")));
+  const titleFor = (id: string) => allNavItems.find((item) => item.id === id)?.title ?? "Paramètres";
   const shownItems = laboratory ? navItems.filter((item) => item.id !== "ordonnance" && item.id !== "hors-connexion" && item.id !== "facturation") : navItems;
 
   return (
@@ -138,7 +142,7 @@ export function EstablishmentSettingsClient({ laboratory = false }: { laboratory
 
       {activeSection === "ordonnance" && <SettingsModal title={titleFor(activeSection)} onClose={() => setActiveSection(null)}>{selected?.status === "active" ? <PrescriptionTemplateSettings establishmentId={selected.id} identity={{ name: selected.name, type: selected.establishment_type, city: selected.city, address: selected.address, phone: selected.phone, email: selected.email, logo: selected.logo }} /> : <p className="muted">Le modèle sera disponible lorsque l’établissement sera actif.</p>}</SettingsModal>}
 
-      {activeSection === "facturation" && <SettingsModal title={titleFor(activeSection)} onClose={() => setActiveSection(null)}>{selected ? <EstablishmentBilling key={selected.id} establishmentId={selected.id} /> : <p className="empty">{loading ? "Chargement…" : "Aucune fiche établissement n’est liée à cette session."}</p>}</SettingsModal>}
+      {activeSection === "facturation" && pilotOpen("billing") && <SettingsModal title={titleFor(activeSection)} onClose={() => setActiveSection(null)}>{selected ? <EstablishmentBilling key={selected.id} establishmentId={selected.id} /> : <p className="empty">{loading ? "Chargement…" : "Aucune fiche établissement n’est liée à cette session."}</p>}</SettingsModal>}
 
       {activeSection === "compte" && <SettingsModal title={titleFor(activeSection)} onClose={() => setActiveSection(null)}><div className="settings-modal-section"><span className="eyebrow">Préférences personnelles</span>
         <dl className="settings-details"><div><dt>Responsable du compte</dt><dd>{accountName}</dd></div><div><dt>Email de connexion</dt><dd>{account?.email ?? (loading ? "Chargement…" : "Non disponible")}</dd></div><div><dt>Contexte établissement</dt><dd>{account?.contexts.find((context) => context.role === "establishment")?.is_active ? "Actif" : "Associé au compte"}</dd></div></dl><ThemeSettingsClient compact space="establishment" />

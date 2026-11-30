@@ -1,0 +1,45 @@
+/* « i » d'explication (InfoTip) et en-têtes de section qui le portent (SectionIntro, titre de page). */
+.info-tip { display: inline-flex; flex: 0 0 auto; vertical-align: middle; }
+.info-tip__button {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; min-width: 26px; padding: 0; border: 0; border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text);
+  font: italic 700 .9rem/1 Georgia, "Times New Roman", serif; cursor: pointer;
+  transition: background-color .15s ease, transform .15s ease;
+}
+.info-tip__button:hover { background: color-mix(in srgb, var(--text) 18%, transparent); }
+.info-tip__button[aria-expanded="true"] { background: var(--text); color: var(--bg); }
+.info-tip__button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.info-tip__button:active { transform: scale(.92); }
+
+.info-tip__bubble {
+  position: fixed; z-index: 2200; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 24px));
+  padding: 10px 13px; border-radius: 14px; background: var(--text); color: var(--bg);
+  font-size: .86rem; font-weight: 550; line-height: 1.45; text-align: left; white-space: normal; overflow-wrap: anywhere;
+  box-shadow: 0 12px 28px -12px rgb(0 0 0 / .45);
+  animation: info-tip-in .16s ease-out;
+}
+.info-tip__bubble strong { color: inherit; }
+@keyframes info-tip-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.info-tip__bubble[data-above="true"] { animation-name: info-tip-in-above; }
+@keyframes info-tip-in-above { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* En-têtes qui portent un « i » à côté de leur texte */
+.section-intro { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.section-intro > :is(h2, h3, h4, .eyebrow) { margin: 0; }
+.page-header__title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; }
+.page-header__title > :is(h1, h2) { margin: 0; }
+
+/* Dans une tuile (CollapsibleSection, TileLink) : le « i » est le voisin du bouton de la tuile, jamais dedans. */
+body .card.carnet-accordion > .info-tip { position: absolute; z-index: 3; top: 14px; right: 52px; }
+/* Tuile fermée en grille : titre en haut à gauche, flèche en haut à droite, objet en bas à droite → le « i » se pose en bas à gauche. */
+body .section-grid > .card.carnet-accordion[data-open="false"] > .info-tip { top: auto; right: auto; left: 14px; bottom: 14px; }
+body .section-grid > .card.carnet-accordion[data-open="false"] .info-tip__button { background: color-mix(in srgb, var(--surface, var(--bg)) 70%, transparent); }
+/* Tuile ouverte : le contenu est sous les yeux, l'explication n'est plus utile. Section toujours ouverte (sans flèche) : le « i » reste, en haut à droite. */
+body .section-grid > .card.carnet-accordion[data-open="true"] > .info-tip { display: none; }
+body .card.carnet-accordion[data-open="true"]:has(.carnet-accordion__toggle--static) > .info-tip,
+body .section-grid > .card.carnet-accordion[data-open="true"]:has(.carnet-accordion__toggle--static) > .info-tip { display: inline-flex; top: 22px; right: 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .info-tip__button { transition: none; }
+  .info-tip__bubble, .info-tip__bubble[data-above="true"] { animation: none; }
+}

@@ -12,6 +12,7 @@ import { ChildPhotoForm } from "./ChildPhotoForm";
 import { DeleteChildProfileDialog } from "./DeleteChildProfileDialog";
 import { PanelDialog } from "./modal/PanelDialog";
 import "./patient-profiles.css";
+import { usePilotFeature } from "./shell/usePilot";
 
 /* « Profils » (Paramètres > Compte patient) : les profils d'enfants rattachés au compte.
    - la liste : la photo ronde de chaque enfant (composant « Profil », comme partout) ; un toucher ouvre sa fiche (prénom, nom, identifiant, Fermer,
@@ -34,6 +35,7 @@ function profileRows(item: PatientProfileEntry): ProfileRow[] {
 }
 
 export function PatientRepresentationsSettingsClient() {
+  const transferOpen = usePilotFeature("representation_transfer");
   const confirm = useConfirm();
   const [items, setItems] = useState<PatientProfileEntry[]>([]);
   const [adding, setAdding] = useState(false);
@@ -156,7 +158,7 @@ export function PatientRepresentationsSettingsClient() {
 
       <div className="actions"><button className="button primary" type="button" disabled={busy || loading} onClick={() => setAdding(true)}>Ajouter un carnet enfant</button></div>
 
-      <p className="muted">La personne devenue adulte doit créer ou ouvrir son propre compte, puis faire elle-même la <Link href="/patient/transfert">demande de transfert</Link> avant de créer un autre dossier patient. La demande sera examinée manuellement. Aucun dossier n’est fusionné.</p>
+      {transferOpen && <p className="muted">La personne devenue adulte doit créer ou ouvrir son propre compte, puis faire elle-même la <Link href="/patient/transfert">demande de transfert</Link> avant de créer un autre dossier patient. La demande sera examinée manuellement. Aucun dossier n’est fusionné.</p>}
       <p className="status" role="status" aria-live="polite">{message}</p>
 
       {adding && <ChildOnboarding onClose={() => setAdding(false)} onCreated={() => void onCreated()} />}

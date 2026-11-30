@@ -39,7 +39,7 @@ test("le panneau professionnel réserve la saisie aux grants sélectionnés et a
   const consultations = read("src/components/ProfessionalConsultations.tsx");
   const component = read("src/components/ProfessionalMeasurementEntry.tsx");
   assert.match(consultations, /status === "active" && grant\.scope\.includes\("preconsultation"\)/);
-  assert.match(consultations, /selectedGrant && <ProfessionalMeasurementEntry grant=\{selectedGrant\}/);
+  assert.match(consultations, /selectedGrant && pilotOpen\("measurements"\) && <ProfessionalMeasurementEntry grant=\{selectedGrant\}/);
   assert.match(component, /items === null && !loadError/);
   assert.match(component, /items && items\.length === 0/);
   assert.match(component, /role=\{message &&/);

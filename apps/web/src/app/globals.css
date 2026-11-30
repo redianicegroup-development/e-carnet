@@ -460,7 +460,7 @@ a.setting-item:hover, button.setting-item:hover { border-color: var(--primary); 
 /* Navigation admin sur mobile : 11 sections, donc deux rangées superposées (6 puis 5, centrées) au lieu d'une longue barre qui défile.
    Rien ne défile ni ne déborde : la goutte de l'onglet actif se place d'après la position réelle de l'icône. */
 @media (max-width: 919px) {
-  .space--admin .sb__scroll { width: min(100%, 420px); max-width: 100%; padding: 6px; border-radius: 30px; overflow: visible; }
+  .space--admin .sb__scroll { width: min(100%, 460px); max-width: 100%; padding: 6px; border-radius: 30px; overflow: visible; }
   /* Barre du bas de l'administration : UNE seule ligne (8 onglets). Avant, 13 onglets sur 3 rangées masquaient le bas des pages. */
   .space--admin .sb__list { display: flex; flex-wrap: nowrap; justify-content: space-between; align-content: center; gap: 0; width: 100%; min-width: 0; max-width: none; margin: 0; }
   .space--admin .sb__row { flex: 1 1 0; display: grid; place-items: center; min-width: 0; }

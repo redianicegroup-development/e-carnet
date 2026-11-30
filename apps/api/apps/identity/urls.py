@@ -5,6 +5,7 @@ from .contact_views import PublicContactView
 from .views import CurrentAccountThemeView
 from .visitor_views import AnonymousClickView, AnonymousVisitView, ProductActionSurveyTriggerView, ProductExperienceSurveySubmitView, ProductSurveySubmitView, ProductSurveySummaryView, PublicFeedbackView
 from .admin_views import AdminContactMessageStatusView, AdminDashboardView, AdminFeedbackStatusView
+from .admin_pilot import AdminPilotView
 from .admin_platform import AdminPlatformOverviewView
 from .admin_users import AdminLoginEventsView, AdminUserSessionsView, AdminUserStatusView, AdminUsersView
 from .ops_portal import OpsLoginView, OpsLogoutView, OpsSessionView
@@ -23,6 +24,7 @@ urlpatterns = [
     path("analytics/product-action/", ProductActionSurveyTriggerView.as_view(), name="product-action-survey-trigger"),
     path("feedback2/product/", ProductExperienceSurveySubmitView.as_view(), name="product-experience-survey-submit"),
     path("admin/dashboard/", AdminDashboardView.as_view(), name="admin-dashboard"),
+    path("admin/pilot/", AdminPilotView.as_view(), name="admin-pilot"),
     path("admin/feedback/<uuid:feedback_id>/", AdminFeedbackStatusView.as_view(), name="admin-feedback-status"),
     path("ops/login/", OpsLoginView.as_view(), name="ops-login"),
     path("ops/logout/", OpsLogoutView.as_view(), name="ops-logout"),

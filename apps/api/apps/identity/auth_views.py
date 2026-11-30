@@ -23,6 +23,7 @@ from .auth_serializers import AccountIdentitySerializer, AccountSerializer, Link
 from .account_state import block_state, lift_expired_suspension, record_login
 from .models import AccountContext, AccountProfile, AuthIdentity
 from .visitor_tracking import track_auth_response
+from .pilot import pilot_payload
 
 
 def account_payload(user):
@@ -98,7 +99,9 @@ class LogoutAllView(APIView):
 
 class CurrentAccountView(APIView):
     permission_classes = [IsAuthenticated]
-    def get(self, request): return Response({"success": True, "data": account_payload(request.user)})
+    def get(self, request):
+        # `pilot` : niveau de pilote et fonctions ouvertes ; les écrans cachent le reste à l'actualisation ou à la prochaine connexion.
+        return Response({"success": True, "data": {**account_payload(request.user), "pilot": pilot_payload()}})
 
 
 class PasswordChangeView(APIView):

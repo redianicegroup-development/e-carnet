@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AvatarPicker } from "./AvatarPicker";
@@ -27,10 +27,12 @@ import { primeCsrf, readCsrfToken } from "../infrastructure/api/client";
 import { cleanUpBeforeLogout } from "../lib/logout";
 import { accountLabel, profileInitials, profileName, type PatientProfileEntry } from "../lib/patient-profiles";
 import { LogoutAllSetting } from "./LogoutAllSetting";
+import { usePilotOpen } from "./shell/usePilot";
+import type { PilotFeature } from "../lib/pilot";
 
 const API = "";
 type Account = { first_name: string; last_name: string; email: string; avatar_url: string; is_privileged: boolean };
-const sections: SettingsNavItem[] = [
+const ALL_SECTIONS: SettingsNavItem[] = [
   { id: "personnel", title: "Mes informations personnelles", description: "Modifier mon nom et ma photo de profil.", icon: "idcard" },
   { id: "sante", title: "Informations de santé déclaratives", description: "Téléphone, adresse et couverture santé.", icon: "heart" },
   { id: "etablissements-partenaires", title: "Établissements proches de moi", description: "Carte et recherche des hôpitaux, cliniques et centres de santé partenaires.", icon: "pin", href: "/patient/parametres/etablissements-proches" },
@@ -44,7 +46,15 @@ const sections: SettingsNavItem[] = [
   { id: "en-savoir-plus", title: "En savoir plus", description: "Aide, informations et documents Mon E‑Carnet.", icon: "help" },
   { id: "avis", title: "Noter l’application", description: "Partager une suggestion ou signaler un problème.", icon: "pencil" },
 ];
-function titleFor(id: string) { return sections.find((section) => section.id === id)?.title ?? "Paramètres"; }
+/* Pilotes : rubriques d'une fonction que le niveau de pilote n'ouvre pas encore (elles disparaissent de la liste). */
+const SECTION_FEATURES: Partial<Record<string, PilotFeature>> = {
+  "etablissements-partenaires": "nearby_establishments",
+  "recapitulatif-acces": "access_summary",
+  proches: "children",
+  "proches-de-confiance": "trusted_contacts",
+};
+
+function titleFor(id: string) { return ALL_SECTIONS.find((section) => section.id === id)?.title ?? "Paramètres"; }
 function initials(account: Account) { return `${account.first_name?.[0] ?? ""}${account.last_name?.[0] ?? ""}`.toUpperCase() || "EC"; }
 
 function PatientSummary({ account, message, profiles, active, onError }: { account: Account; message: string; profiles: PatientProfileEntry[]; active: PatientProfileEntry | null; onError: (message: string) => void }) {
@@ -74,6 +84,9 @@ export function AccountSettingsClient() {
   const { usable: childProfiles, active: activeChild } = usePatientProfiles();
   // Les paramètres ne changent PAS quand un compte enfant est ouvert (décision du 19/11/2026) : toutes les rubriques restent là, dont « Carnet enfant »
   // et « Proches de confiance », qui concernent le titulaire. Seule « Mes informations personnelles » suit le profil ouvert (photo de l'enfant).
+  const pilotOpen = usePilotOpen();
+  // Pilotes : les rubriques d'une fonction fermée disparaissent de la liste (c'est le niveau de pilote qui filtre, pas le profil ouvert).
+  const sections = useMemo(() => ALL_SECTIONS.filter((section) => { const feature = SECTION_FEATURES[section.id]; return !feature || pilotOpen(feature); }), [pilotOpen]);
   const activeSection = sections.some((section) => section.id === requestedSection) ? requestedSection : null;
 
   useEffect(() => {
@@ -81,6 +94,7 @@ export function AccountSettingsClient() {
     // Le lien d’accueil ouvre directement la rubrique demandée dans les paramètres.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronise la navigation initiale avec le paramètre URL.
     if (sections.some((section) => section.id === requested)) setActiveSection(requested);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- lu une seule fois à l'ouverture ; la liste ne change qu'avec un autre niveau de pilote (rechargement)
   }, []);
 
   useEffect(() => {

@@ -8,6 +8,7 @@ import { displayName, useSpaceAccount } from "./shell/SpaceShell";
 import { Icon, type IconName } from "./ui/Icon";
 import { PatientHomeIdentity } from "./PatientHomeIdentity";
 import { PatientKpis } from "./PatientKpis";
+import { usePilotOpen } from "./shell/usePilot";
 import { PatientShareQrButton } from "./PatientShareQr";
 import { PatientToday } from "./PatientToday";
 import { SetupCard, type SetupStep } from "./SetupCard";
@@ -69,6 +70,7 @@ export function PatientHome() {
     return () => { window.removeEventListener("online", reloadWhenBack); document.removeEventListener("visibilitychange", reloadWhenBack); };
   }, [error, retry]);
 
+  const pilotOpen = usePilotOpen();
   const todos: Todo[] = [];
   if (summary && summary.pending > 0) todos.unshift({ key: "grants", href: "/patient/historique#acces", icon: "share", urgent: true, title: `${summary.pending} demande${summary.pending > 1 ? "s" : ""} d’accès en attente`, text: "Un professionnel attend votre décision. Rien n’est partagé tant que vous n’avez pas accepté." });
   if (account && !account.patient_profile.completed) todos.push({ key: "profile", href: "/onboarding/patient", icon: "user", title: "Terminer mon profil", text: "Téléphone, naissance, couverture : utile pour préparer vos consultations." });
@@ -78,7 +80,7 @@ export function PatientHome() {
     { key: "declarations", title: "Mes déclarations", text: "Allergies, antécédents, traitements.", done: summary.declarations !== 0, href: "/patient/carnet" },
     { key: "documents", title: "Mes documents", text: "Ordonnances, résultats, comptes rendus.", done: summary.documents !== 0, href: "/patient/carnet" },
     { key: "vaccinations", title: "Mes vaccins", text: "Vaccinations déjà reçues.", done: summary.vaccinations !== 0, href: "/patient/carnet" },
-  ] : [];
+  ].filter((step) => step.key !== "vaccinations" || pilotOpen("vaccinations")) : [];
 
   return (
     <div className="stack-lg">
@@ -113,7 +115,7 @@ export function PatientHome() {
       )}
 
 
-      <PatientBanner />
+      {pilotOpen("ads") && <PatientBanner />}
 
       {account && <PatientHomeIdentity account={account} />}
 

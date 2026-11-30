@@ -18,6 +18,7 @@ import { Icon, type IconName } from "../../components/ui/Icon";
 import { AppSidebar, type SidebarItem, type SidebarMenuItem } from "../../components/shell/AppSidebar";
 import { NotificationBell } from "../../components/notifications/NotificationBell";
 import { ScreenLoader } from "../../components/ui/ScreenLoader";
+import { AdminPilotClient } from "../../components/AdminPilotClient";
 
 type Visitor = {
   visitor_id: string; first_seen: string; last_seen: string; page_view_count: number;
@@ -49,13 +50,14 @@ type Dashboard = {
   visitors: Visitor[]; feedback: Feedback[]; survey_responses: SurveyResponse[];
 };
 type AdminProfile = { email: string; first_name: string; last_name: string; avatar_url?: string };
-type AdminTab = "overview" | "users" | "establishments" | "billing" | "banners" | "audit" | "feedback" | "settings"
+type AdminTab = "overview" | "pilot" | "users" | "establishments" | "billing" | "banners" | "audit" | "feedback" | "settings"
 type RetoursView = "feedback" | "activity" | "survey"
 
-/* Huit onglets, pas treize : la barre du bas tient sur UNE ligne et ne masque plus le bas des pages. La surveillance technique a son propre portail (/surveillance),
+/* Neuf onglets, pas treize (« Pilotage » ajouté le 29/11/2026 : niveau de pilote de lancement) : la barre du bas tient sur UNE ligne et ne masque plus le bas des pages. La surveillance technique a son propre portail (/surveillance),
    la récupération de compte n'est plus une fonction de la console, et visites, feedback et enquête vivent dans « Retours ». */
 const tabs: { id: AdminTab; label: string; short: string; icon: IconName }[] = [
   { id: "overview", label: "Vue d’ensemble", short: "Accueil", icon: "home" },
+  { id: "pilot", label: "Pilotage", short: "Pilotage", icon: "sliders" },
   { id: "users", label: "Utilisateurs", short: "Comptes", icon: "users" },
   { id: "establishments", label: "Établissements", short: "Établ.", icon: "building" },
   { id: "billing", label: "Facturation", short: "Factures", icon: "document" },
@@ -67,7 +69,7 @@ const tabs: { id: AdminTab; label: string; short: string; icon: IconName }[] = [
 /* Anciennes adresses (`/admin#activity`, notifications déjà envoyées…) : elles mènent au nouvel onglet. */
 const HASH_TARGETS: Record<string, { tab: AdminTab; view?: RetoursView }> = {
   feedback: { tab: "feedback", view: "feedback" }, activity: { tab: "feedback", view: "activity" }, survey: { tab: "feedback", view: "survey" },
-  "account-requests": { tab: "users" }, "representation-transfers": { tab: "users" }, recovery: { tab: "users" }, operations: { tab: "overview" },
+  "account-requests": { tab: "users" }, "representation-transfers": { tab: "users" }, recovery: { tab: "users" }, operations: { tab: "overview" }, pilot: { tab: "pilot" }, pilotage: { tab: "pilot" },
 };
 const RETOURS: { id: RetoursView; label: string }[] = [{ id: "feedback", label: "Feedback" }, { id: "activity", label: "Visites & clics" }, { id: "survey", label: "Enquête UX" }];
 const categoryLabel: Record<string, string> = {
@@ -245,7 +247,7 @@ export default function AdminPage() {
   const adminName = [adminProfile?.first_name, adminProfile?.last_name].filter(Boolean).join(" ") || adminProfile?.email || "Administrateur";
   const adminInitials = `${adminProfile?.first_name?.[0] ?? ""}${adminProfile?.last_name?.[0] ?? ""}`.toUpperCase() || adminProfile?.email?.[0]?.toUpperCase() || "A";
 
-  const tabGroup: Partial<Record<AdminTab, string>> = { overview: "Pilotage", audit: "Pilotage", users: "Gestion", establishments: "Gestion", billing: "Gestion", banners: "Gestion", feedback: "Retours", settings: "Compte" };
+  const tabGroup: Partial<Record<AdminTab, string>> = { overview: "Supervision", pilot: "Supervision", audit: "Supervision", users: "Gestion", establishments: "Gestion", billing: "Gestion", banners: "Gestion", feedback: "Retours", settings: "Compte" };
   const sidebarItems: SidebarItem[] = tabs.map((tab) => ({
     id: tab.id, label: tab.short, long: tab.label, icon: tab.icon, active: activeTab === tab.id,
     onSelect: () => setActiveTab(tab.id), domId: `admin-tab-${tab.id}`, controls: `admin-panel-${tab.id}`, heading: tabGroup[tab.id],
@@ -342,6 +344,7 @@ export default function AdminPage() {
     {activeTab === "establishments" && <section id="admin-panel-establishments" role="tabpanel" aria-labelledby="admin-tab-establishments" className="grid admin-management-grid">
       <AdminEstablishmentsClient aside={<article className="card"><span className="eyebrow">Limites du rôle</span><h2>Contrôle administratif, pas clinique</h2><p className="muted">Le staff <span className="notranslate" translate="no">Mon E‑Carnet</span> ne vérifie pas les justificatifs personnels du médecin dans ce parcours. L’établissement vérifie ses médecins, émet un code temporaire et décide des demandes de rattachement. L’espace établissement n’accède jamais aux dossiers médicaux.</p></article>} />
     </section>}
+    {activeTab === "pilot" && <section id="admin-panel-pilot" role="tabpanel" aria-labelledby="admin-tab-pilot"><AdminPilotClient /></section>}
     {activeTab === "users" && <section id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users"><AdminUsersClient /></section>}
     {activeTab === "audit" && <section id="admin-panel-audit" role="tabpanel" aria-labelledby="admin-tab-audit"><AdminAuditJournal /></section>}
     {activeTab === "banners" && <section id="admin-panel-banners" role="tabpanel" aria-labelledby="admin-tab-banners"><AdminBannersClient /></section>}

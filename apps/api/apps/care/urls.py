@@ -1,4 +1,5 @@
 from django.urls import path
+from .appointment_give import ProfessionalGiveAppointmentView
 from .break_glass_views import (
     EstablishmentEmergencyAccessListView,
     EstablishmentEmergencyAccessReviewView,
@@ -143,6 +144,7 @@ urlpatterns = [
     path("professional/access-grants/<uuid:grant_id>/documents/", ProfessionalMedicalDocumentListView.as_view()),
     path("professional/access-grants/<uuid:grant_id>/exam-proofs/", ProfessionalExamProofCreateView.as_view()),
     path("professional/access-grants/<uuid:grant_id>/measurements/", ProfessionalHealthMeasurementCreateView.as_view()),
+    path("professional/access-grants/<uuid:grant_id>/appointments/", ProfessionalGiveAppointmentView.as_view()),
     path("professional/access-grants/<uuid:grant_id>/documents/<uuid:pk>/download/", ProfessionalMedicalDocumentDownloadView.as_view()),
     path("professional/access-grants/<uuid:grant_id>/vaccinations/", ProfessionalVaccinationListView.as_view()),
     path("professional/access-grants/<uuid:grant_id>/vaccinations/<uuid:pk>/confirm/", ProfessionalVaccinationConfirmView.as_view()),

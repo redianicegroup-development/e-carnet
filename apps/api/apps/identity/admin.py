@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AccountContext, AnonymousVisitor, ContactMessage, ThemePreference
+from .models import AccountContext, AnonymousVisitor, ContactMessage, PlatformPilot, ThemePreference
 
 
 @admin.register(ThemePreference)
@@ -51,4 +51,20 @@ class ContactMessageAdmin(admin.ModelAdmin):
     fields = ("status",) + readonly_fields
 
     def has_add_permission(self, request):
+        return False
+
+
+@admin.register(PlatformPilot)
+class PlatformPilotAdmin(admin.ModelAdmin):
+    """Lecture seule : le niveau se change dans la console de l'application (onglet « Pilotage »), où le changement est journalisé."""
+    list_display = ("level", "updated_by", "updated_at")
+    readonly_fields = ("level", "updated_by", "updated_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
         return False

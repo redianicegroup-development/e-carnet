@@ -23,7 +23,22 @@ from .avatars import child_avatar, clean_avatar_data, clear_child_avatar, store_
 from .child_deletion import anonymize_child_profile, clean_deletion_request
 
 
+def _forget_closed_pilot_profiles(request):
+    """Niveau de pilote baissé : un profil enfant ou une délégation choisis avant ne servent plus. On revient au compte lui-même
+    (sans cela, le serveur continuerait d'agir sur le carnet d'un enfant alors que les carnets enfants sont fermés)."""
+    from apps.identity.pilot import feature_enabled
+    session = getattr(request, "session", None)
+    if session is None:
+        return
+    if session.get("active_patient_profile_id") and not feature_enabled("children"):
+        session.pop("active_patient_profile_id", None)
+    if session.get("active_delegation_id") and not feature_enabled("trusted_contacts"):
+        session.pop("active_delegation_id", None)
+
+
 def profile_for(user, request=None, scope=None):
+    if request is not None:
+        _forget_closed_pilot_profiles(request)
     if request is not None and request.session.get("active_delegation_id"):
         delegation = TrustedContactDelegation.objects.select_related("patient").filter(
             pk=request.session.get("active_delegation_id"),

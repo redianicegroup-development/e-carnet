@@ -1,0 +1,53 @@
+/* Onglet « Pilotage » de la console : trois cartes de niveau (boutons radio), la barre d'enregistrement, puis les fonctions par pilote. */
+.pilot-admin__head h2 { margin: 4px 0 6px; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+.pilot-admin__current { color: var(--primary-text); }
+.pilot-admin__head code { font-family: var(--font-mono); font-size: .85em; }
+
+.pilot-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pilot-level {
+  position: relative; display: grid; align-content: start; gap: 8px; min-width: 0; padding: 18px; border-radius: 22px;
+  background: var(--surface); border: 2px solid var(--border); cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+}
+.pilot-level:hover { border-color: var(--border-strong); }
+.pilot-level[data-checked="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); }
+.pilot-level:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.pilot-level input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pilot-level input:disabled { cursor: progress; }
+.pilot-level__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pilot-level__number {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px;
+  background: var(--surface-tint); color: var(--text); font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.pilot-level[data-checked="true"] .pilot-level__number { background: var(--primary); color: var(--on-primary); }
+.pilot-level__badge { padding: 4px 10px; border-radius: var(--r-pill, 999px); background: var(--status-verified-bg); color: var(--status-verified-fg); font-size: .75rem; font-weight: 700; }
+.pilot-level__title { font-size: 1.02rem; line-height: 1.25; }
+.pilot-level__summary { color: var(--text-muted); font-size: .9rem; line-height: 1.45; }
+.pilot-level__count { margin-top: 2px; font-size: .8rem; font-weight: 700; color: var(--text-muted); }
+
+.pilot-admin__save { display: grid; gap: 12px; }
+.pilot-admin__save .actions { justify-content: flex-end; }
+.pilot-admin__diff { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; font-weight: 650; }
+.pilot-admin__diff span { display: inline-flex; align-items: center; gap: 6px; }
+
+.pilot-features__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pilot-feature { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 14px; min-width: 0; }
+.pilot-feature + .pilot-feature { border-top: 1px solid var(--border); border-top-left-radius: 0; border-top-right-radius: 0; }
+.pilot-feature__body { display: grid; gap: 2px; min-width: 0; }
+.pilot-feature__body strong { overflow-wrap: anywhere; }
+.pilot-feature__state { flex: 0 0 auto; padding: 4px 10px; border-radius: var(--r-pill, 999px); font-size: .78rem; font-weight: 700; text-align: right; }
+.pilot-feature__state em { font-style: normal; }
+.pilot-feature[data-state="open"] .pilot-feature__state { background: var(--status-verified-bg); color: var(--status-verified-fg); }
+.pilot-feature[data-state="closed"] .pilot-feature__state { background: var(--surface-tint); color: var(--text-muted); }
+.pilot-feature[data-state="switch"] .pilot-feature__state { background: var(--status-contested-bg); color: var(--status-contested-fg); }
+.pilot-feature[data-change] { background: color-mix(in srgb, var(--primary) 6%, transparent); }
+.pilot-admin__foot { font-size: .85rem; }
+
+@media (max-width: 760px) {
+  .pilot-levels { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pilot-level { grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; padding: 14px; }
+  .pilot-level__top { grid-row: span 3; align-items: start; flex-direction: column; }
+  .pilot-level__count { grid-column: 2; }
+  .pilot-feature { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .pilot-level { transition: none; } }

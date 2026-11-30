@@ -20,6 +20,7 @@ import { ProfessionalCredentialsSettings } from "./ProfessionalCredentialsSettin
 import { EstablishmentLogo } from "./EstablishmentLogo";
 import "./establishment-logo.css";
 import "./establishment-settings.css";
+import { usePilotOpen } from "./shell/usePilot";
 
 type Profile = { professional_title: string; specialty: string; professional_identifier: string; active_establishment: string | null; stamp_uploaded: boolean; signature_uploaded: boolean };
 type Establishment = { id: string; name: string; status: string; logo?: string };
@@ -37,6 +38,7 @@ async function get<T>(path: string): Promise<T> {
 function initials(name: string) { return name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "PR"; }
 
 export function ProfessionalSettingsClient() {
+  const pilotOpen = usePilotOpen();
   const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -78,7 +80,7 @@ export function ProfessionalSettingsClient() {
 
   const activeEstablishment = establishments.find((item) => item.id === profile?.active_establishment);
   const fullName = `${account?.first_name ?? ""} ${account?.last_name ?? ""}`.trim() || account?.email || "Profil professionnel";
-  const navItems: SettingsNavItem[] = [
+  const allNavItems: SettingsNavItem[] = [
     { id: "professionnel", title: "Informations professionnelles", description: "Profession et spécialité déclarée.", icon: "stethoscope" },
     { id: "etablissement", title: activeEstablishment ? `Mon établissement — ${activeEstablishment.name}` : "Mon établissement", description: "Établissement actif et rattachements.", icon: "building" },
     { id: "etablissements-partenaires", title: "Établissements proches de moi", description: "Carte et recherche des hôpitaux, cliniques et centres de santé partenaires.", icon: "pin", href: "/professionnel/parametres/etablissements-proches" },
@@ -88,7 +90,9 @@ export function ProfessionalSettingsClient() {
     { id: "en-savoir-plus", title: "En savoir plus", description: "Aide, informations et documents Mon E‑Carnet.", icon: "help" },
     { id: "avis", title: "Noter l’application", description: "Partager une suggestion ou signaler un problème.", icon: "pencil" },
   ];
-  const titleFor = (id: string) => navItems.find((item) => item.id === id)?.title ?? "Paramètres";
+  // Pilotes : la carte des établissements proches n'apparaît qu'à partir du pilote 2.
+  const navItems = allNavItems.filter((item) => item.id !== "etablissements-partenaires" || pilotOpen("nearby_establishments"));
+  const titleFor = (id: string) => allNavItems.find((item) => item.id === id)?.title ?? "Paramètres";
 
   return (
     <div className="settings-page professional-settings">

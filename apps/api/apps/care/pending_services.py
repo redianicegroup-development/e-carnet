@@ -36,7 +36,9 @@ WAITING_MESSAGE = "Cette consultation attend encore des résultats d’examens. 
 
 
 def lab_enabled():
-    return bool(getattr(settings, "ECARNET_LAB_ENABLED", False))
+    """Attente des résultats et laboratoires : l'interrupteur ECARNET_LAB_ENABLED ET le niveau de pilote (pilote 3)."""
+    from apps.identity.pilot import feature_enabled
+    return feature_enabled("laboratory")
 
 
 # ---------------------------------------------------------------- QR d'examen

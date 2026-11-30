@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../infrastructure/api/client";
 import { useConfirm } from "./modal/ConfirmProvider";
 import { ConsultationSeal } from "./ConsultationSeal";
@@ -18,6 +18,7 @@ import { PersonAvatar } from "./ui/PersonAvatar";
 import { Icon } from "./ui/Icon";
 import { InfoTip } from "./ui/InfoTip";
 import { ProfessionalGiveAppointment } from "./ProfessionalGiveAppointment";
+import { usePilotOpen } from "./shell/usePilot";
 import { EstablishmentLogo } from "./EstablishmentLogo";
 import { useProfessionalProfile } from "./ClinicalGate";
 import { ChipPicker, FormSection, VitalsPicker } from "./consultation/ConsultationParts";
@@ -55,7 +56,10 @@ function checkOrders(lines: LineDraft[], exams: ExamDraft[]): OrdersResult {
 /* Page « Suivi » du professionnel : compléter la pré-consultation, signer, mode invité.
    Décision du 25/11/2026 : plus d'historique « Mes consultations » ici (le professionnel n'a pas à relire ses consultations signées après coup)
    et plus de tuiles « Plans de suivi » ni « Vaccinations à confirmer » (les vaccins sont saisis par les agents de vaccination). */
-export function ProfessionalConsultations() {
+/* `tiles` : tuiles de suivi posées par la page à côté du mode invité (plans de suivi, vaccinations à confirmer). */
+export function ProfessionalConsultations({ tiles }: { tiles?: ReactNode } = {}) {
+  // Pilotes : RDV (pilote 2), mesures (pilote 2), attente des résultats et mode invité (pilote 3) n'apparaissent que si le niveau les ouvre.
+  const pilotOpen = usePilotOpen();
   const confirm = useConfirm();
   const profile = useProfessionalProfile();
   const [grants, setGrants] = useState<ProfessionalGrant[]>([]);
@@ -384,7 +388,7 @@ export function ProfessionalConsultations() {
     <FormSection num={7} title="Conclusion"><ChipPicker label="Conclusion" options={CONCLUSION_ITEMS} selected={conclusion.selected} other={conclusion.other} onSelected={(selected) => setConclusion({ ...conclusion, selected })} onOther={(other) => setConclusion({ ...conclusion, other })} otherLabel="Autre conclusion (facultatif)" /></FormSection>
     <FormSection num={8} title="Ordonnance" hint="Choisissez dans les listes ; « Autre » pour ce qui n’y figure pas."><PrescriptionPicker lines={lines} onChange={setLines} /></FormSection>
     {!pending && <FormSection num={9} title="Examens demandés" hint="Choisissez l’examen, ou joignez la photo de la demande si vous préférez ne pas le saisir. Si le résultat est nécessaire pour conclure, utilisez « Attendre les résultats »."><ExamPicker exams={exams} onChange={setExams} /></FormSection>}
-    <p className="muted">Cette validation ne constitue pas une signature électronique qualifiée.</p><ConsultationSeal onReadyChange={setSealReady} />{selectedGrant && <div className="consult-rdv"><button className="button" type="button" onClick={() => setRdvOpen(true)}><Icon name="clock" size={18} />RDV</button>{rdvNotice && <p className="notice" role="status">{rdvNotice}</p>}</div>}{!pending && !guestPending && <button className="button" type="button" disabled={submitting || !encounterId || exams.length === 0} onClick={() => void waitResults()}>Attendre les résultats</button>} {pending?.status !== "waiting_results" && <><button className="button primary" type="submit" disabled={submitting || !encounterId || !sealReady} aria-disabled={submitting || !encounterId || !sealReady}>{submitting ? "Signature…" : "Terminer et signer"}</button>{!sealReady && encounterId && <p className="muted" role="status">« Terminer et signer » s’active dès que votre signature ou votre cachet est enregistré.</p>}</>}</>}</>}</form>{selectedGrant && <ProfessionalMeasurementEntry grant={selectedGrant} />}<div className="section-grid"><CollapsibleSection title="Mode invité" icon="idcard" hint="Patient sans téléphone"><ProfessionalGuestAccess onReady={openGuestGrant} /></CollapsibleSection></div></section>{rdvOpen && selectedGrant && <ProfessionalGiveAppointment
+    <p className="muted">Cette validation ne constitue pas une signature électronique qualifiée.</p><ConsultationSeal onReadyChange={setSealReady} />{selectedGrant && pilotOpen("appointments") && <div className="consult-rdv"><button className="button" type="button" onClick={() => setRdvOpen(true)}><Icon name="clock" size={18} />RDV</button>{rdvNotice && <p className="notice" role="status">{rdvNotice}</p>}</div>}{!pending && !guestPending && pilotOpen("laboratory") && <button className="button" type="button" disabled={submitting || !encounterId || exams.length === 0} onClick={() => void waitResults()}>Attendre les résultats</button>} {pending?.status !== "waiting_results" && <><button className="button primary" type="submit" disabled={submitting || !encounterId || !sealReady} aria-disabled={submitting || !encounterId || !sealReady}>{submitting ? "Signature…" : "Terminer et signer"}</button>{!sealReady && encounterId && <p className="muted" role="status">« Terminer et signer » s’active dès que votre signature ou votre cachet est enregistré.</p>}</>}</>}</>}</form>{selectedGrant && pilotOpen("measurements") && <ProfessionalMeasurementEntry grant={selectedGrant} />}<div className="section-grid">{pilotOpen("guest_mode") && <CollapsibleSection title="Mode invité" icon="idcard" hint="Patient sans téléphone"><ProfessionalGuestAccess onReady={openGuestGrant} /></CollapsibleSection>}{tiles}</div></section>{rdvOpen && selectedGrant && pilotOpen("appointments") && <ProfessionalGiveAppointment
     grantId={selectedGrant.id}
     patientName={selectedGrant.patient_name || `Accès ${selectedGrant.reference}`}
     defaultReason={reason}

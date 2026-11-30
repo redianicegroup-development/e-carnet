@@ -25,7 +25,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware", "apps.identity.middleware.AdminLoginThrottleMiddleware", "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware", "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware", "apps.identity.middleware.PrivilegedIdleTimeoutMiddleware",
-    "apps.identity.middleware.ForcePasswordChangeMiddleware", "apps.identity.middleware.ApiPrivateNoStoreMiddleware", "apps.identity.idempotency.IdempotencyMiddleware",
+    "apps.identity.middleware.ForcePasswordChangeMiddleware", "apps.identity.middleware.ApiPrivateNoStoreMiddleware", "apps.identity.pilot.PilotFeatureMiddleware", "apps.identity.idempotency.IdempotencyMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware", "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
@@ -122,6 +122,13 @@ ECARNET_EXAM_QR_TTL_DAYS = int(os.environ.get("ECARNET_EXAM_QR_TTL_DAYS", "14"))
 # Lecture du contenu clinique d'un dossier par l'administrateur d'établissement : DÉSACTIVÉE par défaut. À n'activer (=true) qu'après la base
 # légale (A8) et la mise en place de l'écran d'ouverture (motif, minuteur, historique) : aujourd'hui l'accès n'existe que par l'API.
 ECARNET_ESTABLISHMENT_ADMIN_CLINICAL_READ = os.environ.get("ECARNET_ESTABLISHMENT_ADMIN_CLINICAL_READ", "false").lower() == "true"
+# Niveau de pilote (onglet « Pilotage » de la console) : 1 = la consultation, 2 = le suivi et la famille, 3 = toute l'application.
+# Ce n'est que la valeur de départ : dès que le superadministrateur enregistre un niveau dans la console, c'est lui qui compte.
+# Les interrupteurs ci-dessus gardent le dernier mot : une fonction n'apparaît que si le pilote l'ouvre ET que son interrupteur est allumé.
+_pilot_level = os.environ.get("ECARNET_PILOT_LEVEL", "3").strip()
+ECARNET_PILOT_LEVEL = int(_pilot_level) if _pilot_level in {"1", "2", "3"} else 3
+# Mémoire du niveau dans chaque worker, en secondes (un changement est vu partout en moins de ce délai). 0 en test.
+ECARNET_PILOT_CACHE_SECONDS = int(os.environ.get("ECARNET_PILOT_CACHE_SECONDS", "10")) if os.environ.get("ECARNET_PILOT_CACHE_SECONDS", "10").isdigit() else 10
 # Durée optionnelle d'une ouverture de dossier, en minutes. 0 = jusqu'à la clôture du motif (ETA-09).
 # Les valeurs positives peuvent imposer une expiration automatique; la logique métier plafonne à 240 minutes.
 ECARNET_RECORD_OPENING_TTL_MINUTES = int(os.environ.get("ECARNET_RECORD_OPENING_TTL_MINUTES", "0") or 0)
@@ -226,6 +233,7 @@ if RUNNING_TESTS:
     # Les tests téléversent de vrais fichiers : jamais dans private-media du dépôt, toujours dans un dossier temporaire.
     MEDIA_ROOT = Path(tempfile.gettempdir()) / "ecarnet-test-media"
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
+    ECARNET_PILOT_CACHE_SECONDS = 0  # chaque test lit le niveau en base : aucun niveau ne reste d'un test à l'autre
 elif DEBUG:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "ecarnet-local"}}
 else:

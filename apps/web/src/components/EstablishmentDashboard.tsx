@@ -7,6 +7,7 @@ import { Icon } from "./ui/Icon";
 import { splitFullName } from "../lib/join-codes";
 import { KpiStat } from "./dashboard/SpaceKpis";
 import "./establishment-dashboard.css";
+import { usePilotOpen } from "./shell/usePilot";
 
 /* Tableau de bord de l'accueil établissement (PLAN : maquette « dashboard » — indicateurs, activité de la semaine, rappel, demandes,
    équipe, progression, codes). Tout est calculé sur des données administratives déjà chargées par EstablishmentConsole :
@@ -52,6 +53,9 @@ function Gauge({ confirmed, pending, other }: { confirmed: number; pending: numb
 export function EstablishmentDashboard({ establishmentName, memberships, activeJoinCodeCount, appointments, openingCount }: {
   establishmentName: string; memberships: DashboardMember[]; activeJoinCodeCount: number; appointments: DashboardAppointment[]; openingCount: number;
 }) {
+  // Pilotes : sans rendez-vous (pilote 2) ni ouvertures de dossier (pilote 3), leurs indicateurs disparaissent.
+  const pilotOpen = usePilotOpen();
+  const appointmentsOpen = pilotOpen("appointments");
   const stats = useMemo(() => {
     const now = Date.now();
     const active = memberships.filter((item) => item.status === "active");
@@ -98,10 +102,10 @@ export function EstablishmentDashboard({ establishmentName, memberships, activeJ
       <div className="edash__grid">
         <KpiStat featured href="/etablissement/medecins" icon="users" label="Médecins actifs" value={stats.active.length} hint={stats.newThisMonth ? `+${stats.newThisMonth} ces 30 derniers jours` : "Équipe rattachée"} />
         <KpiStat href="/etablissement/demandes" icon="document" label="Demandes à traiter" value={stats.pending.length} hint={stats.pending.length ? "En attente de votre réponse" : "Aucune en attente"} />
-        <KpiStat icon="clock" label="Rendez-vous à venir" value={stats.upcoming.length} hint={`${stats.weekTotal} cette semaine`} />
+        {appointmentsOpen && <KpiStat icon="clock" label="Rendez-vous à venir" value={stats.upcoming.length} hint={`${stats.weekTotal} cette semaine`} />}
         <KpiStat href="/etablissement/medecins" icon="qr" label="Codes médecin actifs" value={activeJoinCodeCount} hint="Non utilisés · valables 48 h" />
 
-        <article className="edash-card edash-week" aria-labelledby="edash-week-title">
+        {appointmentsOpen && <article className="edash-card edash-week" aria-labelledby="edash-week-title">
           <h3 id="edash-week-title" className="edash-card__title">Rendez-vous de la semaine</h3>
           <div className="edash-week__bars" role="img" aria-label={`Rendez-vous de la semaine en cours : ${weekSummary}`}>
             {stats.week.map((day, index) => {
@@ -114,7 +118,7 @@ export function EstablishmentDashboard({ establishmentName, memberships, activeJ
             })}
           </div>
           {stats.weekTotal === 0 && <p className="edash-card__note">Aucun rendez-vous cette semaine.</p>}
-        </article>
+        </article>}
 
         <article className="edash-card edash-reminder" aria-labelledby="edash-reminder-title">
           <h3 id="edash-reminder-title" className="edash-card__title">À faire</h3>
@@ -172,7 +176,7 @@ export function EstablishmentDashboard({ establishmentName, memberships, activeJ
         <article className="edash-card edash-codes" aria-labelledby="edash-codes-title">
           <h3 id="edash-codes-title" className="edash-codes__title">Codes médecin</h3>
           <p className="edash-codes__value" aria-label={`${activeJoinCodeCount} code${activeJoinCodeCount > 1 ? "s" : ""} actif${activeJoinCodeCount > 1 ? "s" : ""}`}>{activeJoinCodeCount}</p>
-          <p className="edash-codes__text">actif{activeJoinCodeCount > 1 ? "s" : ""}, valable{activeJoinCodeCount > 1 ? "s" : ""} 48 h · {openingCount} ouverture{openingCount > 1 ? "s" : ""} de dossier récente{openingCount > 1 ? "s" : ""}</p>
+          <p className="edash-codes__text">actif{activeJoinCodeCount > 1 ? "s" : ""}, valable{activeJoinCodeCount > 1 ? "s" : ""} 48 h{pilotOpen("record_opening") && <> · {openingCount} ouverture{openingCount > 1 ? "s" : ""} de dossier récente{openingCount > 1 ? "s" : ""}</>}</p>
           <Link className="edash-codes__cta" href="/etablissement/medecins"><Icon name="qr" size={18} /> Gérer les codes</Link>
         </article>
       </div>

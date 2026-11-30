@@ -12,6 +12,7 @@ import { PatientAppointments } from "./PatientAppointments";
 import { CollapsibleSection } from "./ui/CollapsibleSection";
 import { PatientAttestations } from "./PatientAttestations";
 import { PatientCarnetExport } from "./PatientCarnetExport";
+import { usePilotOpen } from "./shell/usePilot";
 import { ALLERGY_NEGATION_MESSAGE, allergyStateLabel, isAllergyState, looksLikeAllergyNegation, type AllergyMode } from "../lib/allergy-rules";
 import "./patient-allergy-choice.css";
 
@@ -32,6 +33,7 @@ const CARD_FIELDS: { kind: Kind; label: string }[] = [
 const isKind = (value: string | null): value is Kind => !!value && value in KINDS;
 
 export function PatientCarnet() {
+  const pilotOpen = usePilotOpen();
   const [items, setItems] = useState<Declaration[] | null>(null);
   const [form, setForm] = useState<FormState>({ kind: "allergy", label: "", details: "" });
   const [allergyMode, setAllergyMode] = useState<AllergyMode>("listed");
@@ -163,14 +165,14 @@ export function PatientCarnet() {
           )}
         </section>
       </div>
-      <HealthMeasurements />
+      {pilotOpen("measurements") && <HealthMeasurements />}
       </CollapsibleSection>
       <CollapsibleSection title="Mes documents" solo icon="document" hint="Ordonnances, résultats"><MedicalDocuments /></CollapsibleSection>
-      <CollapsibleSection title="Mes vaccins" solo icon="drop" hint="Déclarés et confirmés"><Vaccinations /></CollapsibleSection>
-      <CollapsibleSection title="Rappels de médicaments" solo icon="bell" hint="Prises du jour"><MedicationReminders /></CollapsibleSection>
-      <CollapsibleSection title="Mes plans de suivi" solo icon="chart" hint="Prescrits par un médecin"><FollowUpPlans /></CollapsibleSection>
-      <CollapsibleSection title="Rendez-vous" solo icon="clock" hint="À venir"><PatientAppointments /></CollapsibleSection>
-      <CollapsibleSection title="Exporter mon carnet" icon="download" hint="Excel ou PDF, sur la période de votre choix"><PatientCarnetExport /></CollapsibleSection>
+      {pilotOpen("vaccinations") && <CollapsibleSection title="Mes vaccins" solo icon="drop" hint="Déclarés et confirmés"><Vaccinations /></CollapsibleSection>}
+      {pilotOpen("medication_reminders") && <CollapsibleSection title="Rappels de médicaments" solo icon="bell" hint="Prises du jour"><MedicationReminders /></CollapsibleSection>}
+      {pilotOpen("follow_up_plans") && <CollapsibleSection title="Mes plans de suivi" solo icon="chart" hint="Prescrits par un médecin"><FollowUpPlans /></CollapsibleSection>}
+      {pilotOpen("appointments") && <CollapsibleSection title="Rendez-vous" solo icon="clock" hint="À venir"><PatientAppointments /></CollapsibleSection>}
+      {pilotOpen("export") && <CollapsibleSection title="Exporter mon carnet" icon="download" hint="Excel ou PDF, sur la période de votre choix"><PatientCarnetExport /></CollapsibleSection>}
       </div>
     </div>
   );

@@ -32,6 +32,7 @@ const EVENTS: Record<string, string> = {
   "care.consultation.signed": "Consultation signée", "consultation.signed": "Consultation signée", "consultation.validated": "Consultation validée",
   "access_grant.requested": "Accès demandé par un professionnel", "access_grant.accept": "Accès accordé par un patient", "access_grant.ended": "Accès terminé", "access_grant.expired": "Accès expiré",
   "billing.payment_confirmed": "Paiement confirmé", "billing.invoice_void": "Facture annulée", "billing.subscription_changed": "Abonnement modifié",
+  "admin.pilot.level_changed": "Niveau de pilote changé", "appointment.given": "Rendez-vous donné par un médecin",
   "admin.account.deactivated": "Compte désactivé par l’équipe", "admin.account.reactivated": "Compte réactivé par l’équipe", "admin.account.sessions_revoked": "Sessions d’un compte fermées",
   "establishment.approved": "Établissement validé", "establishment.suspended": "Établissement suspendu", "establishment.reactivated": "Établissement réactivé",
   "establishment.administrator.provisioned": "Administrateur d’établissement créé", "establishment.administrator.replaced": "Responsable remplacé",
