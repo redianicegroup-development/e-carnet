@@ -54,7 +54,7 @@ test("Paramètres : la flèche de la carte « Compte patient » change de profil
   assert.match(settings, /eyebrow=\{accountLabel\(active\)\}/);
   assert.match(settings, /eyebrowAction=\{profiles\.length > 0 \? <PatientProfileSwitcher/, "la flèche n'apparaît que s'il existe un profil d'enfant");
   assert.doesNotMatch(settings, /HOLDER_ONLY_SECTIONS|visibleSections/, "toutes les rubriques restent visibles, dont Carnet enfant et Proches de confiance");
-  assert.match(settings, /activeSection === "personnel" && activeChild[\s\S]*<ChildPhotoForm key=\{activeChild\.patient_id\} profile=\{activeChild\} \/>/, "informations personnelles : la photo de l'enfant ouvert");
+  assert.match(settings, /activeSection === "personnel"[\s\S]*activeChild[\s\S]*<ChildPhotoForm key=\{activeChild\.patient_id\} profile=\{activeChild\} \/>/, "informations personnelles : la photo de l'enfant ouvert");
   assert.match(settings, /<PatientEmergencyCardSettingsClient key=\{activeChild\?\.patient_id \?\? "holder"\} profile=\{activeChild\} \/>/);
   const switcher = read("components/PatientProfileSwitcher.tsx");
   assert.match(switcher, /aria-label="Changer de profil"/);

@@ -7,6 +7,7 @@ import { LinkedProvidersSettingsClient } from "./LinkedProvidersSettingsClient";
 import { ProfileSummary } from "./ProfileSummary";
 import { SettingsDirectory, type SettingsNavItem } from "./SettingsDirectory";
 import { SettingsModal } from "./SettingsModal";
+import { PersonalInformationSettings } from "./PersonalInformationSettings";
 import { SettingsMoreSection } from "./SettingsMoreSection";
 import { OfflineDataToggle } from "./OfflineDataToggle";
 import { LandingFeedbackWidget } from "./LandingFeedbackWidget";
@@ -93,6 +94,7 @@ export function EstablishmentSettingsClient({ laboratory = false }: { laboratory
   const selected = establishments.find((item) => item.id === selectedId) ?? establishments[0] ?? null;
   const accountName = `${account?.first_name ?? ""} ${account?.last_name ?? ""}`.trim() || account?.email || "Compte établissement";
   const allNavItems: SettingsNavItem[] = [
+    { id: "personnel", title: "Mes informations personnelles", description: "Nom, prénom, date de naissance et photo.", icon: "idcard" },
     { id: "administratif", title: "Informations administratives", description: "Identité, logo, cachet et signature de la structure.", icon: "building" },
     { id: "coordonnees", title: "Coordonnées", description: "Adresse, position sur la carte, contacts et responsable.", icon: "pin" },
     { id: "ordonnance", title: "Modèle d’ordonnance", description: "En-tête et pied de page de l’ordonnance.", icon: "document" },
@@ -120,6 +122,8 @@ export function EstablishmentSettingsClient({ laboratory = false }: { laboratory
         <p className="notice" role="status" aria-live="polite">{loading ? "Chargement…" : message}</p>
       </ProfileSummary>
       <SettingsDirectory items={shownItems} activeId={activeSection} onSelect={setActiveSection} onLogout={() => void logout()} logoutDisabled={signingOut || loading} />
+
+      {activeSection === "personnel" && account && <SettingsModal title={titleFor(activeSection)} onClose={() => setActiveSection(null)}><PersonalInformationSettings account={{ first_name: account.first_name, last_name: account.last_name, email: account.email, avatar_url: account.avatar_url ?? "" }} onSaved={(saved) => setAccount((current) => (current ? { ...current, first_name: saved.first_name, last_name: saved.last_name, avatar_url: saved.avatar_url } : current))} /></SettingsModal>}
 
       {activeSection === "administratif" && <SettingsModal title={titleFor(activeSection)} onClose={() => setActiveSection(null)}><div className="settings-modal-section"><span className="eyebrow">Identité de la structure</span>
         {selected && selected.status === "active" && <>

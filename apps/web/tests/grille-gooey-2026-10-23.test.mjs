@@ -24,7 +24,7 @@ test("les tuiles ne sont pas multicolores : elles prennent les deux couleurs de 
 });
 
 test("les rubriques pliables des espaces sont posées dans une grille de tuiles", () => {
-  assert.match(read("src/components/PatientCarnet.tsx"), /<div className="section-grid">[\s\S]*Exporter mon carnet[\s\S]*<\/div>/);
+  assert.match(read("src/components/PatientCarnet.tsx"), /Exporter mon carnet[\s\S]*<div className="section-grid">[\s\S]*<TileLink key=/);
   assert.doesNotMatch(read("src/components/PatientCarnet.tsx"), /PatientPreconsultations/, "la pré-consultation est dans l'onglet Consultations");
   assert.doesNotMatch(read("src/app/patient/consultations/page.tsx"), /<PatientConsultations \/>/, "l'historique des consultations est dans l'onglet Historique");
   assert.match(read("src/components/PatientHistory.tsx"), /<PatientConsultations \/>/);

@@ -45,6 +45,7 @@ class Base(TestCase):
         self.doctor_user, self.doctor = self.pro("doctor", "Médecin", self.establishment)
         self.colleague_user, self.colleague = self.pro("colleague", "Médecin", self.establishment)
         self.outsider_user, self.outsider = self.pro("outsider", "Médecin", self.other_establishment)
+        self.outsider_two_user, self.outsider_two = self.pro("outsider-two", "Médecin", self.other_establishment)
         self.patient_user = User.objects.create_user(username="patient", password="local-test-password")
         self.patient = PatientProfile.objects.create(user=self.patient_user, first_name="Awa", last_name="Kouassi")
         self.client = APIClient()
@@ -64,6 +65,13 @@ class Base(TestCase):
 
     def declare(self, **extra):
         self.client.force_authenticate(self.patient_user)
+        # Règle 30/11/2026 : on ne demande une attestation qu'à un établissement qui a déjà consulté le patient.
+        self.auto_grants = getattr(self, "auto_grants", [])
+        seen = extra.pop("seen", True)
+        for key in (extra.get("establishment_ids", [str(self.establishment.id)]) if seen else []):
+            target = Establishment.objects.filter(pk=key).first() if str(key).count("-") == 4 else None
+            if target is not None and target.status == "active" and not target.is_laboratory and not AccessGrant.objects.filter(patient=self.patient, establishment=target).exists():
+                self.auto_grants.append(self.see_patient(professional=self.doctor if target == self.establishment else self.outsider, establishment=target).pk)
         data = {"kind": "implant", "label": "Pacemaker", "details": "Posé en 2021", "event_date": "2021-05-04", "establishment_ids": [str(self.establishment.id)], "files": [upload("preuve.pdf", PDF), upload("photo.png", PNG)]}
         data.update(extra)
         return self.client.post(BASE + "patient/declarations/", data, format="multipart")
@@ -109,15 +117,35 @@ class PatientDeclarationTests(Base):
             self.assertEqual(self.declare(establishment_ids=[str(target.id) if hasattr(target, "id") else target]).status_code, 400)
         self.assertEqual(ClinicalDeclaration.objects.count(), 0)
 
-    def test_establishment_choice_lists_the_places_that_already_received_the_patient_first(self):
+    def test_establishment_choice_lists_only_the_places_that_consulted_the_patient_most_visited_first(self):
         self.see_patient(establishment=self.other_establishment, professional=self.outsider)
+        self.see_patient(establishment=self.other_establishment, professional=self.outsider_two)
+        self.see_patient()
+        unseen = Establishment.objects.create(created_by=self.owner, name="Jamais venu", status="active")
         self.client.force_authenticate(self.patient_user)
         rows = self.client.get(BASE + "patient/establishments/").json()["data"]
-        self.assertEqual([(row["name"], row["recent"]) for row in rows], [("Centre Lune", True), ("Clinique Soleil", False)])
+        self.assertEqual([(row["name"], row["consultations"]) for row in rows], [("Centre Lune", 2), ("Clinique Soleil", 1)])
+        self.assertNotIn(str(unseen.id), [row["id"] for row in rows])
         self.assertEqual(len(self.client.get(BASE + "patient/establishments/", {"q": "soleil"}).json()["data"]), 1)
+
+    def test_an_establishment_that_never_consulted_the_patient_cannot_receive_a_declaration(self):
+        unseen = Establishment.objects.create(created_by=self.owner, name="Jamais venu", status="active")
+        response = self.declare(establishment_ids=[str(unseen.id)], seen=False)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("déjà été consulté", response.json()["message"])
+        self.assertEqual(ClinicalDeclaration.objects.count(), 0)
+
+    @override_settings(ATTESTATION_MIN_CONSULTATIONS="2")
+    def test_the_minimum_number_of_consultations_is_a_setting(self):
+        self.see_patient()
+        self.client.force_authenticate(self.patient_user)
+        self.assertEqual(self.client.get(BASE + "patient/establishments/").json()["data"], [])
+        self.see_patient(professional=self.colleague)
+        self.assertEqual([row["consultations"] for row in self.client.get(BASE + "patient/establishments/").json()["data"]], [2])
 
     def test_a_patient_can_share_an_existing_declaration_later_but_not_twice_with_the_same_place(self):
         declaration_id = self.declare(establishment_ids=[]).json()["data"]["id"]
+        self.see_patient()
         url = BASE + f"patient/declarations/{declaration_id}/share/"
         self.assertEqual(self.client.post(url, {"establishment_ids": [str(self.establishment.id)]}, format="json").status_code, 200)
         self.assertEqual(self.client.post(url, {"establishment_ids": [str(self.establishment.id)]}, format="json").status_code, 400)
@@ -139,6 +167,8 @@ class AttestationFlowTests(Base):
         super().setUp()
         self.declare()
         self.share = self.share_id()
+        # État « en attente » (partage ancien, avant la règle des consultations) : le patient n'est pas encore vu ; chaque test appelle see_patient() quand il en a besoin.
+        AccessGrant.objects.filter(pk__in=self.auto_grants).delete()
 
     def pro_get(self, user, path="professional/declarations/"):
         self.client.force_authenticate(user)
@@ -264,3 +294,36 @@ class AttestationFlowTests(Base):
         self.client.force_authenticate(user)
         self.assertEqual(self.client.get(BASE + "professional/declarations/").status_code, 403)
         self.assertEqual(self.client.get(BASE + "professional/summary/").json()["data"]["allowed"], False)
+
+
+class EstablishmentNotificationTests(Base):
+    def setUp(self):
+        super().setUp()
+        from apps.establishments.models import EstablishmentAdministrator
+        self.admin_user = User.objects.create_user(username="admin-clinique", password="local-test-password")
+        EstablishmentAdministrator.objects.create(establishment=self.establishment, user=self.admin_user, assigned_by=self.owner, status="active")
+
+    def inbox(self):
+        from apps.establishments.models import EstablishmentNotification
+        return EstablishmentNotification.objects.filter(recipient=self.admin_user).order_by("created_at")
+
+    def test_the_establishment_is_told_when_the_patient_asks_for_an_attestation_and_when_it_is_done(self):
+        self.assertEqual(self.declare().status_code, 201)
+        first = self.inbox().get()
+        self.assertEqual((first.kind, first.title), ("declaration_attestation_requested", "Demande d’attestation"))
+        self.assertEqual(first.body, "Le patient Awa Kouassi a demandé l’attestation de ses déclarations.")
+        self.assertNotIn("Pacemaker", first.body, "aucun contenu de santé dans la notification")
+        self.client.force_authenticate(self.doctor_user)
+        response = self.client.post(BASE + f"professional/shares/{self.share_id()}/attest/", {}, format="json")
+        self.assertEqual(response.status_code, 201, response.content)
+        report = self.inbox().last()
+        self.assertEqual(report.kind, "declaration_attested_report")
+        self.assertEqual(report.body, f"Le professionnel {DeclarationAttestation.objects.get().professional_name} a attesté les déclarations du patient Awa Kouassi.")
+        self.assertEqual(self.inbox().count(), 2)
+
+    def test_other_establishments_are_not_notified(self):
+        from apps.establishments.models import EstablishmentAdministrator, EstablishmentNotification
+        outsider_admin = User.objects.create_user(username="admin-lune", password="local-test-password")
+        EstablishmentAdministrator.objects.create(establishment=self.other_establishment, user=outsider_admin, assigned_by=self.owner, status="active")
+        self.declare()
+        self.assertEqual(EstablishmentNotification.objects.filter(recipient=outsider_admin).count(), 0)

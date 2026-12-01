@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiGet, apiPatch } from "../infrastructure/api/client";
+import { useOutcome } from "./modal/OutcomeProvider";
 
 type PatientProfile = {
   phone: string;
@@ -21,6 +22,7 @@ function fromProfile(profile: PatientProfile): Form {
 }
 
 export function PatientHealthSettingsClient() {
+  const outcome = useOutcome();
   const [form, setForm] = useState<Form>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -48,9 +50,11 @@ export function PatientHealthSettingsClient() {
         coverage_expiry: form.coverage_expiry || null,
       });
       setForm(fromProfile(profile));
-      setMessage("Informations déclaratives enregistrées dans votre carnet.");
+      setMessage("");
+      void outcome.success({ title: "Informations enregistrées", message: "Vos informations déclaratives sont à jour dans le carnet.", note: "Elles restent déclaratives : elles ne sont pas vérifiées par un professionnel." });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Enregistrement impossible.");
+      setMessage("");
+      void outcome.failure(error, { title: "Informations non enregistrées", fallback: "L’enregistrement a échoué. Vos saisies sont conservées à l’écran : réessayez dans un instant." });
     } finally {
       setSaving(false);
     }

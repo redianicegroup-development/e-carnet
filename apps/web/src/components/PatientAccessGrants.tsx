@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { notifyProductActionCompleted, primeCsrf, readCsrfToken } from "../infrastructure/api/client";
 import { useConfirm } from "./modal/ConfirmProvider";
+import { useOutcome } from "./modal/OutcomeProvider";
+import { InfoTip } from "./ui/InfoTip";
 import { usePatientAccessQr } from "./shell/SpaceShell";
 import { AccessWho, ProfessionalHistoryDialog, ProfessionalHistoryList } from "./access/AccessHistory";
 import { SCOPE_LABELS, STATUS_LABELS, formatClock, groupByProfessional, splitGrants, timeLeft, type AccessEvent, type Grant } from "./access/access-history";
@@ -54,6 +56,7 @@ export function PatientAccessGrants({ part = "all" }: { part?: "all" | "qr" | "l
   const { qr, setQr } = usePatientAccessQr();
   const [qrBusy, setQrBusy] = useState(false);
   const confirm = useConfirm();
+  const outcome = useOutcome();
 
   async function refresh() {
     const [grants, history] = await Promise.all([
@@ -116,9 +119,19 @@ export function PatientAccessGrants({ part = "all" }: { part?: "all" | "qr" | "l
       const payload = await response.json();
       if (!csrf.ok || !response.ok) throw new Error(payload.message ?? "Action impossible.");
       notifyProductActionCompleted(`/api/v1/patient/care/access-grants/${id}/${action}/`, "POST");
+      const who = items.find((entry) => entry.id === id)?.professional_name ?? "Le professionnel";
       await refresh();
+      void outcome.success({
+        accept: { title: "Accès autorisé", message: `${who} peut consulter votre carnet pendant 2 heures, en lecture seule.`, note: "Vous pouvez y mettre fin à tout moment depuis l’historique." },
+        refuse: { title: "Demande refusée", message: `${who} n’a reçu aucun accès à votre carnet.` },
+        extend: { title: "Accès prolongé", message: `${who} garde l’accès à votre carnet une heure de plus.` },
+        revoke: { title: "Accès terminé", message: `${who} n’a plus accès à votre carnet.`, note: "Ce qui a déjà été signé reste dans votre carnet." },
+      }[action]);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Action impossible.");
+      void outcome.failure(error, {
+        title: { accept: "Accès non autorisé", refuse: "Demande non refusée", extend: "Accès non prolongé", revoke: "Accès non terminé" }[action],
+        fallback: action === "revoke" ? "L’accès n’a pas pu être terminé. Il reste ouvert : réessayez tout de suite." : "L’action a échoué. Rien n’a été modifié : réessayez dans un instant.",
+      });
     } finally {
       setBusyId(null);
     }
@@ -136,7 +149,7 @@ export function PatientAccessGrants({ part = "all" }: { part?: "all" | "qr" | "l
       setQr({ token: payload.data.token, expiresAt: Date.now() + payload.data.expires_in_seconds * 1000 });
       setMessage("QR temporaire généré. Il expire automatiquement dans 5 minutes.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Impossible de générer le QR.");
+      void outcome.failure(error, { title: "QR non généré", fallback: "Le QR temporaire n’a pas pu être généré. Aucun accès n’a été ouvert : réessayez dans un instant." });
     } finally { setQrBusy(false); }
   }
 
@@ -156,8 +169,7 @@ export function PatientAccessGrants({ part = "all" }: { part?: "all" | "qr" | "l
 
       {part !== "log" && <section id="qr" className="card" aria-labelledby="qr-heading">
         <span className="eyebrow">Accès temporaire</span>
-        <h2 id="qr-heading">Accès temporaire pour un professionnel</h2>
-        <p className="muted">Ce n’est pas le QR de votre carte virtuelle : celui-ci expire au bout de 5 minutes. Dès qu’un professionnel le scanne, il peut consulter vos informations et vos documents (lecture seule) pendant 2 heures, sans autre validation de votre part. Un seul professionnel peut être connecté à la fois, et vous pouvez mettre fin à son accès depuis l’historique.</p>
+        <h2 id="qr-heading">Accès temporaire pour un professionnel <InfoTip label="Plus d’informations : accès temporaire pour un professionnel">Ce QR n’est pas celui de votre carte virtuelle : il expire après 5 minutes. Dès qu’un professionnel le scanne, il peut consulter vos informations et vos documents, en lecture seule, pendant 2 heures, sans autre validation de votre part. Un seul professionnel peut être connecté à la fois, et vous pouvez mettre fin à son accès depuis l’historique.</InfoTip></h2>
         {!qr
           ? <button type="button" className="button primary" onClick={() => void createQr()} disabled={qrBusy}>{qrBusy ? "Génération…" : "Générer un QR temporaire"}</button>
           : <ActiveAccessQr token={qr.token} expiresAt={qr.expiresAt} busy={qrBusy} onRenew={() => void createQr()} />}

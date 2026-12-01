@@ -67,11 +67,11 @@ test("le shell lit le pilote de /me et renvoie à l'accueil de l'espace quand la
 test("chaque écran cache ses fonctions fermées avec le niveau de pilote", () => {
   const wiring = [
     ["PatientCarnet.tsx", /pilotOpen\("measurements"\) && <HealthMeasurements/],
-    ["PatientCarnet.tsx", /pilotOpen\("vaccinations"\) && <CollapsibleSection title="Mes vaccins"/],
-    ["PatientCarnet.tsx", /pilotOpen\("medication_reminders"\)/],
-    ["PatientCarnet.tsx", /pilotOpen\("follow_up_plans"\)/],
-    ["PatientCarnet.tsx", /pilotOpen\("appointments"\)/],
-    ["PatientCarnet.tsx", /pilotOpen\("export"\)/],
+    ["PatientCarnet.tsx", /slug: "vaccins"[^}]*feature: "vaccinations"/],
+    ["PatientCarnet.tsx", /feature: "medication_reminders"/],
+    ["PatientCarnet.tsx", /feature: "follow_up_plans"/],
+    ["PatientCarnet.tsx", /feature: "appointments"/],
+    ["PatientCarnet.tsx", /feature: "export"/],
     ["PatientHistory.tsx", /vaccines && <CollapsibleSection title="Mes vaccins"/],
     ["PatientHistory.tsx", /measures && <CollapsibleSection title="Mes mesures de santé"/],
     ["PatientHome.tsx", /pilotOpen\("ads"\) && <PatientBanner/],

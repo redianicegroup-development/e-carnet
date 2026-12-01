@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiGet, apiUploadPatch } from "../infrastructure/api/client";
 import { InkCapture } from "./InkCapture";
+import { useOutcome } from "./modal/OutcomeProvider";
 import { useSealImage, type SealKind } from "./useSealImage";
 import "./ink-capture.css";
 
@@ -21,6 +22,7 @@ const ADD_LABEL: Record<SealKind, string> = { signature: "Signer (dessin ou phot
    (InkCapture détoure l'encre en image transparente). L'image est enregistrée tout de suite dans son profil : elle servira à toutes ses
    consultations et ordonnances, et chaque consultation validée en garde sa propre copie pour toujours, même s'il la remplace plus tard. */
 export function ConsultationSeal({ onReadyChange }: { onReadyChange?: (ready: boolean) => void }) {
+  const outcome = useOutcome();
   const [credentials, setCredentials] = useState<Credentials | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -53,9 +55,13 @@ export function ConsultationSeal({ onReadyChange }: { onReadyChange?: (ready: bo
       setCredentials(saved);
       setVersion((value) => value + 1);
       setCapturing(null);
-      setMessage(kind === "signature" ? "Signature enregistrée." : "Cachet enregistré.");
+      void outcome.success({
+        title: kind === "signature" ? "Signature enregistrée" : "Cachet enregistré",
+        message: kind === "signature" ? "Votre signature est enregistrée : elle sera apposée sur cette consultation et sur les suivantes." : "Votre cachet est enregistré : il sera apposé sur cette consultation et sur les suivantes.",
+        note: "Vous pouvez maintenant valider la consultation.",
+      });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Enregistrement impossible. Réessayez.");
+      void outcome.failure(error, { title: kind === "signature" ? "Signature non enregistrée" : "Cachet non enregistré", fallback: "L’enregistrement a échoué. Rien n’a été modifié : réessayez dans un instant." });
     } finally {
       setSaving(false);
     }

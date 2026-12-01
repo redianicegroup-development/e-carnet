@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, apiGet } from "../infrastructure/api/client";
+import { KpiSection, KpiStat } from "./dashboard/SpaceKpis";
 
 /* Journal d'audit (ADM-07) : lecture seule, réservé à l'équipe d'exploitation. Aucun identifiant de patient n'est affiché ; l'e-mail de l'acteur est masqué.
    Les événements sont immuables côté serveur : il n'existe ni modification ni suppression. */
@@ -50,6 +51,12 @@ export function AdminAuditJournal() {
         <div><span className="eyebrow">Traçabilité</span><h2 id="admin-audit-title">Journal d’audit</h2><p className="muted">Lecture seule. Les événements ne peuvent être ni modifiés ni supprimés. Aucun identifiant de patient n’est affiché.</p></div>
         <a className="button" href={`/api/v1/identity/admin/audit/export/?${query(applied)}`}>Exporter en CSV</a>
       </header>
+      <KpiSection label="Indicateurs du journal">
+        <KpiStat featured icon="clock" label="Événements affichés" value={state === "loading" && events.length === 0 ? null : events.length} hint={next ? "D’autres, plus anciens, restent à charger" : "Toute la période choisie"} />
+        <KpiStat icon="eye" label="Dernières 24 h" value={state === "loading" && events.length === 0 ? null : events.filter((event) => Date.now() - new Date(event.created_at).getTime() < 86_400_000).length} hint="Parmi les événements affichés" />
+        <KpiStat icon="heart" label="Concernent un patient" value={state === "loading" && events.length === 0 ? null : events.filter((event) => event.concerns_patient).length} hint="Sans identifiant affiché" />
+        <KpiStat icon="users" label="Acteurs distincts" value={state === "loading" && events.length === 0 ? null : new Set(events.map((event) => event.actor)).size} hint="Adresses masquées" />
+      </KpiSection>
       <form className="card admin-table-card" onSubmit={(event) => { event.preventDefault(); if (!invalidPeriod) setApplied(draft); }}>
         <div className="grid two">
           <label className="field"><span>Type d’événement (début)</span><input value={draft.type} placeholder="ex. establishment_record." onChange={(event) => setDraft({ ...draft, type: event.target.value.toLowerCase() })} /></label>

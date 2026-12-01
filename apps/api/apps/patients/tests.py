@@ -28,6 +28,18 @@ class PatientOwnedDataTests(TestCase):
         invalid = self.client.patch("/api/v1/patient/profile/", {"gender": "unknown"}, format="json")
         self.assertEqual(invalid.status_code, 400)
 
+    def test_birth_date_is_editable_for_any_account_and_must_be_plausible(self):
+        # « Mes informations personnelles » (patient, professionnel, laboratoire) : même endpoint, la date doit être vraisemblable.
+        self.client.force_authenticate(self.a)
+        ok = self.client.patch("/api/v1/patient/profile/", {"birth_date": "1990-04-12"}, format="json")
+        self.assertEqual(ok.status_code, 200, ok.content)
+        self.assertEqual(ok.data["data"]["birth_date"], "1990-04-12")
+        future = (date.today() + timedelta(days=1)).isoformat()
+        for bad in (future, "1899-12-31"):
+            refused = self.client.patch("/api/v1/patient/profile/", {"birth_date": bad}, format="json")
+            self.assertEqual(refused.status_code, 400, bad)
+        self.assertEqual(self.client.get("/api/v1/patient/profile/").data["data"]["birth_date"], "1990-04-12", "une date refusée ne modifie rien")
+
     def test_profile_and_declarations_are_isolated(self):
         self.client.force_authenticate(self.a)
         created = self.client.post("/api/v1/patient/declarations/", {"kind": "allergy", "label": "Pénicilline", "details": "Déclaration fictive de test"}, format="json")

@@ -4,8 +4,10 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiError, apiGet, apiPost } from "../infrastructure/api/client";
 import { formatDay, formatWhen } from "./access/access-history";
 import { useConfirm } from "./modal/ConfirmProvider";
+import { useOutcome } from "./modal/OutcomeProvider";
 import { EVENT_LABEL, INVOICE_BADGE, INVOICE_LABEL, fcfa } from "./EstablishmentBilling";
 import { Profile, ProfileGrid, type ProfileStatus } from "./ui/Profile";
+import { KpiSection, KpiStat } from "./dashboard/SpaceKpis";
 import "./billing.css";
 
 type Row = { id: string; name: string; city: string; establishment_status: string; suspension_reason: string; offer_name: string; subscription_status: string; status_label: string; pending_count: number; pending_total_fcfa: number; oldest_due_date: string | null; days_overdue: number };
@@ -22,6 +24,7 @@ const TONE: Record<string, ProfileStatus["tone"]> = { active: "ok", pending_paym
    La confirmation exige une référence de transaction ; elle active l'abonnement et lève une suspension pour impayé, jamais une autre. */
 export function AdminBillingClient() {
   const confirm = useConfirm();
+  const outcome = useOutcome();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState("");
@@ -45,20 +48,27 @@ export function AdminBillingClient() {
   async function confirmPayment(event: FormEvent, invoice: Invoice) {
     event.preventDefault();
     setBusy(true); setError("");
-    try { setDetail(await apiPost<Detail>(`/api/v1/billing/staff/invoices/${invoice.id}/confirm-payment/`, { method, provider_reference: reference })); setReference(""); await loadList(); }
-    catch (caught) { setError(caught instanceof ApiError ? caught.message : "Confirmation impossible."); }
+    try { setDetail(await apiPost<Detail>(`/api/v1/billing/staff/invoices/${invoice.id}/confirm-payment/`, { method, provider_reference: reference })); setReference(""); await loadList(); void outcome.success({ title: "Paiement confirmé", message: `La facture ${invoice.number} est marquée payée et l’abonnement est mis à jour.`, note: "Une suspension pour impayé est levée, jamais une autre." }); }
+    catch (caught) { void outcome.failure(caught, { title: "Paiement non confirmé", fallback: "La confirmation a échoué : la facture reste à régler. Vérifiez la référence de transaction puis réessayez." }); }
     finally { setBusy(false); }
   }
 
   async function voidInvoice(invoice: Invoice) {
     if (!(await confirm({ title: `Annuler la facture ${invoice.number} ?`, message: "Elle ne sera plus à régler. L’annulation reste dans l’historique.", confirmLabel: "Annuler la facture", tone: "danger" }))) return;
-    try { setDetail(await apiPost<Detail>(`/api/v1/billing/staff/invoices/${invoice.id}/void/`, {})); await loadList(); }
-    catch (caught) { setError(caught instanceof ApiError ? caught.message : "Annulation impossible."); }
+    try { setDetail(await apiPost<Detail>(`/api/v1/billing/staff/invoices/${invoice.id}/void/`, {})); await loadList(); void outcome.success({ title: "Facture annulée", message: `La facture ${invoice.number} n’est plus à régler.`, note: "L’annulation reste dans l’historique." }); }
+    catch (caught) { void outcome.failure(caught, { title: "Facture non annulée", fallback: "L’annulation a échoué : la facture reste à régler. Réessayez dans un instant." }); }
   }
 
   return (
     <div className="billing stack-lg">
       {error && <p className="notice" role="alert">{error}</p>}
+      <KpiSection label="Indicateurs de facturation">
+        <KpiStat featured icon="building" label="Établissements" value={rows ? rows.length : null} hint="Suivis pour la facturation" />
+        <KpiStat icon="check" label="Abonnements actifs" value={rows ? rows.filter((row) => row.subscription_status === "active").length : null} hint="À jour de leurs paiements" />
+        <KpiStat icon="alert" label="Avec retard de paiement" value={rows ? rows.filter((row) => row.days_overdue > 0).length : null} hint="Au moins une facture échue" />
+        <KpiStat icon="document" label="Montant à régler" value={rows ? fcfa(rows.reduce((sum, row) => sum + row.pending_total_fcfa, 0)) : null} wordy hint={rows ? `${rows.reduce((sum, row) => sum + row.pending_count, 0)} facture(s) en attente` : "Chargement…"} />
+        <KpiStat icon="lock" label="Suspendus" value={rows ? rows.filter((row) => row.establishment_status === "suspended").length : null} hint="Espace professionnel fermé" />
+      </KpiSection>
       <section className="card stack">
         <h2>Facturation des établissements</h2>
         <p className="muted">Le patient ne paie jamais. Une suspension pour impayé ne touche que l’espace professionnel de l’établissement : les patients gardent leur carnet.</p>

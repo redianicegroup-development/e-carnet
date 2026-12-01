@@ -22,6 +22,7 @@ import { AnonymousVisitorTracker } from "../components/AnonymousVisitorTracker";
 import { LandingFeedbackWidget } from "../components/LandingFeedbackWidget";
 import { GooeyFilters } from "../components/ui/GooeyFilters";
 import { ConfirmProvider } from "../components/modal/ConfirmProvider";
+import { OutcomeProvider } from "../components/modal/OutcomeProvider";
 import { CookieConsentBanner } from "../components/CookieConsentBanner";
 import { NetworkProvider } from "../components/network/NetworkProvider";
 import { OfflineBanner } from "../components/network/OfflineBanner";
@@ -70,5 +71,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FFF7E6" };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <html lang="fr" className={localFontClasses}><body><NetworkProvider><OfflineBanner /><GooeyFilters /><ThemeBootstrap /><AnonymousVisitorTracker /><PwaRegister /><GoogleTranslateBootstrap /><ConfirmProvider>{children}</ConfirmProvider><CookieConsentBanner /><LandingFeedbackWidget /></NetworkProvider></body></html>;
+  return <html lang="fr" className={localFontClasses}><body><NetworkProvider><OfflineBanner /><GooeyFilters /><ThemeBootstrap /><AnonymousVisitorTracker /><PwaRegister /><GoogleTranslateBootstrap /><ConfirmProvider><OutcomeProvider>{children}</OutcomeProvider></ConfirmProvider><CookieConsentBanner /><LandingFeedbackWidget /></NetworkProvider></body></html>;
 }

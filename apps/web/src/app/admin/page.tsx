@@ -19,6 +19,7 @@ import { AppSidebar, type SidebarItem, type SidebarMenuItem } from "../../compon
 import { NotificationBell } from "../../components/notifications/NotificationBell";
 import { ScreenLoader } from "../../components/ui/ScreenLoader";
 import { AdminPilotClient } from "../../components/AdminPilotClient";
+import { KpiSection, KpiStat } from "../../components/dashboard/SpaceKpis";
 
 type Visitor = {
   visitor_id: string; first_seen: string; last_seen: string; page_view_count: number;
@@ -92,6 +93,8 @@ const painPointLabel: Record<string, string> = { navigation: "Navigation diffici
 const personaLabel: Record<string, string> = { patient: "Patient ou proche", professional: "Professionnel de santé", establishment: "Établissement", discovery: "Curieux" };
 const foundLabel: Record<string, string> = { yes: "Oui", partly: "En partie", no: "Non" };
 const barrierLabel: Record<string, string> = { purpose: "Utilité à clarifier", health_privacy: "Inquiétude sur les données", pricing: "Prix à clarifier", steps: "Démarches trop longues", none: "Aucun frein", other: "Autre raison" };
+/** « 4,2 / 5 » ; null (tiret dans la tuile) tant qu'aucune note n'existe : jamais un zéro inventé. */
+const ratingOf = (value: number | null) => (value === null ? null : `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} / 5`);
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
 const formatDate = (value: string | null) => value ? dateFormat.format(new Date(value)) : "—";
 
@@ -286,16 +289,16 @@ export default function AdminPage() {
 
     {activeTab === "overview" && <section id="admin-panel-overview" role="tabpanel" aria-labelledby="admin-tab-overview" className="stack-lg">
       <AdminOverviewPanel onOpenTab={openTab} />
-      <div className="admin-metrics" aria-label="Indicateurs clés">
-        <article className="card admin-metric"><span className="muted">Visiteurs suivis</span><strong>{dashboard.visitors_total}</strong><small>cookies pseudonymes · rétention 90 jours</small></article>
-        <article className="card admin-metric"><span className="muted">Actifs sur 24 h</span><strong>{dashboard.visitors_active_24h}</strong><small>visiteurs distincts estimés</small></article>
-        <article className="card admin-metric"><span className="muted">Pages vues</span><strong>{dashboard.page_views_total}</strong><small>compteur agrégé global</small></article>
-        <article className="card admin-metric"><span className="muted">Clics mesurés</span><strong>{dashboard.clicks_total}</strong><small>catégories, sans URL ni libellé</small></article>
-        <article className="card admin-metric"><span className="muted">Connexions / inscriptions</span><strong>{dashboard.auth_successes_total}</strong><small>succès cumulés</small></article>
-        <article className="card admin-metric"><span className="muted">Échecs de connexion</span><strong>{dashboard.login_failures_total}</strong><small>compteurs agrégés</small></article>
-        <article className="card admin-metric"><span className="muted">Retours reçus</span><strong>{dashboard.feedback_total}</strong><small>{dashboard.feedback_new_total} nouveaux</small></article>
-        <article className="card admin-metric"><span className="muted">Facilité moyenne après usage</span>{dashboard.product_survey_average_rating !== null ? <><StarRating value={dashboard.product_survey_average_rating} label={`Facilité moyenne ${dashboard.product_survey_average_rating.toFixed(1)} sur 5`} /><strong>{dashboard.product_survey_average_rating.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}<small className="admin-metric-inline">/5</small></strong></> : <strong>—</strong>}<small>{dashboard.product_survey_responses_total} réponse(s)</small></article>
-      </div>
+      <KpiSection label="Indicateurs clés">
+        <KpiStat featured icon="users" label="Visiteurs suivis" value={dashboard.visitors_total} hint="cookies pseudonymes · rétention 90 jours" />
+        <KpiStat icon="eye" label="Actifs sur 24 h" value={dashboard.visitors_active_24h} hint="visiteurs distincts estimés" />
+        <KpiStat icon="globe" label="Pages vues" value={dashboard.page_views_total} hint="compteur agrégé global" />
+        <KpiStat icon="link" label="Clics mesurés" value={dashboard.clicks_total} hint="catégories, sans URL ni libellé" />
+        <KpiStat icon="check" label="Connexions / inscriptions" value={dashboard.auth_successes_total} hint="succès cumulés" />
+        <KpiStat icon="alert" label="Échecs de connexion" value={dashboard.login_failures_total} hint="compteurs agrégés" />
+        <KpiStat icon="pencil" label="Retours reçus" value={dashboard.feedback_total} hint={`${dashboard.feedback_new_total} nouveau(x)`} />
+        <KpiStat icon="sparkle" label="Facilité moyenne après usage" value={ratingOf(dashboard.product_survey_average_rating)} wordy hint={`${dashboard.product_survey_responses_total} réponse(s)`} />
+      </KpiSection>
       <AdminActivityCharts data={dashboard.daily_activity} />
       <section className="card admin-table-card"><div className="admin-table-title"><div><span className="eyebrow">Résumé</span><h2>Activité récente</h2></div><div className="admin-inline-actions"><button className="button small" onClick={() => openTab("activity")}>Voir les visites et clics</button><button className="button small" onClick={() => openTab("survey")}>Voir l’enquête UX</button></div></div><p className="muted">Les détails par visiteur pseudonyme, la recherche et les dernières catégories de clic sont disponibles dans l’onglet Visites & clics.</p></section>
     </section>}
@@ -303,7 +306,12 @@ export default function AdminPage() {
 
     {activeTab === "feedback" && <div className="admin-subtabs" role="group" aria-label="Retours des visiteurs">{RETOURS.map((view) => <button key={view.id} type="button" className="admin-chip" data-active={retoursView === view.id ? "true" : undefined} aria-pressed={retoursView === view.id} onClick={() => setRetoursView(view.id)}><span>{view.label}</span></button>)}</div>}
     {activeTab === "feedback" && retoursView === "activity" && <section id="admin-panel-activity" role="tabpanel" aria-labelledby="admin-tab-activity" className="stack-lg">
-      <div className="admin-metrics admin-metrics--compact"><article className="card admin-metric"><span className="muted">Pages vues</span><strong>{dashboard.page_views_total}</strong></article><article className="card admin-metric"><span className="muted">Clics anonymisés</span><strong>{dashboard.clicks_total}</strong></article><article className="card admin-metric"><span className="muted">Connexions réussies</span><strong>{dashboard.auth_successes_total}</strong></article><article className="card admin-metric"><span className="muted">Échecs login</span><strong>{dashboard.login_failures_total}</strong></article></div>
+      <KpiSection label="Fréquentation">
+        <KpiStat icon="globe" label="Pages vues" value={dashboard.page_views_total} hint="compteur agrégé global" />
+        <KpiStat icon="link" label="Clics anonymisés" value={dashboard.clicks_total} hint="catégories, sans URL ni libellé" />
+        <KpiStat icon="check" label="Connexions réussies" value={dashboard.auth_successes_total} hint="succès cumulés" />
+        <KpiStat icon="alert" label="Échecs de connexion" value={dashboard.login_failures_total} hint="compteurs agrégés" />
+      </KpiSection>
       <section className="card admin-table-card"><div className="admin-table-title"><div><span className="eyebrow">Mesure de fréquentation</span><h2>Visiteurs pseudonymes</h2></div><span className="muted">{filteredVisitors.length} résultat(s) · 200 visiteurs les plus récents chargés</span></div>
         <label className="field admin-search"><span>Rechercher par identifiant ou catégorie</span><input type="search" value={visitorSearch} onChange={(event) => setVisitorSearch(event.target.value)} placeholder="ID, accueil, inscription, clic…" /></label>
         {filteredVisitors.length === 0 ? <p className="empty">Aucun visiteur ne correspond à cette recherche.</p> : <div className="admin-table-wrap"><table className="admin-table admin-table--stack"><thead><tr><th>Visiteur</th><th>Dernière page</th><th>Pages</th><th>Clics</th><th>Dernier clic</th><th>Connexions</th><th>Échecs</th><th>Dernière activité</th></tr></thead><tbody>{filteredVisitors.map((visitor) => <tr key={visitor.visitor_id}><td data-label="Visiteur"><code>{visitor.visitor_id.slice(0, 8)}…</code><small>Depuis {formatDate(visitor.first_seen)}</small></td><td data-label="Dernière page">{categoryLabel[visitor.last_page_category] ?? "Autre"}</td><td data-label="Pages">{visitor.page_view_count}</td><td data-label="Clics">{visitor.click_count}</td><td data-label="Dernier clic">{clickLabel[visitor.last_click_category] ?? "—"}<small>{visitor.last_click_at ? `${categoryLabel[visitor.last_click_page_category] ?? "Autre"} · ${formatDate(visitor.last_click_at)}` : "Aucun clic mesuré"}</small></td><td data-label="Connexions">{visitor.login_success_count + visitor.registration_count + visitor.oauth_success_count}</td><td data-label="Échecs">{visitor.login_failure_count}</td><td data-label="Dernière activité">{formatDate(visitor.last_seen)}<small>{eventLabel[visitor.last_auth_event] ?? "—"}</small></td></tr>)}</tbody></table></div>}
@@ -312,7 +320,11 @@ export default function AdminPage() {
     </section>}
 
     {activeTab === "feedback" && retoursView === "feedback" && <section id="admin-panel-feedback" role="tabpanel" aria-labelledby="admin-tab-feedback" className="stack-lg">
-      <div className="admin-metrics admin-metrics--compact"><article className="card admin-metric"><span className="muted">Retours reçus</span><strong>{dashboard.feedback_total}</strong></article><article className="card admin-metric"><span className="muted">À traiter</span><strong>{dashboard.feedback_new_total}</strong></article><article className="card admin-metric"><span className="muted">Note moyenne de l’application</span>{dashboard.feedback_average_rating !== null ? <><StarRating value={dashboard.feedback_average_rating} label={`Note moyenne : ${dashboard.feedback_average_rating} sur 5`} /><strong>{dashboard.feedback_average_rating.toLocaleString("fr-FR")} / 5</strong><small>{dashboard.feedback_rated_total} note{dashboard.feedback_rated_total > 1 ? "s" : ""}</small></> : <><strong>—</strong><small>Aucune note pour le moment</small></>}</article></div>
+      <KpiSection label="Retours des visiteurs">
+        <KpiStat featured icon="pencil" label="Retours reçus" value={dashboard.feedback_total} hint="depuis le formulaire du site" />
+        <KpiStat icon="alert" label="À traiter" value={dashboard.feedback_new_total} hint={dashboard.feedback_new_total > 0 ? "Retours nouveaux, pas encore ouverts" : "Rien en attente"} />
+        <KpiStat icon="sparkle" label="Note moyenne de l’application" value={ratingOf(dashboard.feedback_average_rating)} wordy hint={dashboard.feedback_average_rating !== null ? `${dashboard.feedback_rated_total} note${dashboard.feedback_rated_total > 1 ? "s" : ""}` : "Aucune note pour le moment"} />
+      </KpiSection>
       <section className="card admin-table-card"><div className="admin-table-title"><div><span className="eyebrow">Retours du site</span><h2>Feedback des visiteurs</h2></div><span className="muted">{filteredFeedback.length} résultat(s) · maximum 200 chargés</span></div>
         <label className="field admin-search"><span>Rechercher dans les retours</span><input type="search" value={feedbackSearch} onChange={(event) => setFeedbackSearch(event.target.value)} placeholder="Mot, catégorie, statut…" /></label>
         {filteredFeedback.length === 0 ? <p className="empty">Aucun retour ne correspond à cette recherche.</p> : <div className="admin-feedback-list">{filteredFeedback.map((item) => <article className="admin-feedback-item" key={item.id}><div className="admin-feedback-head"><div><span className="badge">{feedbackLabel[item.category] ?? item.category}</span><span className={`badge admin-feedback-status admin-feedback-status--${item.status}`}>{feedbackStatusLabel[item.status]}</span></div><small>{categoryLabel[item.page_category] ?? "Autre"} · {formatDate(item.submitted_at)}</small></div>{item.rating ? <p className="admin-feedback-rating"><StarRating value={item.rating} label={`Note : ${item.rating} sur 5`} /> <strong>{item.rating}/5</strong></p> : null}{item.message ? <p className="admin-feedback-message">{item.message}</p> : <p className="admin-feedback-message muted">Note seule, sans message.</p>}<label className="field admin-feedback-select"><span>Statut</span><select value={item.status} disabled={busyFeedbackId === item.id} onChange={(event) => void updateFeedback(item.id, event.target.value as Feedback["status"])}><option value="new">Nouveau</option><option value="in_progress">En cours</option><option value="resolved">Traité</option></select></label></article>)}</div>}
@@ -321,13 +333,13 @@ export default function AdminPage() {
     </section>}
 
     {activeTab === "feedback" && retoursView === "survey" && <section id="admin-panel-survey" role="tabpanel" aria-labelledby="admin-tab-survey" className="stack-lg">
-      <div className="admin-metrics admin-metrics--compact">
-        <article className="card admin-metric"><span className="muted">Enquête visiteurs proposée</span><strong>{dashboard.visitor_survey_prompted_total}</strong><small>après cinq pages publiques</small></article>
-        <article className="card admin-metric"><span className="muted">Réponses visiteurs</span><strong>{dashboard.visitor_survey_responses_total}</strong><small>{dashboard.visitor_survey_completion_rate.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}% de réponse</small></article>
-        <article className="card admin-metric"><span className="muted">Enquête produit proposée</span><strong>{dashboard.product_survey_prompted_total}</strong><small>après une première action réussie</small></article>
-        <article className="card admin-metric"><span className="muted">Réponses utilisateurs</span><strong>{dashboard.product_survey_responses_total}</strong><small>{dashboard.product_survey_completion_rate.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}% de réponse</small></article>
-        <article className="card admin-metric"><span className="muted">Facilité moyenne</span>{dashboard.product_survey_average_rating !== null ? <><StarRating value={dashboard.product_survey_average_rating} label={`Facilité moyenne ${dashboard.product_survey_average_rating.toFixed(1)} sur 5`} /><strong>{dashboard.product_survey_average_rating.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}/5</strong></> : <strong>—</strong>}<small>après une tâche dans le carnet</small></article>
-      </div>
+      <KpiSection label="Enquêtes">
+        <KpiStat icon="eye" label="Enquête visiteurs proposée" value={dashboard.visitor_survey_prompted_total} hint="après cinq pages publiques" />
+        <KpiStat icon="users" label="Réponses visiteurs" value={dashboard.visitor_survey_responses_total} hint={`${dashboard.visitor_survey_completion_rate.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % de réponse`} />
+        <KpiStat icon="help" label="Enquête produit proposée" value={dashboard.product_survey_prompted_total} hint="après une première action réussie" />
+        <KpiStat icon="check" label="Réponses utilisateurs" value={dashboard.product_survey_responses_total} hint={`${dashboard.product_survey_completion_rate.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % de réponse`} />
+        <KpiStat icon="sparkle" label="Facilité moyenne" value={ratingOf(dashboard.product_survey_average_rating)} wordy hint="après une tâche dans le carnet" />
+      </KpiSection>
       <section className="card admin-table-card"><div className="admin-table-title"><div><span className="eyebrow">Enquête de découverte</span><h2>Visiteurs du site</h2></div><span className="muted">{filteredVisitorSurveyResponses.length} réponse(s)</span></div>
         <label className="field admin-search"><span>Rechercher dans les réponses</span><input type="search" value={surveySearch} onChange={(event) => setSurveySearch(event.target.value)} placeholder="Profil, frein, suggestion…" /></label>
         {filteredVisitorSurveyResponses.length === 0 ? <p className="empty">Aucune réponse ne correspond à cette recherche.</p> : <div className="admin-feedback-list">{filteredVisitorSurveyResponses.map((item) => <article className="admin-feedback-item" key={item.id}><div className="admin-feedback-head"><div><span className="badge">{personaLabel[item.persona] ?? item.persona}</span><span className="badge">A trouvé : {foundLabel[item.found_what] ?? item.found_what}</span></div><small>{formatDate(item.submitted_at)}</small></div><div><strong>Freins à la création d’un compte</strong><div className="admin-survey-tags">{item.barriers.length ? item.barriers.map((value) => <span className="badge" key={value}>{barrierLabel[value] ?? value}</span>) : <span className="muted">Aucun choix</span>}</div></div>{item.missing && <div><strong>Ce qui manque sur le site</strong><p className="admin-feedback-message">{item.missing}</p></div>}</article>)}</div>}

@@ -28,7 +28,6 @@ export function ProfessionalDossier({ account, profile }: { account: SpaceAccoun
   const profileRows: DossierRow[] = [
     { label: "Profession", value: profile?.professional_title || "À renseigner" },
     { label: "Spécialité", value: profile?.specialty || "À renseigner" },
-    { label: "Identifiant professionnel", value: credentials?.professional_identifier || "Non renseigné" },
     { label: "E-mail de connexion", value: account.email, wide: true },
   ];
   const role = profile?.professional_title ? [profile.professional_title, profile.specialty].filter(Boolean).join(" · ") : undefined;

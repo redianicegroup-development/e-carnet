@@ -143,6 +143,39 @@
 .ecard-wrap .ecard__foot { border-top: 1px solid rgba(227, 194, 122, .28); background: rgba(0, 0, 0, .26); color: var(--ecard-muted); }
 .ecard-wrap .ecard__provenance { color: var(--ecard-ink); }
 
+/* ---- Correctif 30/11/2026 : plus de chevauchement, et une taille raisonnable sur ordinateur ----------------------------------------
+   Cause : la ligne centrale de la grille était « minmax(0, 1fr) » dans un cadre au format carte fixe. Dès que le contenu (nom, allergies, contact)
+   dépassait ce cadre, il débordait par le haut et par le bas : la puce « Titulaire » passait sous le logo, le pied de carte sur le contact.
+   Maintenant le format carte (85,6 × 54) reste le minimum, et la carte grandit avec son contenu au lieu de le laisser déborder. */
+.ecard-wrap .ecard { grid-template-rows: auto minmax(min-content, 1fr) auto; }
+.ecard-wrap .ecard__body { align-content: center; }
+
+/* Ordinateur : une carte de la taille d'une vraie carte posée sur la table, pas un panneau pleine largeur. */
+.ecard-panel .ecard-wrap, .virtual-card .ecard-wrap { max-width: min(100%, 460px); }
+.ecard-panel .ecard-wrap { margin-inline: auto; }
+
+/* Téléphone (conteneur étroit) : textes plus grands, car la carte peut maintenant être plus haute que large-au-format ; rien ne se superpose. */
+@container ecard (max-width: 460px) {
+  .ecard-wrap .ecard__band { padding-inline: 12px; }
+  .ecard-wrap .ecard__brand { font-size: .8rem; }
+  .ecard-wrap .ecard__tag { font-size: .5rem; }
+  .ecard-wrap .ecard__body { gap: 10px; padding: 12px; }
+  .ecard-wrap .ecard__info { gap: 8px; }
+  .ecard-wrap .ecard__idline { gap: 8px; }
+  .ecard-wrap .ecard__chip { width: 30px; }
+  .ecard-wrap .ecard__name { font-size: 1.05rem; line-height: 1.15; }
+  .ecard-wrap .ecard__fields { gap: 6px; }
+  .ecard-wrap .ecard__field { padding: 5px 7px; gap: 2px; }
+  .ecard-wrap .ecard__field dt { font-size: .52rem; }
+  .ecard-wrap .ecard__field dd { font-size: .72rem; }
+  .ecard-wrap .ecard__field--blood dd { font-size: 1.25rem; }
+  .ecard-wrap .ecard__chips li { font-size: .62rem; }
+  .ecard-wrap .ecard__field--contact strong { font-size: .72rem; }
+  .ecard-wrap .ecard__qr, .ecard-wrap .ecard__photo { width: clamp(78px, 26cqi, 120px); }
+  .ecard-wrap .ecard__qr p, .ecard-wrap .ecard__photo p { font-size: .55rem; }
+  .ecard-wrap .ecard__foot { padding: 6px 12px; font-size: .55rem; line-height: 1.3; }
+}
+
 /* =====================================================================================================
    Panneau des réglages : carte + actions + modification + carte imprimable
    ===================================================================================================== */

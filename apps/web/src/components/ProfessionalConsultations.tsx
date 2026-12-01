@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../infrastructure/api/client";
 import { useConfirm } from "./modal/ConfirmProvider";
+import { useOutcome } from "./modal/OutcomeProvider";
 import { ConsultationSeal } from "./ConsultationSeal";
 import { getPendingForGrant, waitForResults, type PendingForGrant } from "../application/lab-results";
 import { PendingResultsPanel, ProfessionalPendingList } from "./ProfessionalPendingResults";
@@ -61,6 +62,7 @@ export function ProfessionalConsultations({ tiles }: { tiles?: ReactNode } = {})
   // Pilotes : RDV (pilote 2), mesures (pilote 2), attente des résultats et mode invité (pilote 3) n'apparaissent que si le niveau les ouvre.
   const pilotOpen = usePilotOpen();
   const confirm = useConfirm();
+  const outcome = useOutcome();
   const profile = useProfessionalProfile();
   const [grants, setGrants] = useState<ProfessionalGrant[]>([]);
   const [encounters, setEncounters] = useState<Encounter[]>([]);
@@ -208,9 +210,10 @@ export function ProfessionalConsultations({ tiles }: { tiles?: ReactNode } = {})
       await rejectGuestConsultation(item.id);
       setGuestItems((current) => current.filter((entry) => entry.id !== item.id));
       if (guestPending?.id === item.id) leaveGuestReview();
-      setMessage("Consultation rejetée. Le patient en a été informé.");
+      setMessage("");
+      void outcome.success({ title: "Consultation rejetée", message: "Elle n’entre pas dans le carnet du patient. Le patient en a été informé." });
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : "Rejet impossible.");
+      void outcome.failure(error, { title: "Consultation non rejetée", fallback: "Le rejet a échoué : la consultation reste à traiter. Réessayez dans un instant." });
     }
   }
 
@@ -291,9 +294,10 @@ export function ProfessionalConsultations({ tiles }: { tiles?: ReactNode } = {})
       setEncounterId("");
       setGrantId("");
       setPending(null);
-      setMessage("Consultation mise en attente. Votre accès s’est fermé ; elle se rouvrira quand le patient présentera un nouveau QR, une fois les résultats reçus.");
+      setMessage("");
+      void outcome.success({ title: "Consultation mise en attente", message: "Votre accès s’est fermé. La consultation se rouvrira quand le patient présentera un nouveau QR, une fois les résultats reçus." });
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : "Mise en attente impossible.");
+      void outcome.failure(error, { title: "Mise en attente impossible", fallback: "La consultation n’a pas été mise en attente : votre saisie est conservée. Réessayez dans un instant." });
     } finally {
       setSubmitting(false);
     }
@@ -348,9 +352,14 @@ export function ProfessionalConsultations({ tiles }: { tiles?: ReactNode } = {})
       setEncounterId("");
       setGrantId("");
       setPending(null);
-      setMessage(guestPending ? "Consultation confirmée et signée. Elle est dans le carnet du patient, avec la date à laquelle elle a été rédigée." : "Consultation signée. La pré-consultation est clôturée, le carnet du patient est à jour et votre accès s’est fermé automatiquement.");
+      setMessage("");
+      void outcome.success({
+        title: "Consultation signée",
+        message: guestPending ? "La consultation est confirmée et signée. Elle est dans le carnet du patient, avec la date à laquelle elle a été rédigée." : "La consultation est signée et le carnet du patient est à jour.",
+        note: guestPending ? undefined : "La pré-consultation est clôturée et votre accès s’est fermé automatiquement.",
+      });
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : "Validation impossible.");
+      void outcome.failure(error, { title: "Consultation non signée", fallback: "La signature a échoué : rien n’a été enregistré et votre saisie est conservée. Vérifiez votre signature ou votre cachet puis réessayez.", note: "Votre accès au carnet du patient reste ouvert." });
     } finally {
       setSubmitting(false);
     }

@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.audit.models import AuditEvent
@@ -78,6 +79,24 @@ class AdminOperationsTests(TestCase):
         self.assertTrue(cookie["httponly"])
         self.assertEqual(cookie["path"], "/api/v1/identity/ops/")
         self.assertTrue(AuditEvent.objects.filter(event_type="operations.portal.login", actor__isnull=True).exists())
+
+    def test_summary_carries_real_aggregate_metrics_without_personal_data(self):
+        user = get_user_model().objects.create_user(username="actif", email="actif@example.test", password="local-test-password")
+        user.last_login = timezone.now()
+        user.save(update_fields=("last_login",))
+        OperationalIncident.objects.create(incident_key="db-lent", severity="warning", category="database", summary="Base lente")
+        OperationalIncident.objects.create(incident_key="cache-ok", severity="info", category="cache", summary="Cache rétabli", status="resolved", resolved_at=timezone.now())
+        client = self.opened()
+        first = client.get(self.url).data["data"]["metrics"]
+        second = client.get(self.url).data["data"]["metrics"]
+        self.assertEqual((first["incidents"]["open"], first["incidents"]["acknowledged"], first["incidents"]["resolved_7d"]), (1, 0, 1))
+        self.assertEqual(first["accounts_active_24h"], 1)
+        self.assertGreaterEqual(first["accounts_total"], 1)
+        self.assertEqual(first["pending_migrations"], 0)
+        self.assertGreaterEqual(first["uptime_seconds"], 0)
+        self.assertEqual(len(first["latency_history"]), 1)
+        self.assertEqual(len(second["latency_history"]), 2, "chaque lecture ajoute un point à l'historique de latence")
+        self.assertNotIn("actif@example.test", json.dumps(second))
 
     def test_login_accepts_each_comma_separated_email_identifier(self):
         with override_settings(ECARNET_OPS_PORTAL_ID=" first@example.test, second@example.test "):

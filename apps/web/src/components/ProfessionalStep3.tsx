@@ -6,6 +6,7 @@ import { apiGet, apiPatch, apiPost } from "../infrastructure/api/client";
 import { OnboardingNav } from "./onboarding/OnboardingChrome";
 import { PatientIdentityFields, onboardingErrorMessage, patientFormProblem, savePatientIdentity, usePatientIdentityForm } from "./PatientIdentityFields";
 import { SPECIALTY_REQUIRED_MESSAGE, SpecialtyFields, useSpecialtyChoice } from "./ProfessionalOnboarding";
+import { SectionIntro } from "./ui/InfoTip";
 import { CredentialFields, useCredentialsDraft, type Credentials } from "./ProfessionalCredentialsSettings";
 import "./ink-capture.css";
 
@@ -20,7 +21,6 @@ export function ProfessionalStep3() {
   const choice = useSpecialtyChoice();
   const [credentials, setCredentials] = useState<Credentials>(NO_CREDENTIALS);
   const draft = useCredentialsDraft(credentials, setCredentials);
-  const { setIdentifier } = draft;
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -30,11 +30,10 @@ export function ProfessionalStep3() {
       .then((loaded) => {
         if (!active) return;
         setCredentials(loaded);
-        setIdentifier((current) => current || loaded.professional_identifier || "");
       })
       .catch(() => undefined);
     return () => { active = false; };
-  }, [setIdentifier]);
+  }, []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,7 +47,7 @@ export function ProfessionalStep3() {
       await savePatientIdentity(form); // espace patient (contexte patient actif depuis l'étape 2)
       await apiPost("/api/v1/identity/contexts/select/", { role: "professional" }); // le carnet patient est prêt : on active l'espace professionnel
       await apiPatch("/api/v1/professionals/onboarding/", { specialty: choice.value }); // espace professionnel
-      if (draft.changed) await draft.upload(); // numéro d'ordre, cachet, signature (à ajouter avant la première validation)
+      if (draft.changed) await draft.upload(); // cachet, signature (à ajouter avant la première validation)
       router.push("/onboarding/securite");
     } catch (error) {
       setMessage(onboardingErrorMessage(error));
@@ -70,7 +69,7 @@ export function ProfessionalStep3() {
 
     <fieldset className="onboarding-part">
       <legend>Dans votre espace professionnel</legend>
-      <p className="muted">Le numéro d’ordre est facultatif. Pour valider une consultation, il faudra une signature ou un cachet : vous pouvez les ajouter maintenant, plus tard dans vos paramètres, ou au moment de valider votre première consultation.</p>
+      <SectionIntro eyebrow="Signature et cachet">Pour valider une consultation, il faudra une signature ou un cachet. Vous pouvez les ajouter maintenant, plus tard dans vos paramètres, ou au moment de valider votre première consultation.</SectionIntro>
       <SpecialtyFields choice={choice} disabled={submitting} />
       <CredentialFields draft={draft} profile={credentials} />
     </fieldset>

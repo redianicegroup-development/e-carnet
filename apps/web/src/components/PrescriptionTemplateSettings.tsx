@@ -5,6 +5,7 @@ import { apiGet, apiPatch } from "../infrastructure/api/client";
 import type { PrescriptionSheetData } from "../lib/care-records";
 import { PrescriptionSheet } from "./prescription/PrescriptionSheet";
 import { useSealImage } from "./useSealImage";
+import { useOutcome } from "./modal/OutcomeProvider";
 
 /** Le modèle d'ordonnance ne garde que l'en-tête et le pied de page : tout le reste (logo, nom, type, adresse, téléphone, e-mail, cachet, signature)
     est lu sur la fiche de l'établissement et suit donc chaque modification de « Informations administratives » et de « Coordonnées ». */
@@ -60,6 +61,7 @@ function sampleSheet(form: Template, identity: TemplateIdentity | undefined, tod
 }
 
 export function PrescriptionTemplateSettings({ establishmentId, identity }: { establishmentId: string; identity?: TemplateIdentity }) {
+  const outcome = useOutcome();
   const [form, setForm] = useState<Template>(EMPTY);
   const [message, setMessage] = useState("Chargement du modèle…");
   const [busy, setBusy] = useState(false);
@@ -88,9 +90,9 @@ export function PrescriptionTemplateSettings({ establishmentId, identity }: { es
     try {
       const saved = await apiPatch<Template>(`/api/v1/establishments/${establishmentId}/prescription-template/`, { header_text: form.header_text, footer_text: form.footer_text });
       setForm({ header_text: saved.header_text ?? "", footer_text: saved.footer_text ?? "", updated_at: saved.updated_at ?? "" });
-      setMessage("Modèle d’ordonnance enregistré. Il sera utilisé par les médecins de cet établissement.");
+      void outcome.success({ title: "Modèle d’ordonnance enregistré", message: "Il sera utilisé par les médecins de cet établissement pour leurs prochaines ordonnances." });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Enregistrement impossible.");
+      void outcome.failure(error, { title: "Modèle non enregistré", fallback: "L’enregistrement a échoué. Vos textes sont conservés à l’écran : réessayez dans un instant." });
     } finally {
       setBusy(false);
     }

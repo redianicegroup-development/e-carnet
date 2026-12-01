@@ -88,7 +88,7 @@ test("scanner le QR : plus de case « documents », la demande inclut toujours l
   const service = readFileSync(new URL("../../api/apps/care/services.py", import.meta.url), "utf8");
   assert.match(service, /REQUIRED_SCOPES = \("documents",\)/);
   assert.match(service, /\*REQUIRED_SCOPES/);
-  assert.match(read("src/components/PatientAccessGrants.tsx"), /vos documents \(lecture seule\)/, "le patient est prévenu avant de décider");
+  assert.match(read("src/components/PatientAccessGrants.tsx"), /vos documents, en lecture seule/, "le patient est prévenu avant de décider");
 });
 
 test("équipe de l'établissement : une photo par médecin, fiche au clic avec révocation", () => {

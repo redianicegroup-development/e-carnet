@@ -3,8 +3,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, apiGet, apiPost } from "../infrastructure/api/client";
 import { useConfirm } from "./modal/ConfirmProvider";
+import { useOutcome } from "./modal/OutcomeProvider";
 import { ShareCodeButton } from "./ShareCodeButton";
 import { Profile, ProfileGrid, type ProfileStatus } from "./ui/Profile";
+import { KpiSection, KpiStat } from "./dashboard/SpaceKpis";
 import "./admin-establishments.css";
 
 type AccessState = "temporary_password" | "expired" | "activated" | "revoked";
@@ -74,6 +76,7 @@ const errorText = (error: unknown, fallback: string) => (error instanceof Error 
    connecte avec son e‑mail et ce mot de passe, doit le remplacer, puis complète lui‑même la fiche de son établissement. */
 export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
   const confirm = useConfirm();
+  const outcome = useOutcome();
   const [form, setForm] = useState(BLANK);
   const [listing, setListing] = useState<Listing | null>(null);
   const [message, setMessage] = useState("");
@@ -118,10 +121,13 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
     resetFeedback();
     try {
       await action();
-      setMessage(success);
       refresh();
+      // « Établissement suspendu. Les accès concernés sont bloqués. » : la 1re phrase fait le titre du modal, la suite son message.
+      const [first, ...rest] = success.split(/\.\s+/);
+      void outcome.success({ title: first.replace(/\.$/, ""), message: rest.join(". ") || "Le changement est enregistré et inscrit au journal d’audit.", note: rest.length ? "Le changement est inscrit au journal d’audit." : undefined });
     } catch (reason) {
       setError(errorText(reason, "Action impossible."));
+      void outcome.failure(reason, { title: "Action non effectuée", fallback: "L’action a échoué : rien n’a été modifié. Réessayez dans un instant." });
     } finally {
       setBusy(false);
     }
@@ -165,6 +171,7 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
         return;
       }
       setError(errorText(reason, "Création impossible."));
+      void outcome.failure(reason, { title: "Accès non créé", fallback: "La création a échoué : aucun compte n’a été ouvert. Vérifiez le nom et l’e‑mail du responsable puis réessayez." });
     } finally {
       setBusy(false);
     }
@@ -204,6 +211,7 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
       refresh();
     } catch (reason) {
       setError(errorText(reason, "Renouvellement impossible."));
+      void outcome.failure(reason, { title: "Mot de passe non renouvelé", fallback: "Le renouvellement a échoué : l’ancien mot de passe temporaire reste valable. Réessayez dans un instant." });
     } finally {
       setBusy(false);
     }
@@ -307,6 +315,7 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
       setReplacementTarget(""); setReplacementEmail(""); refresh();
     } catch (reason) {
       setError(errorText(reason, "Remplacement impossible."));
+      void outcome.failure(reason, { title: "Responsable non remplacé", fallback: "Le remplacement a échoué : le responsable actuel est inchangé. Réessayez dans un instant." });
     } finally { setBusy(false); }
   }
 
@@ -325,8 +334,20 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
 
   const canSubmit = form.name.trim() !== "" && form.email.trim() !== "" && form.verified && !busy;
 
+  const shown = listing?.items ?? [];
+  const partial = Boolean(listing?.truncated);
+  const sub = (text: string) => (partial ? `${text} · sur les ${shown.length} premiers` : text);
   return (
     <>
+      <div className="admin-kpis">
+        <KpiSection label="Indicateurs des établissements">
+          <KpiStat featured icon="building" label="Établissements" value={listing ? listing.total : null} hint="Créés par l’équipe" />
+          <KpiStat icon="check" label="Actifs" value={listing ? shown.filter((item) => item.status === "active").length : null} hint={sub("Espace professionnel ouvert")} />
+          <KpiStat icon="clock" label="En attente d’activation" value={listing ? shown.filter((item) => item.stage === "awaiting_activation").length : null} hint={sub("Le responsable n’a pas encore ouvert son accès")} />
+          <KpiStat icon="pencil" label="Fiche à compléter" value={listing ? shown.filter((item) => item.stage === "awaiting_profile").length : null} hint={sub("Accès activé, fiche incomplète")} />
+          <KpiStat icon="lock" label="Suspendus" value={listing ? shown.filter((item) => item.status === "suspended").length : null} hint={sub("Espace professionnel fermé")} />
+        </KpiSection>
+      </div>
       <article className="card">
         <span className="eyebrow">Création après validation</span>
         <h2>Créer un établissement et ouvrir l’accès de son responsable</h2>

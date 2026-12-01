@@ -7,6 +7,7 @@ import { LinkedProvidersSettingsClient } from "./LinkedProvidersSettingsClient";
 import { ProfileSummary } from "./ProfileSummary";
 import { SettingsDirectory, type SettingsNavItem } from "./SettingsDirectory";
 import { SettingsModal } from "./SettingsModal";
+import { PersonalInformationSettings } from "./PersonalInformationSettings";
 import { SettingsMoreSection } from "./SettingsMoreSection";
 import { OfflineDataToggle } from "./OfflineDataToggle";
 import { PatientEmergencyCardSettingsClient } from "./PatientEmergencyCardSettingsClient";
@@ -81,6 +82,7 @@ export function ProfessionalSettingsClient() {
   const activeEstablishment = establishments.find((item) => item.id === profile?.active_establishment);
   const fullName = `${account?.first_name ?? ""} ${account?.last_name ?? ""}`.trim() || account?.email || "Profil professionnel";
   const allNavItems: SettingsNavItem[] = [
+    { id: "personnel", title: "Mes informations personnelles", description: "Nom, prénom, date de naissance et photo.", icon: "idcard" },
     { id: "professionnel", title: "Informations professionnelles", description: "Profession et spécialité déclarée.", icon: "stethoscope" },
     { id: "etablissement", title: activeEstablishment ? `Mon établissement — ${activeEstablishment.name}` : "Mon établissement", description: "Établissement actif et rattachements.", icon: "building" },
     { id: "etablissements-partenaires", title: "Établissements proches de moi", description: "Carte et recherche des hôpitaux, cliniques et centres de santé partenaires.", icon: "pin", href: "/professionnel/parametres/etablissements-proches" },
@@ -106,6 +108,8 @@ export function ProfessionalSettingsClient() {
       <PatientEmergencyCardSettingsClient variant="professional" />
 
       <SettingsDirectory items={navItems} activeId={activeSection} onSelect={setActiveSection} onLogout={() => void logout()} logoutDisabled={loading || signingOut} />
+
+      {activeSection === "personnel" && account && <SettingsModal title={titleFor(activeSection)} onClose={() => setActiveSection(null)}><PersonalInformationSettings account={{ first_name: account.first_name, last_name: account.last_name, email: account.email, avatar_url: account.avatar_url ?? "" }} onSaved={(saved) => setAccount((current) => (current ? { ...current, first_name: saved.first_name, last_name: saved.last_name, avatar_url: saved.avatar_url } : current))} birthRequired /></SettingsModal>}
 
       {activeSection === "professionnel" && <SettingsModal title={titleFor(activeSection)} onClose={() => setActiveSection(null)}><div className="settings-modal-section"><span className="eyebrow">Profil professionnel</span><dl className="settings-details"><div><dt>Profession</dt><dd>{profile?.professional_title || "À renseigner"}</dd></div><div><dt>Spécialité</dt><dd>{profile?.specialty || "À renseigner"}</dd></div></dl><p className="settings-note muted">La spécialité est déclarée par vous. Les justificatifs médicaux ne sont pas collectés par <span className="notranslate" translate="no">Mon E‑Carnet</span> : leur vérification relève de l’établissement.</p><div className="actions"><Link className="button" href="/professionnel/onboarding?retour=parametres">Modifier mon profil</Link></div></div>{profile && <ProfessionalCredentialsSettings profile={profile} onSaved={(saved) => setProfile((current) => current ? { ...current, ...saved } : current)} />}</SettingsModal>}
 

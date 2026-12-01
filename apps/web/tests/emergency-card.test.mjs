@@ -87,7 +87,7 @@ test("le QR temporaire de visite reste dans Partage et le compte ne porte aucun 
   assert.match(shell, /export function usePatientAccessQr/);
   assert.match(grants, /QRCodeSVG|ActiveAccessQr|access-qr\//);
   assert.match(grants, /id="qr"/);
-  assert.match(grants, /vos documents \(lecture seule\)/);
+  assert.match(grants, /vos documents, en lecture seule/);
   assert.doesNotMatch(settings, /ActiveAccessQr|usePatientAccessQr|access-qr\/|visit-qr/);
   assert.match(home, /<PatientShareQrButton \/>/, "« Partager en QR » génère le QR temporaire de l'étape 2 à chaque clic");
   const share = read("src/components/PatientShareQr.tsx");

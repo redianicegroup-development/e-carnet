@@ -5,6 +5,7 @@ import { ApiError, apiGet, apiPatch } from "../infrastructure/api/client";
 import { AvatarPicker } from "./AvatarPicker";
 import { EstablishmentLocationField, type LocationFields } from "./EstablishmentLocationField";
 import { EstablishmentSealFields, useEstablishmentSealsDraft } from "./EstablishmentSeals";
+import { useOutcome } from "./modal/OutcomeProvider";
 
 /* Formulaire unique de la structure, utilisé à trois endroits : la fiche d'onboarding (« all »), « Informations administratives »
    (« identity ») et « Coordonnées » (« contact ») des paramètres. Une seule source pour les règles :
@@ -58,6 +59,7 @@ type Props = {
 };
 
 export function EstablishmentProfileEditor({ scope, establishmentId, submitLabel = "Enregistrer", onSaved, onLoaded, onUnauthorized, footer }: Props) {
+  const outcome = useOutcome();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [values, setValues] = useState<Values>({ name: "", establishment_type: ESTABLISHMENT_TYPES[0], city: "", address: "", phone: "" });
   const [logo, setLogo] = useState("");
@@ -123,18 +125,26 @@ export function EstablishmentProfileEditor({ scope, establishmentId, submitLabel
       setMessage(`Enregistré le ${when(saved.updated_at)}. L’équipe Mon E‑Carnet voit cette mise à jour.`);
       window.dispatchEvent(new Event("ecarnet:establishment-updated")); // le header et la sidebar reprennent le nouveau logo
       onSaved?.(saved, wasComplete);
+      // Dans l'inscription, la fiche qui vient de se compléter fait avancer la page toute seule : pas de modal de réussite à ce moment-là.
+      const moves = scope === "all" && !wasComplete && saved.profile_complete;
+      const label = scope === "contact" ? "Coordonnées enregistrées" : "Fiche enregistrée";
       if (scope === "identity" && seals.changed) {
         // La fiche est déjà enregistrée : un dépôt refusé (fichier illisible, stockage injoignable) se signale sans rien défaire.
         try {
           await seals.upload();
           setMessage(`Enregistré le ${when(saved.updated_at)}. Le cachet et la signature seront apposés sur les prochaines consultations et ordonnances.`);
+          void outcome.success({ title: "Identité, cachet et signature enregistrés", message: "La fiche de l’établissement est à jour.", note: "Le cachet et la signature seront apposés sur les prochaines consultations et ordonnances." });
         } catch (reason) {
           setError(reason instanceof Error ? `L’identité est enregistrée, mais pas le cachet ou la signature : ${reason.message}` : "L’identité est enregistrée, mais pas le cachet ou la signature.");
           setMessage("");
+          void outcome.failure(reason, { title: "Cachet ou signature non enregistrés", fallback: "L’identité de l’établissement est enregistrée, mais pas le cachet ni la signature. Vérifiez l’image puis réessayez.", note: "Rien n’a été défait : seule la fiche est à jour." });
         }
+      } else if (!moves) {
+        void outcome.success({ title: label, message: "Les modifications sont enregistrées.", note: "L’équipe Mon E‑Carnet voit cette mise à jour." });
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Enregistrement impossible.");
+      void outcome.failure(reason, { title: "Fiche non enregistrée", fallback: "L’enregistrement a échoué. Vos modifications sont conservées à l’écran : réessayez dans un instant." });
     } finally {
       setBusy(false);
     }

@@ -1,17 +1,26 @@
 import os
 import time
+from datetime import timedelta
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from .ops_portal import IsOpsPortal, OpsPortalAuthentication
 from .models import OperationalIncident
+
+# Démarrage du processus : sert à l'indicateur « en ligne depuis » (par processus, donc remis à zéro à chaque redéploiement).
+_STARTED_AT = time.monotonic()
+LATENCY_KEY = "ecarnet:operations:db-latency"
+LATENCY_SAMPLES = 30
 
 
 class AdminOperationsSummaryView(APIView):
@@ -50,6 +59,48 @@ class AdminOperationsSummaryView(APIView):
         return {"status": "ok" if exists and writable else "warning", "configured": True, "directory_exists": exists, "writable": writable}
 
     @staticmethod
+    def _latency_history(now, database):
+        """Dernières lectures de la latence de la base (30 au plus, gardées 6 h dans le cache). Une lecture en erreur n'est pas enregistrée.
+        Le cache est propre à chaque processus : l'historique reflète ce que CE processus a mesuré, il ne prétend pas être une courbe globale."""
+        try:
+            history = list(cache.get(LATENCY_KEY) or [])
+            if database.get("status") == "ok" and database.get("duration_ms") is not None:
+                history = [*history, {"at": now.isoformat(), "ms": database["duration_ms"]}][-LATENCY_SAMPLES:]
+                cache.set(LATENCY_KEY, history, timeout=6 * 3600)
+            return history
+        except Exception:  # noqa: BLE001 - un cache en panne ne doit pas empêcher d'afficher le reste
+            return []
+
+    @staticmethod
+    def _pending_migrations():
+        """Nombre de migrations de base de données pas encore appliquées ; None si la lecture est impossible (jamais un zéro inventé)."""
+        try:
+            executor = MigrationExecutor(connection)
+            return len(executor.migration_plan(executor.loader.graph.leaf_nodes()))
+        except Exception:  # noqa: BLE001
+            return None
+
+    @classmethod
+    def _metrics(cls, now, database):
+        """Indicateurs agrégés, sans aucun contenu médical ni donnée personnelle : des comptes et des durées."""
+        day = now - timedelta(hours=24)
+        incidents = OperationalIncident.objects
+        users = get_user_model().objects
+        return {
+            "uptime_seconds": int(time.monotonic() - _STARTED_AT),
+            "pending_migrations": cls._pending_migrations(),
+            "latency_history": cls._latency_history(now, database),
+            "incidents": {
+                "open": incidents.filter(status="open").count(),
+                "acknowledged": incidents.filter(status="acknowledged").count(),
+                "resolved_7d": incidents.filter(status="resolved", resolved_at__gte=now - timedelta(days=7)).count(),
+            },
+            "accounts_total": users.count(),
+            "accounts_active_24h": users.filter(last_login__gte=day).count(),
+            "audit_events_24h": AuditEvent.objects.filter(created_at__gte=day).count(),
+        }
+
+    @staticmethod
     def _incident_payload(incident):
         return {
             "id": str(incident.id), "incident_key": incident.incident_key, "severity": incident.severity,
@@ -76,7 +127,7 @@ class AdminOperationsSummaryView(APIView):
             "generated_at": now.isoformat(), "status": status,
             "environment": getattr(settings, "ECARNET_ENVIRONMENT", "") or ("debug" if settings.DEBUG else "production"),
             "version": os.environ.get("ECARNET_RELEASE_VERSION", "non définie"),
-            "components": components, "incidents": incidents,
+            "components": components, "incidents": incidents, "metrics": self._metrics(now, database),
             "configuration": {
                 "ops_portal_configured": True,
                 "smtp_configured": bool(getattr(settings, "EMAIL_HOST", "")) and getattr(settings, "EMAIL_BACKEND", "").endswith("smtp.EmailBackend"),

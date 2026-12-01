@@ -92,7 +92,7 @@ test("l'accueil médecin : Mise en route comme le patient, dossier médecin, plu
   assert.match(home, /<ProfessionalDossier/);
   assert.doesNotMatch(home, /"Prêt"|Votre prochaine étape/);
   const dossier = read("src/components/ProfessionalDossier.tsx");
-  for (const text of [/Dossier médecin/, /Spécialité/, /Identifiant professionnel/, /Cachet/, /Signature/, /Établissement actif/]) assert.match(dossier, text);
+  for (const text of [/Dossier médecin/, /Spécialité/, /Cachet/, /Signature/, /Établissement actif/]) assert.match(dossier, text);
 });
 
 test("le médecin n'arrive jamais dans l'espace établissement et modifie son profil depuis ses paramètres", () => {

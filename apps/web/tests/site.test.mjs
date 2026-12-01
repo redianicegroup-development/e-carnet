@@ -207,7 +207,7 @@ test("les trois espaces paramètres utilisent des icônes SVG sémantiques, sans
   const files = ["AccountSettingsClient", "ProfessionalSettingsClient", "EstablishmentSettingsClient"];
   const sources = files.map((name) => read(`src/components/${name}.tsx`));
   for (const source of sources) assert.doesNotMatch(source, /icon:\s*"(?:ID|▣|◉|i|✎|⌖|♡)"/);
-  assert.match(sources[0], /icon: "idcard"[\s\S]*icon: "heart"[\s\S]*icon: "sparkle"[\s\S]*icon: "lock"[\s\S]*icon: "help"[\s\S]*icon: "pencil"/);
+  assert.match(sources[0], /icon: "idcard"[\s\S]*icon: "sparkle"[\s\S]*icon: "lock"[\s\S]*icon: "help"[\s\S]*icon: "pencil"/);
   assert.match(sources[1], /icon: "stethoscope"[\s\S]*icon: "building"[\s\S]*icon: "sparkle"[\s\S]*icon: "lock"[\s\S]*icon: "help"[\s\S]*icon: "pencil"/);
   assert.match(sources[2], /icon: "building"[\s\S]*icon: "pin"[\s\S]*icon: "sparkle"[\s\S]*icon: "lock"[\s\S]*icon: "help"[\s\S]*icon: "pencil"/);
   assert.match(read("src/components/SettingsDirectory.tsx"), /Icon name=\{item\.icon\}/);

@@ -1,3 +1,4 @@
+from datetime import date
 import re
 
 from rest_framework import serializers
@@ -15,6 +16,12 @@ class PatientProfileSerializer(serializers.ModelSerializer):
         model = PatientProfile
         fields = ("id", "first_name", "last_name", "phone", "birth_date", "gender", "address", "profession", "coverage_provider", "coverage_number", "coverage_expiry", "created_at", "updated_at")
         read_only_fields = ("id", "first_name", "last_name", "created_at", "updated_at")
+
+    def validate_birth_date(self, value):
+        # Modifiable depuis « Mes informations personnelles » (patient, professionnel, laboratoire) : une date vraisemblable, vide acceptée.
+        if value is not None and (value > date.today() or value.year < 1900):
+            raise serializers.ValidationError("Entrez une date de naissance valide : ni dans le futur, ni avant 1900.")
+        return value
 
     def get_first_name(self, obj):
         return obj.display_first_name()

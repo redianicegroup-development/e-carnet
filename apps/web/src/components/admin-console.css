@@ -51,3 +51,6 @@
 .admin-subtabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-subtabs .admin-chip { min-width: 0; padding: 8px 14px; }
 .admin-subtabs .admin-chip span { font-size: .9rem; color: var(--text); font-weight: 600; }
+
+/* Bloc d'indicateurs (mêmes tuiles que les accueils) : sur toute la largeur quand il est posé dans une grille de l'administration. */
+.admin-kpis { grid-column: 1 / -1; min-width: 0; }

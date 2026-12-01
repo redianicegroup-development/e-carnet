@@ -108,7 +108,7 @@ test("les textes disent ce que fait le code (délais et règles réels)", () => 
   assert.match(text("establishment"), /motif d’ouverture \(obligatoire\)/);
   assert.match(text("laboratory"), /un PDF par examen/);
   // ces valeurs sont celles de l'application
-  assert.match(read("src/components/PatientAccessGrants.tsx"), /expire au bout de 5 minutes/);
+  assert.match(read("src/components/PatientAccessGrants.tsx"), /expire après 5 minutes/);
   assert.match(read("src/components/PatientPreconsultations.tsx"), /Seul le motif est obligatoire/);
   assert.match(read("src/components/ProfessionalAccess.tsx"), /Il est valable 48 h/);
   assert.match(read("src/components/EstablishmentPatientRecords.tsx"), /Choisissez un motif/);

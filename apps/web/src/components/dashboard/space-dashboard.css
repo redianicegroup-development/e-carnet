@@ -47,3 +47,7 @@ body .space-donut__dot { flex: none; width: 10px; height: 10px; border-radius: 5
 @media (prefers-reduced-motion: reduce) {
   body .space-chart__plot--loading { animation: none; }
 }
+
+/* Tuile-filtre (KpiStat avec onSelect) : un vrai bouton qui garde l'allure d'une tuile ; la tuile choisie est cerclée. */
+body button.edash-stat--filter { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; appearance: none; }
+body .edash-stat--filter.is-selected { outline: 2px solid var(--primary, currentColor); outline-offset: 2px; }

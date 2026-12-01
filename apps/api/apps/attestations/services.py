@@ -17,6 +17,7 @@ from apps.audit.services import record_event
 from apps.care.models import AccessGrant, Consultation
 from apps.care.notifications import notify_patient
 from apps.establishments.models import Establishment
+from apps.establishments.role_notifications import notify_establishment_admins
 from apps.patients.models import ClinicalDeclaration
 from apps.professionals.access import professional_clinical_access_error
 
@@ -103,7 +104,27 @@ def patient_seen(patient, establishment):
     return AccessGrant.objects.filter(patient=patient, establishment=establishment, starts_at__isnull=False).exists() or Consultation.objects.filter(patient=patient, establishment=establishment).exists()
 
 
-def eligible_establishments(ids):
+def min_consultations():
+    """Nombre minimal de consultations dans un établissement pour pouvoir lui demander d'attester (réglage ATTESTATION_MIN_CONSULTATIONS, 1 par défaut)."""
+    try:
+        return max(1, int(setting("ATTESTATION_MIN_CONSULTATIONS", "1")))
+    except (TypeError, ValueError):
+        return 1
+
+
+def consultation_counts(patient):
+    """{id d'établissement: nombre de consultations du patient}. Compte chaque consultation signée, plus chaque accès ouvert qui n'a pas encore
+    donné lieu à une consultation signée (un même accès peut en porter plusieurs : elles sont comptées une à une)."""
+    counts = {}
+    opened = AccessGrant.objects.filter(patient=patient, starts_at__isnull=False, establishment__isnull=False, consultations__isnull=True)
+    signed = Consultation.objects.filter(patient=patient, establishment__isnull=False)
+    for establishment_id in list(opened.values_list("establishment_id", flat=True)) + list(signed.values_list("establishment_id", flat=True)):
+        counts[establishment_id] = counts.get(establishment_id, 0) + 1
+    return counts
+
+
+def eligible_establishments(ids, patient):
+    """Établissements qui peuvent recevoir une demande d'attestation : actifs, jamais un laboratoire, et où le patient a déjà été consulté."""
     ids = list(dict.fromkeys(str(value) for value in ids if value))
     if len(ids) > MAX_SHARES:
         raise AttestationError(f"Vous pouvez partager avec {MAX_SHARES} établissements au plus.")
@@ -114,6 +135,11 @@ def eligible_establishments(ids):
     found = list(Establishment.objects.filter(pk__in=ids, status="active", is_laboratory=False))
     if len(found) != len(ids):
         raise AttestationError("Choisissez uniquement des établissements actifs.")
+    counts = consultation_counts(patient)
+    wanted = min_consultations()
+    for establishment in found:
+        if counts.get(establishment.id, 0) < wanted:
+            raise AttestationError(f"Vous ne pouvez demander une attestation qu’à un établissement où vous avez déjà été consulté(e) : {establishment.name} ne vous a pas encore reçu(e).")
     return found
 
 
@@ -126,6 +152,7 @@ def share_declaration(declaration, establishments, patient_user=None):
         log(declaration, "shared", "Patient", f"Partagée avec {establishment.name}")
         if patient_user is not None:
             record_event(event_type="declaration.shared", actor=patient_user, actor_role="patient", patient=declaration.patient, establishment=establishment, metadata={"declaration_id": str(declaration.id), "resource_type": "declaration_share", "resource_id": str(share.id)})
+        _notify_establishment_request(share, declaration.patient)
         created.append(share)
     return created
 
@@ -138,7 +165,7 @@ def create_declaration(patient, payload, uploads, establishment_ids, patient_use
     files = [read_attachment(upload) for upload in uploads]
     if sum(item["size"] for item in files) > MAX_TOTAL_BYTES:
         raise AttestationError("Les justificatifs dépassent 20 Mo au total.")
-    establishments = eligible_establishments(establishment_ids)
+    establishments = eligible_establishments(establishment_ids, patient)
     if ClinicalDeclaration.objects.filter(patient=patient, kind=kind, label=label).exists():
         raise AttestationError("Une déclaration avec le même type et le même titre existe déjà. Changez le titre.")
     declaration = ClinicalDeclaration.objects.create(patient=patient, kind=kind, label=label, details=details, event_date=event_date)
@@ -153,7 +180,7 @@ def create_declaration(patient, payload, uploads, establishment_ids, patient_use
 def share_existing(declaration, establishment_ids, patient_user):
     if declaration.status != "declared" or declaration.kind not in NEW_KINDS:
         raise AttestationError("Cette déclaration ne peut pas être partagée.")
-    return share_declaration(declaration, eligible_establishments(establishment_ids), patient_user)
+    return share_declaration(declaration, eligible_establishments(establishment_ids, declaration.patient), patient_user)
 
 
 @transaction.atomic
@@ -241,6 +268,7 @@ def attest(share_id, profile):
     record_event(event_type="declaration.attested", actor=profile.user, actor_role="professional", patient=declaration.patient, establishment=share.establishment, metadata={"declaration_id": str(declaration.id), "resource_type": "declaration_share", "resource_id": str(share.id)})
     patient, title = declaration.patient, f"{attestation.professional_name} a attesté « {declaration.label} »"
     transaction.on_commit(lambda: _notify(patient, "declaration_attested", "Déclaration attestée", title, declaration))
+    _notify_establishment_report(share, patient, attestation.professional_name)
     return attestation
 
 
@@ -268,3 +296,26 @@ def _notify(patient, kind, title, body, declaration):
         notify_patient(patient, kind, title, body, metadata={"declaration_id": str(declaration.id)})
     except Exception:  # la notification ne doit jamais défaire une attestation déjà enregistrée
         pass
+
+
+def _patient_label(patient):
+    return f"{patient.first_name} {patient.last_name}".strip() or "Patient"
+
+
+def _notify_establishment_request(share, patient):
+    """Le patient demande l'attestation de ses déclarations : les administrateurs de l'établissement le savent, une fois par partage.
+    Le texte ne porte que le nom du patient, jamais le contenu de la déclaration ; le push n'en contient aucun."""
+    notify_establishment_admins(
+        share.establishment, kind="declaration_attestation_requested", title="Demande d’attestation",
+        body=f"Le patient {_patient_label(patient)} a demandé l’attestation de ses déclarations.",
+        event_key=f"declaration-attestation-requested:{share.id}", push_url="/etablissement", push_body="Un patient demande l’attestation de ses déclarations.",
+    )
+
+
+def _notify_establishment_report(share, patient, professional_name):
+    """Rapport vers l'établissement une fois l'attestation faite : qui a attesté, pour quel patient (aucun contenu de santé)."""
+    notify_establishment_admins(
+        share.establishment, kind="declaration_attested_report", title="Déclarations attestées",
+        body=f"Le professionnel {professional_name} a attesté les déclarations du patient {_patient_label(patient)}.",
+        event_key=f"declaration-attested-report:{share.id}", push_url="/etablissement", push_body="Un professionnel a attesté les déclarations d’un patient.",
+    )

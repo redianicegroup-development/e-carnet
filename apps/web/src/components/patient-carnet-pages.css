@@ -1,0 +1,4 @@
+/* Pages des rubriques de « Ce que je déclare » : lien de retour vers l'onglet (chaque rubrique a sa propre page, plus de bloc à déplier). */
+.carnet-back { display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 44px; padding: 0 6px; margin-left: -6px; border-radius: 10px; color: var(--primary-text, inherit); font-weight: 700; text-decoration: none; }
+.carnet-back:hover { text-decoration: underline; }
+.carnet-back:focus-visible { outline: 2px solid var(--primary, currentColor); outline-offset: 2px; }

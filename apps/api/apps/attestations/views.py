@@ -136,18 +136,19 @@ class PatientReportErrorView(PatientShareActionView):
 
 
 class PatientEstablishmentsView(APIView):
-    """Établissements proposés : ceux qui ont déjà reçu le patient en premier, puis les autres établissements actifs. Jamais un laboratoire."""
+    """Établissements proposés pour attester : seulement ceux où le patient a déjà été consulté (au moins `ATTESTATION_MIN_CONSULTATIONS`),
+    les plus fréquentés d'abord. Jamais un laboratoire."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         patient = profile_for(request.user, request)
         query = str(request.query_params.get("q", "")).strip()
-        recent = set(AccessGrant.objects.filter(patient=patient, starts_at__isnull=False).values_list("establishment_id", flat=True)) | set(Consultation.objects.filter(patient=patient, establishment__isnull=False).values_list("establishment_id", flat=True))
-        items = Establishment.objects.filter(status="active", is_laboratory=False)
+        counts = {key: value for key, value in services.consultation_counts(patient).items() if value >= services.min_consultations()}
+        items = Establishment.objects.filter(pk__in=list(counts), status="active", is_laboratory=False)
         if query:
             items = items.filter(Q(name__icontains=query) | Q(city__icontains=query))
-        rows = [{"id": str(item.id), "name": item.name, "city": item.city, "recent": item.id in recent} for item in items.order_by("name")[:200]]
-        rows.sort(key=lambda row: (not row["recent"], row["name"].lower()))
+        rows = [{"id": str(item.id), "name": item.name, "city": item.city, "consultations": counts[item.id]} for item in items[:200]]
+        rows.sort(key=lambda row: (-row["consultations"], row["name"].lower()))
         return ok(rows[:50])
 
 

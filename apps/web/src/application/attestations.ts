@@ -13,7 +13,7 @@ export type Share = {
   attestation: { professional_name: string; professional_title: string; attested_at: string } | null;
 };
 export type PatientDeclaration = { id: string; kind: string; kind_label: string; label: string; details: string; event_date: string | null; created_at: string; attachments: Attachment[]; shares: Share[]; events: { kind: string; actor: string; detail: string; created_at: string }[] };
-export type EstablishmentChoice = { id: string; name: string; city: string; recent: boolean };
+export type EstablishmentChoice = { id: string; name: string; city: string; consultations: number };
 export type ProDeclaration = {
   id: string; patient_name: string; kind: string; kind_label: string; label: string; details: string; event_date: string | null; shared_at: string; status: "pending" | "info_requested";
   info_message: string; patient_seen: boolean; can_attest: boolean; blocked_reason: string; attachments: Attachment[];

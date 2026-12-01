@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiDelete, apiUploadPatch } from "../infrastructure/api/client";
 import { useConfirm } from "./modal/ConfirmProvider";
+import { useOutcome } from "./modal/OutcomeProvider";
 import { ESTABLISHMENT_SEAL_COPY, SealField, type Pending } from "./ProfessionalCredentialsSettings";
 import type { SealKind } from "./useSealImage";
 
@@ -20,6 +21,7 @@ const HINT = {
     Les consultations déjà signées gardent ce qui y figurait au moment de la signature. */
 export function useEstablishmentSealsDraft(establishmentId: string, initial: EstablishmentSealState) {
   const confirm = useConfirm();
+  const outcome = useOutcome();
   // Dernier état renvoyé par l'API après un dépôt ou un retrait ; sinon, celui de la fiche chargée.
   const [latest, setState] = useState<EstablishmentSealState | null>(null);
   const state = latest ?? initial;
@@ -65,9 +67,13 @@ export function useEstablishmentSealsDraft(establishmentId: string, initial: Est
     try {
       setState(await apiDelete<EstablishmentSealState>(`${endpoint}/${kind}/`));
       setVersion((value) => value + 1);
-      setMessage(kind === "stamp" ? "Cachet retiré." : "Signature retirée.");
+      void outcome.success({
+        title: kind === "stamp" ? "Cachet retiré" : "Signature retirée",
+        message: kind === "stamp" ? "Le cachet de l’établissement ne sera plus apposé ; un cachet électronique sera dessiné à la place." : "La signature de l’établissement ne sera plus apposée sur les prochaines consultations et ordonnances.",
+        note: "Ce qui est déjà signé garde ce qui y figurait.",
+      });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Retrait impossible.");
+      void outcome.failure(error, { title: kind === "stamp" ? "Cachet non retiré" : "Signature non retirée", fallback: "Le retrait a échoué : le " + (kind === "stamp" ? "cachet" : "la signature") + " reste enregistré(e). Réessayez dans un instant." });
     } finally {
       setBusy(false);
     }

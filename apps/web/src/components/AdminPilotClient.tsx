@@ -3,7 +3,9 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { apiGet, apiPatch } from "../infrastructure/api/client";
 import { useConfirm } from "./modal/ConfirmProvider";
+import { useOutcome } from "./modal/OutcomeProvider";
 import { Icon } from "./ui/Icon";
+import { KpiSection, KpiStat } from "./dashboard/SpaceKpis";
 import "./admin-pilot.css";
 
 /* Onglet « Pilotage » : le superadministrateur choisit le pilote de lancement et l'enregistre.
@@ -30,6 +32,7 @@ function plural(count: number, word: string) { return `${count} ${word}${count >
 
 export function AdminPilotClient() {
   const confirm = useConfirm();
+  const outcome = useOutcome();
   const [data, setData] = useState<PilotData | null>(null);
   const [choice, setChoice] = useState<Level | null>(null);
   const [error, setError] = useState("");
@@ -73,9 +76,10 @@ export function AdminPilotClient() {
       const value = await apiPatch<PilotData>(ENDPOINT, { level: selected });
       setData(value);
       setChoice(value.level);
-      setMessage(`Pilote ${value.level} enregistré. Les comptes le verront à l’actualisation de leur page ou à leur prochaine connexion.`);
+      setMessage("");
+      void outcome.success({ title: `Pilote ${value.level} enregistré`, message: `Le niveau en service est maintenant le pilote ${value.level}.`, note: "Les comptes le verront à l’actualisation de leur page ou à leur prochaine connexion." });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Le niveau n’a pas pu être enregistré.");
+      void outcome.failure(reason, { title: "Niveau non enregistré", fallback: "Le niveau de pilote n’a pas pu être enregistré : l’ancien niveau reste en service. Réessayez dans un instant." });
     } finally {
       setSaving(false);
     }
@@ -89,6 +93,12 @@ export function AdminPilotClient() {
 
   return (
     <div className="stack-lg pilot-admin">
+      <KpiSection label="Indicateurs du pilotage">
+        <KpiStat featured icon="sliders" label="Pilote en service" value={`Pilote ${data.level}`} wordy hint={data.source === "console" ? "Choisi depuis la console" : `Valeur de départ du serveur (${data.default_level})`} />
+        <KpiStat icon="check" label="Fonctions ouvertes" value={data.features.filter((feature) => feature.open).length} hint={`sur ${data.features.length} fonctions pilotées`} />
+        <KpiStat icon="lock" label="Fonctions cachées" value={data.features.filter((feature) => !feature.open).length} hint="Réapparaissent en montant de niveau" />
+        <KpiStat icon="clock" label="Dernier changement" value={data.updated_at ? dateTime.format(new Date(data.updated_at)) : null} wordy hint={data.updated_by ? `par ${data.updated_by}` : "Aucun niveau enregistré ici"} />
+      </KpiSection>
       <header className="card pilot-admin__head">
         <div>
           <span className="eyebrow">Pilotes de lancement</span>

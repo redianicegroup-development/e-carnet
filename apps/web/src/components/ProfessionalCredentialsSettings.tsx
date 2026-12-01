@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { apiDelete, apiUploadPatch } from "../infrastructure/api/client";
 import { InkCapture } from "./InkCapture";
 import { useConfirm } from "./modal/ConfirmProvider";
+import { useOutcome } from "./modal/OutcomeProvider";
+import { SectionIntro } from "./ui/InfoTip";
 import { useSealImage, type SealKind } from "./useSealImage";
 import { OnboardingNav } from "./onboarding/OnboardingChrome";
 import "./ink-capture.css";
@@ -63,11 +65,11 @@ export function SealField({ kind, uploaded, pending, refreshKey, busy, open, onO
   </div>;
 }
 
-/** Brouillon des informations d'ordonnance : numéro d'ordre, cachet et signature en attente d'enregistrement.
+/** Brouillon des informations d'ordonnance : cachet et signature en attente d'enregistrement (le numéro d'ordre n'est plus demandé).
     Commun aux paramètres, à l'étape facultative « cachet et signature » et au bloc unique de l'étape 3 d'un professionnel. */
 export function useCredentialsDraft(profile: Credentials, onSaved: (profile: Credentials) => void) {
   const confirm = useConfirm();
-  const [identifier, setIdentifier] = useState(profile.professional_identifier ?? "");
+  const outcome = useOutcome();
   const [pending, setPending] = useState<Partial<Record<SealKind, Pending>>>({});
   const [open, setOpen] = useState<SealKind | null>(null);
   const [version, setVersion] = useState(0);
@@ -77,7 +79,7 @@ export function useCredentialsDraft(profile: Credentials, onSaved: (profile: Cre
 
   useEffect(() => () => { urls.current.forEach((url) => URL.revokeObjectURL(url)); }, []);
 
-  const changed = identifier.trim() !== (profile.professional_identifier ?? "") || Boolean(pending.stamp) || Boolean(pending.signature);
+  const changed = Boolean(pending.stamp) || Boolean(pending.signature);
 
   function pick(kind: SealKind, file: File) {
     const previous = pending[kind];
@@ -111,18 +113,21 @@ export function useCredentialsDraft(profile: Credentials, onSaved: (profile: Cre
       const next = await apiDelete<Credentials>(`/api/v1/professionals/credentials/${kind}/`);
       onSaved(next);
       setVersion((value) => value + 1);
-      setMessage(kind === "stamp" ? "Cachet retiré." : "Signature retirée.");
+      void outcome.success({
+        title: kind === "stamp" ? "Cachet retiré" : "Signature retirée",
+        message: kind === "stamp" ? "Votre cachet ne sera plus apposé sur vos prochaines consultations ni ordonnances." : "Votre signature ne sera plus apposée sur vos prochaines consultations ni ordonnances.",
+        note: "Ce qui est déjà signé garde ce qui y figurait. Vous pouvez en déposer un nouveau à tout moment.",
+      });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Retrait impossible.");
+      void outcome.failure(error, { title: kind === "stamp" ? "Cachet non retiré" : "Signature non retirée", fallback: "Le retrait a échoué. Votre " + (kind === "stamp" ? "cachet" : "signature") + " est toujours enregistré(e) : réessayez dans un instant." });
     } finally {
       setBusy(false);
     }
   }
 
-  /** Envoie le numéro d'ordre et les images choisies (espace professionnel). Lève l'erreur de l'API ; à l'appelant d'afficher le message. */
+  /** Envoie les images choisies (espace professionnel). Lève l'erreur de l'API ; à l'appelant d'afficher le message. */
   async function upload() {
     const form = new FormData();
-    form.append("professional_identifier", identifier.trim());
     if (pending.stamp) form.append("stamp", pending.stamp.file);
     if (pending.signature) form.append("signature", pending.signature.file);
     const saved = await apiUploadPatch<Credentials>("/api/v1/professionals/credentials/", form);
@@ -133,15 +138,14 @@ export function useCredentialsDraft(profile: Credentials, onSaved: (profile: Cre
     return saved;
   }
 
-  return { identifier, setIdentifier, pending, open, setOpen, version, busy, setBusy, message, setMessage, changed, pick, discard, removeSaved, upload };
+  return { pending, open, setOpen, version, busy, setBusy, message, setMessage, changed, pick, discard, removeSaved, upload };
 }
 export type CredentialsDraft = ReturnType<typeof useCredentialsDraft>;
 
-/** Numéro d'ordre, cachet et signature. À mettre dans un <form>. */
+/** Cachet et signature. À mettre dans un <form>. */
 export function CredentialFields({ draft, profile }: { draft: CredentialsDraft; profile: Credentials }) {
   const { pending, open, setOpen, version, busy } = draft;
   return <>
-    <label className="field"><span>Numéro d’ordre professionnel déclaré</span><input maxLength={120} value={draft.identifier} onChange={(event) => draft.setIdentifier(event.target.value)} placeholder="Votre numéro professionnel déclaré" disabled={busy} /></label>
     <SealField kind="stamp" uploaded={profile.stamp_uploaded} pending={pending.stamp} refreshKey={version} busy={busy} open={open === "stamp"} onOpen={() => setOpen("stamp")} onClose={() => setOpen(null)} onPick={(file) => draft.pick("stamp", file)} onDiscard={() => draft.discard("stamp")} onRemoveSaved={() => void draft.removeSaved("stamp")} />
     <SealField kind="signature" uploaded={profile.signature_uploaded} pending={pending.signature} refreshKey={version} busy={busy} open={open === "signature"} onOpen={() => setOpen("signature")} onClose={() => setOpen(null)} onPick={(file) => draft.pick("signature", file)} onDiscard={() => draft.discard("signature")} onRemoveSaved={() => void draft.removeSaved("signature")} />
   </>;
@@ -149,6 +153,7 @@ export function CredentialFields({ draft, profile }: { draft: CredentialsDraft; 
 
 export function ProfessionalCredentialsSettings({ profile, onSaved, variant = "settings", onDone, eyebrow, backHref = "/professionnel/onboarding" }: Props) {
   const onboarding = variant === "onboarding";
+  const outcome = useOutcome();
   const draft = useCredentialsDraft(profile, onSaved);
   const { busy, message } = draft;
 
@@ -159,23 +164,28 @@ export function ProfessionalCredentialsSettings({ profile, onSaved, variant = "s
       else draft.setMessage("Aucun changement à enregistrer.");
       return;
     }
+    const saved = { stamp: Boolean(draft.pending.stamp), signature: Boolean(draft.pending.signature) };
     draft.setBusy(true);
     draft.setMessage("");
     try {
       await draft.upload();
-      draft.setMessage("Informations d’ordonnance enregistrées.");
+      // En onboarding la page avance toute seule : seul l'échec mérite un modal. Dans les paramètres, le résultat est confirmé noir sur blanc.
       if (onboarding) onDone?.();
+      else void outcome.success({
+        title: saved.stamp && saved.signature ? "Cachet et signature enregistrés" : saved.stamp ? "Cachet enregistré" : "Signature enregistrée",
+        message: saved.stamp && saved.signature ? "Votre cachet et votre signature sont enregistrés." : saved.stamp ? "Votre cachet est enregistré." : "Votre signature est enregistrée.",
+        note: "Ils seront apposés sur vos prochaines consultations validées et sur vos ordonnances.",
+      });
     } catch (error) {
-      draft.setMessage(error instanceof Error ? error.message : "Enregistrement impossible.");
+      void outcome.failure(error, { title: saved.stamp && saved.signature ? "Cachet et signature non enregistrés" : saved.stamp ? "Cachet non enregistré" : "Signature non enregistrée", fallback: "L’enregistrement a échoué. Votre choix est conservé à l’écran : vérifiez l’image (PNG ou JPG, taille raisonnable) puis réessayez." });
     } finally {
       draft.setBusy(false);
     }
   }
 
   return <form className="settings-modal-section" onSubmit={submit}>
-    <span className="eyebrow">{onboarding ? eyebrow ?? "Étape facultative" : "Ordonnance"}</span>
-    <h3>{onboarding ? "Votre cachet et votre signature" : "Coordonnées du prescripteur"}</h3>
-    <p className="muted">Le numéro d’ordre, la signature et le cachet figurent sur vos ordonnances. Pour valider une consultation, il faut au moins une signature ou un cachet : ils sont apposés sur chaque consultation validée et lui restent attachés pour toujours, même si vous les remplacez plus tard.</p>
+    <SectionIntro eyebrow={onboarding ? eyebrow ?? "Étape facultative" : "Ordonnance"}>Votre signature et votre cachet figurent sur vos ordonnances. Pour valider une consultation, l’un des deux au moins est nécessaire. Ils sont apposés sur chaque consultation validée et y restent attachés, même si vous les remplacez ensuite.</SectionIntro>
+    <h3>{onboarding ? "Votre cachet et votre signature" : "Signature et cachet"}</h3>
     <CredentialFields draft={draft} profile={profile} />
     {onboarding
       ? <OnboardingNav backHref={backHref} busy={busy} />

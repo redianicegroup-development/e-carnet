@@ -4,7 +4,9 @@ import { DragEvent, FormEvent, useCallback, useEffect, useRef, useState } from "
 import { ApiError, apiGet, apiPost, apiUpload } from "../infrastructure/api/client";
 import { formatWhen } from "./access/access-history";
 import { useConfirm } from "./modal/ConfirmProvider";
+import { useOutcome } from "./modal/OutcomeProvider";
 import { Icon } from "./ui/Icon";
+import { KpiSection, KpiStat } from "./dashboard/SpaceKpis";
 import "./ad-banner.css";
 
 type State = "scheduled" | "live" | "ended" | "withdrawn";
@@ -23,6 +25,7 @@ function localInput(date: Date) {
 /* Console → Bannières : une image, deux aperçus (ordinateur, mobile), une période, « Publier ». Format 3:1, 1500 × 500 px conseillé. */
 export function AdminBannersClient() {
   const confirm = useConfirm();
+  const outcome = useOutcome();
   const [listing, setListing] = useState<Listing | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -73,21 +76,27 @@ export function AdminBannersClient() {
     setBusy(true); setError(""); setMessage("");
     try {
       const created = await apiUpload<{ overlaps: number }>("/api/v1/advertising/admin/banners/", form);
-      setMessage(created.overlaps > 0 ? "Bannière publiée. Une autre est programmée à la même période : la plus récente s’affiche." : "Bannière publiée.");
       pick(null);
       await load();
-    } catch (caught) { setError(caught instanceof ApiError ? caught.message : "Publication impossible."); }
+      void outcome.success({ title: "Bannière publiée", message: "Elle s’affichera aux patients sur la période choisie.", note: created.overlaps > 0 ? "Une autre bannière est programmée à la même période : la plus récente s’affiche." : undefined });
+    } catch (caught) { void outcome.failure(caught, { title: "Bannière non publiée", fallback: "La publication a échoué. Votre image est conservée : vérifiez le format (3:1, 1200 × 400 px au minimum) puis réessayez." }); }
     finally { setBusy(false); }
   }
 
   async function withdraw(item: Banner) {
     if (!(await confirm({ title: "Retirer cette bannière ?", message: "Elle disparaît tout de suite de l’accueil des patients.", note: "Les compteurs sont conservés.", confirmLabel: "Retirer", tone: "danger" }))) return;
-    try { await apiPost(`/api/v1/advertising/admin/banners/${item.id}/withdraw/`, {}); await load(); }
-    catch (caught) { setError(caught instanceof ApiError ? caught.message : "Retrait impossible."); }
+    try { await apiPost(`/api/v1/advertising/admin/banners/${item.id}/withdraw/`, {}); await load(); void outcome.success({ title: "Bannière retirée", message: "Elle a disparu de l’accueil des patients. Les compteurs sont conservés." }); }
+    catch (caught) { void outcome.failure(caught, { title: "Bannière non retirée", fallback: "Le retrait a échoué : la bannière reste en ligne. Réessayez tout de suite." }); }
   }
 
   return (
     <div className="stack-lg">
+      <KpiSection label="Indicateurs des bannières">
+        <KpiStat featured icon="globe" label="En ligne" value={listing ? listing.items.filter((item) => item.state === "live").length : null} hint={listing && !listing.ads_enabled ? "Diffusion éteinte sur ce serveur" : "Visibles par les patients"} />
+        <KpiStat icon="clock" label="Programmées" value={listing ? listing.items.filter((item) => item.state === "scheduled").length : null} hint="Pas encore commencées" />
+        <KpiStat icon="eye" label="Affichages" value={listing ? listing.items.reduce((sum, item) => sum + item.impressions, 0) : null} hint="Toutes bannières confondues" />
+        <KpiStat icon="link" label="Clics" value={listing ? listing.items.reduce((sum, item) => sum + item.clicks, 0) : null} hint={listing && listing.items.reduce((sum, item) => sum + item.impressions, 0) > 0 ? `${(listing.items.reduce((sum, item) => sum + item.clicks, 0) / listing.items.reduce((sum, item) => sum + item.impressions, 0) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % des affichages` : "Aucun affichage mesuré"} />
+      </KpiSection>
       <section className="card stack">
         <h2>Nouvelle bannière</h2>
         <p className="muted">Une seule image suffit : les versions ordinateur et mobile sont générées automatiquement. Minimum 1200 × 400 px.</p>

@@ -23,15 +23,19 @@ export type KpiStatProps = {
   wordy?: boolean;
   href?: string;
   featured?: boolean;
+  /** Tuile-filtre : un appui choisit ce filtre (liste filtrée par la valeur). `selected` dit s'il est actif. Sans `href`. */
+  onSelect?: () => void;
+  selected?: boolean;
 };
 
-export function KpiStat({ label, icon, hint, value, unit, wordy = false, href, featured = false }: KpiStatProps) {
+export function KpiStat({ label, icon, hint, value, unit, wordy = false, href, featured = false, onSelect, selected = false }: KpiStatProps) {
   const body = <>
     <span className="edash-stat__top"><span className="edash-stat__label">{label}</span>{href && <span className="edash-stat__go" aria-hidden="true"><Icon name="arrowUp" size={16} style={{ transform: "rotate(45deg)" }} /></span>}</span>
     <span className={`edash-stat__value${wordy ? " edash-stat__value--wordy" : ""}`}>{value === null ? "—" : value}{unit && value !== null && <span className="edash-stat__unit">{unit}</span>}</span>
     <span className="edash-stat__hint"><span className="edash-stat__chip" aria-hidden="true"><Icon name={icon} size={13} /></span>{hint}</span>
   </>;
   const className = `edash-card edash-stat${featured ? " edash-stat--featured" : ""}`;
+  if (onSelect) return <button type="button" className={`${className} is-link edash-stat--filter${selected ? " is-selected" : ""}`} aria-pressed={selected} onClick={onSelect}>{body}</button>;
   return href ? <Link className={`${className} is-link`} href={href}>{body}</Link> : <div className={className}>{body}</div>;
 }
 

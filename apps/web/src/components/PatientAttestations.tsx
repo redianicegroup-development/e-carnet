@@ -24,13 +24,13 @@ function EstablishmentPicker({ selected, onChange }: { selected: string[]; onCha
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((value) => value !== id) : [...selected, id]);
   return (
     <fieldset className="stack">
-      <legend>Établissement qui recevra cette déclaration</legend>
+      <legend>Établissement où vous avez été consulté(e)</legend>
       <label className="field"><span className="sr-only">Rechercher un établissement</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nom ou ville" /></label>
       {items === null && <p className="muted">Chargement…</p>}
-      {items && items.length === 0 && <p className="muted">Aucun établissement trouvé.</p>}
+      {items && items.length === 0 && <p className="muted">{query.trim() ? "Aucun de vos établissements ne correspond." : "Aucun établissement pour l’instant : un établissement apparaît ici dès qu’il vous a reçu en consultation."}</p>}
       <div className="attest-picker">
         {items?.map((item) => (
-          <label key={item.id}><input type="checkbox" checked={selected.includes(item.id)} onChange={() => toggle(item.id)} /><span><strong>{item.name}</strong>{item.city ? `, ${item.city}` : ""}{item.recent && <span className="muted"> · déjà consulté</span>}</span></label>
+          <label key={item.id}><input type="checkbox" checked={selected.includes(item.id)} onChange={() => toggle(item.id)} /><span><strong>{item.name}</strong>{item.city ? `, ${item.city}` : ""}<span className="muted"> · {item.consultations} consultation{item.consultations > 1 ? "s" : ""}</span></span></label>
         ))}
       </div>
     </fieldset>

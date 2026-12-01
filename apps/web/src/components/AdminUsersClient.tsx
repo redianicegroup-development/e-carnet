@@ -6,7 +6,10 @@ import { AdminAccountJournalClient } from "./AdminAccountJournalClient";
 import { AdminLoginJournal } from "./AdminLoginJournal";
 import { AdminRepresentationTransfersClient } from "./AdminRepresentationTransfersClient";
 import { useConfirm } from "./modal/ConfirmProvider";
+import { useOutcome } from "./modal/OutcomeProvider";
 import { Profile, ProfileGrid, type ProfileStatus } from "./ui/Profile";
+import { KpiSection, KpiStat } from "./dashboard/SpaceKpis";
+import type { IconName } from "./ui/Icon";
 import "./admin-console.css";
 
 type UserState = "active" | "suspended" | "disabled";
@@ -36,6 +39,7 @@ const STATUS_FILTERS = [["", "Tous les états"], ["active", "Actifs (30 jours)"]
    actions (désactiver, réactiver, fermer ses sessions) sont en bas de la fiche. Les comptes de l'équipe sont protégés. */
 export function AdminUsersClient() {
   const confirm = useConfirm();
+  const outcome = useOutcome();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
@@ -91,9 +95,13 @@ export function AdminUsersClient() {
       const updated = await apiPost<AdminUser>(`${API}${user.id}/status/`, { action });
       replace(updated);
       void load(0);
-      return action === "deactivate" ? "Compte désactivé. Toutes ses sessions sont fermées." : "Compte réactivé.";
+      void outcome.success(action === "deactivate"
+        ? { title: "Compte désactivé", message: `${user.name} ne peut plus se connecter et toutes ses sessions sont fermées.`, note: "Aucune donnée n’est supprimée. Vous pouvez le réactiver à tout moment." }
+        : { title: "Compte réactivé", message: `${user.name} peut de nouveau se connecter avec son mot de passe.` });
+      return "";
     } catch (error) {
-      return error instanceof ApiError || error instanceof Error ? error.message : "Action impossible pour le moment.";
+      void outcome.failure(error, { title: action === "deactivate" ? "Compte non désactivé" : "Compte non réactivé", fallback: "L’action a échoué : le compte garde son état actuel. Réessayez dans un instant." });
+      return "";
     }
   }
 
@@ -102,20 +110,31 @@ export function AdminUsersClient() {
     if (!accepted) return "";
     try {
       const result = await apiPost<{ closed: number }>(`${API}${user.id}/sessions/revoke/`, {});
-      return result.closed > 0 ? `${result.closed} session(s) fermée(s).` : "Aucune session ouverte.";
+      void outcome.success(result.closed > 0
+        ? { title: "Sessions fermées", message: `${result.closed} session(s) de ${user.name} ${result.closed > 1 ? "ont été fermées" : "a été fermée"}.`, note: "Son compte reste ouvert : il se reconnecte avec son mot de passe." }
+        : { title: "Aucune session ouverte", message: `${user.name} n’avait aucune session ouverte : rien n’a été fermé.` });
+      return "";
     } catch (error) {
-      return error instanceof ApiError || error instanceof Error ? error.message : "Action impossible pour le moment.";
+      void outcome.failure(error, { title: "Sessions non fermées", fallback: "L’action a échoué : les sessions restent ouvertes. Réessayez dans un instant." });
+      return "";
     }
   }
 
   const chips: Array<[string, string, number | undefined]> = [["", "Comptes", summary?.total], ["active", `Actifs (${summary?.window_days ?? 30} j)`, summary?.active], ["inactive", "Inactifs", summary?.inactive], ["disabled", "Fermés", summary?.disabled]];
 
+  const tiles: Array<{ icon: IconName; hint: string }> = [
+    { icon: "users", hint: "Tous les comptes, quel que soit leur état" },
+    { icon: "check", hint: `Connectés ces ${summary?.window_days ?? 30} derniers jours` },
+    { icon: "clock", hint: "Sans connexion récente" },
+    { icon: "lock", hint: "Comptes désactivés ou supprimés" },
+  ];
+
   return <section className="stack-lg" aria-label="Utilisateurs">
+    <KpiSection label="Indicateurs des comptes">
+      {chips.map(([value, label, count], index) => <KpiStat key={label} icon={tiles[index].icon} label={label} value={count ?? null} hint={tiles[index].hint} selected={status === value} onSelect={() => setStatus(value)} featured={index === 0} />)}
+    </KpiSection>
     <section className="card admin-users">
       <div className="admin-table-title"><div><span className="eyebrow">Comptes</span><h2>Utilisateurs</h2></div><span className="muted">{loading ? "Chargement…" : `${total} résultat(s)`}</span></div>
-      <div className="admin-chips" role="group" aria-label="Filtrer par état">
-        {chips.map(([value, label, count]) => <button key={label} type="button" className="admin-chip" data-active={status === value ? "true" : undefined} aria-pressed={status === value} onClick={() => setStatus(value)}><strong>{count ?? "—"}</strong><span>{label}</span></button>)}
-      </div>
       <div className="admin-filters">
         <label className="field"><span>Rechercher</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nom ou e-mail" autoComplete="off" maxLength={80} /></label>
         <label className="field"><span>Rôle</span><select value={role} onChange={(event) => setRole(event.target.value)}>{ROLE_FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>

@@ -188,7 +188,7 @@ test("UX-04 : un seul QR proposé — l’accès temporaire de 5 minutes (profes
   const home = read("src/components/PatientHome.tsx");
   assert.doesNotMatch(identity, /QRCodeSVG|Activer mon QR|valable 5 minutes/, "plus de second QR à côté de l’accès temporaire");
   assert.match(grants, /Accès temporaire pour un professionnel/);
-  assert.match(grants, /Ce n’est pas le QR de votre carte virtuelle/);
+  assert.match(grants, /Ce QR n’est pas celui de votre carte virtuelle/);
   assert.match(read("src/components/PatientConsultationFlow.tsx"), /Accès temporaire pour le professionnel/);
   for (const text of [grants, home]) assert.doesNotMatch(text, /QR d’accès|QR d'accès|QR public/);
   assert.doesNotMatch(identity, /QR d’accès|QR d'accès/);
