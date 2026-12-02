@@ -33,6 +33,9 @@ class AccountProfile(models.Model):
     # après laquelle le changement est imposé côté serveur (identity/middleware.py) tant que ce drapeau n'est pas levé.
     must_change_password = models.BooleanField(default=False)
     temporary_password_expires_at = models.DateTimeField(null=True, blank=True)
+    # Copie chiffrée (Fernet) du mot de passe temporaire, relue par l'équipe pour le retransmettre en cas d'oubli (voir temporary_password.py).
+    # Vidée à la révocation de l'accès ; conservée après l'activation pour l'afficher « utilisée », sans valeur : le mot de passe a été remplacé.
+    temporary_password_sealed = models.TextField(blank=True, default="")
     # Désactivation décidée par l'équipe Mon E‑Carnet (console → Utilisateurs). Tant qu'elle est posée, une suspension demandée par la personne
     # ne rouvre jamais le compte à son échéance : seule la réactivation par l'équipe le fait (voir identity/account_state.py).
     staff_deactivated_at = models.DateTimeField(null=True, blank=True)

@@ -64,6 +64,31 @@ class BannerApiTests(TestCase):
         self.assertEqual(self.client.get(LIST).status_code, 403)
         self.assertEqual(self.client.post(LIST, self.payload(), format="multipart").status_code, 403)
 
+    @override_settings(ECARNET_PILOT_LEVEL=1, ECARNET_PILOT_CACHE_SECONDS=0)
+    def test_console_preview_loads_even_when_the_pilot_level_closes_the_public_banner_routes(self):
+        banner_id = self.publish().json()["data"]["id"]
+        item = self.client.get(LIST).json()["data"]["items"][0]
+        for key in ("desktop_url", "mobile_url"):
+            self.assertTrue(item[key].startswith(f"/api/v1/advertising/admin/banners/{banner_id}/image/"), "la console lit sa propre route, pas celle des patients")
+            image = self.client.get(item[key])
+            self.assertEqual((image.status_code, image.headers["Content-Type"]), (200, "image/webp"))
+            self.assertEqual(Image.open(BytesIO(image.content)).size, (1500, 500) if key == "desktop_url" else (750, 250))
+        locked = self.client.get(f"/api/v1/advertising/banners/{banner_id}/image/mobile/")
+        self.assertEqual((locked.status_code, locked.json()["code"]), (404, "feature_locked"), "la route des patients reste fermée par le pilote : c'était la cause de l'aperçu cassé")
+
+    def test_console_preview_is_for_the_superuser_only_and_never_guesses(self):
+        banner_id = self.publish().json()["data"]["id"]
+        self.assertEqual(self.client.get(f"{LIST}{banner_id}/image/mobile/").status_code, 200)
+        self.assertEqual(self.client.get(f"{LIST}{banner_id}/image/tablet/").status_code, 404)
+        self.assertEqual(self.client.get(f"{LIST}{'00000000-0000-0000-0000-000000000000'}/image/mobile/").status_code, 404)
+        self.client.force_authenticate(self.patient_user)
+        self.assertEqual(self.client.get(f"{LIST}{banner_id}/image/mobile/").status_code, 403)
+
+    def test_a_withdrawn_banner_keeps_its_console_preview(self):
+        banner_id = self.publish().json()["data"]["id"]
+        self.assertEqual(self.client.post(f"{LIST}{banner_id}/withdraw/").status_code, 200)
+        self.assertEqual(self.client.get(f"{LIST}{banner_id}/image/mobile/").status_code, 200)
+
     def test_publish_without_alt_text_uses_the_default(self):
         response = self.publish(alt_text="")
         self.assertEqual(response.status_code, 201)

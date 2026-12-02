@@ -78,12 +78,13 @@ test("l'onboarding de l'établissement est une fiche à compléter avant d'ouvri
 });
 
 
-test("l’équipe reçoit une seule fois le mot de passe temporaire du responsable et le transmet hors application", () => {
+test("l’équipe reçoit le mot de passe temporaire du responsable, le transmet hors application et le retrouve dans la fiche de la structure", () => {
   const staff = read("src/components/AdminEstablishmentsClient.tsx");
   assert.match(staff, /temporary_password/);
   assert.match(staff, /Mot de passe temporaire/);
   assert.match(staff, /Copier le message à transmettre/);
-  assert.match(staff, /ne sera plus affich/);
+  assert.match(staff, /temporary_key/, "la clé relue par l'équipe vient de la liste");
+  assert.match(staff, /label: "Clé temporaire"/, "la fiche de chaque structure porte sa clé");
   assert.match(staff, /use_existing_account/, "un compte existant n’est rattaché qu’après confirmation explicite");
   assert.doesNotMatch(staff, /manual_invitation_url|email_delivery/, "plus de lien d’invitation ni d’envoi e‑mail");
 });

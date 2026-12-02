@@ -1,9 +1,10 @@
 """Accès du responsable d'un établissement, ouvert par l'équipe Mon E‑Carnet.
 
 L'équipe saisit le nom vérifié de la structure et l'e‑mail de son responsable. Le serveur mémorise cet e‑mail, crée le compte
-correspondant avec un mot de passe temporaire aléatoire et rattache ce compte à l'établissement. Ce mot de passe n'est révélé
-qu'une fois, au staff, pour transmission hors application ; le responsable se connecte avec son e‑mail et ce mot de passe, est
-obligé de le remplacer (voir identity/temporary_password.py), puis complète la fiche de son établissement.
+correspondant avec un mot de passe temporaire aléatoire et rattache ce compte à l'établissement. Ce mot de passe est remis au staff pour
+transmission hors application (une copie chiffrée reste lisible de la console staff, voir identity/temporary_password.py) ; le responsable
+se connecte avec son e‑mail et ce mot de passe, ou avec Google si l'adresse est la même et confirmée (identity/oauth_views.py), est
+obligé de choisir son mot de passe, puis complète la fiche de son établissement.
 
 Aucun courriel n'est nécessaire : l'ouverture d'un accès ne dépend plus de la disponibilité du SMTP.
 """
@@ -45,7 +46,7 @@ def login_url() -> str:
 
 def provision_administrator(
     *, establishment: Establishment, assigned_by, email: str, first_name: str = "", last_name: str = "", use_existing_account: bool = False,
-    replace_current: bool = True,
+    replace_current: bool = True, remember_key: bool = True,
 ) -> ProvisionedAccess:
     """Crée (ou rattache) le compte du responsable et le désigne administrateur actif de la structure.
 
@@ -54,7 +55,10 @@ def provision_administrator(
 
     `replace_current=True` (équipe Mon E‑Carnet, un seul responsable par établissement) : le nouvel administrateur remplace l'ancien.
     `replace_current=False` (laboratoire interne d'un établissement) : il s'ajoute aux administrateurs déjà actifs, qui gardent leur accès ;
-    le responsable et l'e‑mail de la structure déjà renseignés ne sont alors pas écrasés."""
+    le responsable et l'e‑mail de la structure déjà renseignés ne sont alors pas écrasés.
+
+    `remember_key=True` garde une copie chiffrée du mot de passe temporaire que la console staff peut relire (comptes établissement) ;
+    `False` (laboratoire interne) : il n'est remis qu'une fois, à l'écran, et n'est conservé nulle part."""
     email = email.strip().lower()
     matches = list(User.objects.filter(email__iexact=email)[:2])
     if len(matches) > 1:
@@ -72,7 +76,7 @@ def provision_administrator(
     else:
         user = User.objects.create_user(username=email, email=email, first_name=first_name.strip()[:120], last_name=last_name.strip()[:120])
     if pending or not existing:
-        temporary_password, expires_at = issue_temporary_password(user)
+        temporary_password, expires_at = issue_temporary_password(user, remember=remember_key)
 
     now = timezone.now()
     current = EstablishmentAdministrator.objects.filter(establishment=establishment, status="active")

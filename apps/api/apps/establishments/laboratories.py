@@ -125,7 +125,7 @@ class EstablishmentLaboratoriesView(APIView):
                 # `use_existing_account` n'est JAMAIS passé : un administrateur d'établissement ne peut pas rattacher le compte
                 # existant de quelqu'un d'autre (seule l'équipe Mon E‑Carnet le peut). Adresse déjà connue → 409.
                 # `replace_current=False` : les administrateurs déjà actifs du laboratoire gardent leur accès.
-                access = provision_administrator(establishment=lab, assigned_by=request.user, email=email, first_name=first_name, last_name=last_name, replace_current=False)
+                access = provision_administrator(establishment=lab, assigned_by=request.user, email=email, first_name=first_name, last_name=last_name, replace_current=False, remember_key=False)
         except AccountConflict as conflict:
             return account_conflict_response(conflict)
         if created_lab:

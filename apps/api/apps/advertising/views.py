@@ -20,6 +20,9 @@ from .images import BannerImageError, build_variants
 from .models import AdBanner, AdBannerDailyStat
 
 BASE = "/api/v1/advertising/banners"
+# Aperçus de la console : route d'administration à part. La route publique (BASE) est fermée par le niveau de pilote tant que « ads » n'est
+# pas ouvert, et l'administrateur doit pouvoir voir ses bannières préparées dans tous les cas.
+ADMIN_BASE = "/api/v1/advertising/admin/banners"
 HEAVY = ("image_desktop", "image_mobile")
 
 
@@ -57,7 +60,7 @@ def admin_row(banner, now, totals):
         "id": str(banner.id), "alt_text": banner.alt_text, "link_url": banner.link_url,
         "starts_at": banner.starts_at, "ends_at": banner.ends_at, "withdrawn_at": banner.withdrawn_at,
         "state": banner.state(now), "impressions": impressions, "clicks": clicks,
-        "desktop_url": f"{BASE}/{banner.id}/image/desktop/", "mobile_url": f"{BASE}/{banner.id}/image/mobile/",
+        "desktop_url": f"{ADMIN_BASE}/{banner.id}/image/desktop/", "mobile_url": f"{ADMIN_BASE}/{banner.id}/image/mobile/",
     }
 
 
@@ -158,20 +161,31 @@ class BannerClickView(APIView):
         return Response({"success": True})
 
 
+def image_response(banner_id, variant, allowed):
+    """Image WebP d'une variante ; `allowed(banner)` décide qui la voit. 404 identique pour « inconnue » et « interdite »."""
+    if variant not in ("desktop", "mobile"):
+        return fail("Image introuvable.", 404)
+    banner = AdBanner.objects.defer(*[name for name in HEAVY if name != f"image_{variant}"]).filter(pk=banner_id).first()
+    if banner is None or not allowed(banner):
+        return fail("Image introuvable.", 404)
+    response = HttpResponse(bytes(getattr(banner, f"image_{variant}")), content_type="image/webp")
+    response["Cache-Control"] = "private, max-age=300"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 class BannerImageView(APIView):
-    """Image d'une bannière : visible de l'administrateur, et du patient seulement pendant la publication."""
+    """Image d'une bannière côté patient : seulement pendant la publication (et pendant que la diffusion est allumée)."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request, banner_id, variant):
-        if variant not in ("desktop", "mobile"):
-            return fail("Image introuvable.", 404)
-        banner = AdBanner.objects.defer(*[name for name in HEAVY if name != f"image_{variant}"]).filter(pk=banner_id).first()
-        if banner is None:
-            return fail("Image introuvable.", 404)
-        allowed = request.user.is_superuser or (banner.state(timezone.now()) == "live" and ads_enabled() and is_patient(request.user))
-        if not allowed:
-            return fail("Image introuvable.", 404)
-        response = HttpResponse(bytes(getattr(banner, f"image_{variant}")), content_type="image/webp")
-        response["Cache-Control"] = "private, max-age=300"
-        response["X-Content-Type-Options"] = "nosniff"
-        return response
+        live = lambda banner: banner.state(timezone.now()) == "live" and ads_enabled() and is_patient(request.user)
+        return image_response(banner_id, variant, lambda banner: request.user.is_superuser or live(banner))
+
+
+class AdminBannerImageView(APIView):
+    """Aperçu d'une bannière dans la console (programmée, en ligne, terminée ou retirée), réservé au superutilisateur."""
+    permission_classes = [IsAuthenticated, IsSuperuserOnly]
+
+    def get(self, request, banner_id, variant):
+        return image_response(banner_id, variant, lambda banner: True)

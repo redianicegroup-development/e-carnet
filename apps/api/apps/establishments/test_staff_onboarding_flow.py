@@ -1,5 +1,5 @@
 """Parcours « équipe E‑Carnet → établissement » : le staff saisit le nom et l'e‑mail du responsable, le serveur crée son compte
-avec un mot de passe temporaire à usage unique (révélé une seule fois au staff), le responsable se connecte, doit le remplacer,
+avec un mot de passe temporaire à usage unique (révélé au staff, qui peut le relire dans la grille tant qu'il n'est pas révoqué), le responsable se connecte, doit le remplacer,
 puis complète lui‑même la fiche de son établissement."""
 import base64
 from datetime import timedelta
@@ -81,16 +81,26 @@ class StaffOnboardingFlowTests(TestCase):
         self.assertFalse(context.onboarding_completed)
         self.assertEqual(len(mail.outbox), 0, "aucun courriel n'est nécessaire : l'ouverture de l'accès ne dépend plus du SMTP")
 
-    def test_the_temporary_password_is_a_secret_shown_once_and_never_stored_or_listed(self):
+    def test_the_temporary_password_is_never_stored_in_clear_and_only_the_staff_list_can_read_it_back(self):
         response = self.create()
         secret = response.data["data"]["temporary_password"]
         self.assertEqual(response["Cache-Control"], "no-store")
         self.assertGreaterEqual(len(secret), 16)
-        self.assertNotIn(secret, User.objects.get(email=EMAIL).password, "seul un hachage est conservé")
-        self.assertNotIn(secret, str(self.client.get(STAFF_URL).data), "la liste du staff ne le révèle jamais")
+        user = User.objects.get(email=EMAIL)
+        profile = AccountProfile.objects.get(user=user)
+        self.assertNotIn(secret, user.password, "seul un hachage est conservé pour la connexion")
+        self.assertNotIn(secret, profile.temporary_password_sealed, "la copie relue par l'équipe est chiffrée, jamais en clair")
         self.assertNotIn(secret, str(list(AuditEvent.objects.values_list("metadata", flat=True))))
+        # L'équipe retrouve la clé dans la grille (réponse jamais mise en cache) ; un compte non staff n'y a pas accès.
+        listing = self.client.get(STAFF_URL)
+        self.assertEqual(listing["Cache-Control"], "no-store")
+        self.assertEqual(listing.data["data"]["items"][0]["access"]["temporary_key"], {"status": "unused", "value": secret})
+        self.client.force_authenticate(User.objects.create_user(username="intrus@example.test", email="intrus@example.test", password="x-password-2026"))
+        self.assertEqual(self.client.get(STAFF_URL).status_code, 403)
+        self.client.force_authenticate(self.staff)
         again = self.client.post(f"/api/v1/establishments/startup/{Establishment.objects.get().id}/administrator-invitation/", {}, format="json")
         self.assertNotEqual(again.data["data"]["temporary_password"], secret, "chaque émission est un nouveau mot de passe")
+        self.assertEqual(self.client.get(STAFF_URL).data["data"]["items"][0]["access"]["temporary_key"]["value"], again.data["data"]["temporary_password"], "la grille montre toujours la dernière clé")
 
     def test_staff_must_confirm_the_offline_verification_and_give_a_valid_email(self):
         self.create({**self.minimal, "verification_confirmed": False}, expected=400)

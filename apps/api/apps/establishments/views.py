@@ -26,7 +26,7 @@ from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.cloudinary_storage import CLOUDINARY_CONFIGURED, upload as cloudinary_upload
 from apps.identity.models import AccountContext
-from apps.identity.temporary_password import disable_temporary_password, has_pending_temporary_password, issue_temporary_password, temporary_password_expired
+from apps.identity.temporary_password import disable_temporary_password, has_pending_temporary_password, issue_temporary_password, temporary_key_for_staff, temporary_password_expired
 from .provisioning import AccountConflict, ProvisionedAccess, login_url, provision_administrator
 from .join_code_crypto import purge_dead_codes, seal_code, unseal_code
 from .geo import InvalidLocation
@@ -55,7 +55,8 @@ def active_administrator(user, establishment_id=None):
 
 
 def access_response_data(establishment, access):
-    """Réponse réservée au staff : le mot de passe temporaire n'apparaît qu'ici, une seule fois, et n'est stocké nulle part."""
+    """Réponse réservée au staff, jamais mise en cache : le mot de passe temporaire y est remis en clair. Seule une copie chiffrée est conservée
+    (relue par la grille staff, effacée à la révocation) ; la base ne contient jamais la valeur en clair."""
     data = {
         "email": access.user.email,
         "account_created": access.account_created,
@@ -181,16 +182,20 @@ def administrator_summary(establishment):
 
 
 def access_summary(establishment):
-    """Où en est l'accès du responsable : temporary_password (jamais connecté), expired (mot de passe temporaire périmé), activated, revoked."""
+    """Où en est l'accès du responsable : temporary_password (jamais connecté), expired (mot de passe temporaire périmé), activated, revoked.
+
+    `temporary_key` : la clé relue par l'équipe (console staff uniquement) — {status: unused|expired|used, value: str|None}, ou None
+    (accès révoqué, ou aucune clé jamais émise pour ce compte)."""
     admin = active_administrator_record(establishment)
     if not admin:
         # Accès retiré (révoqué ou remplacé) : l'équipe garde l'adresse sous les yeux pour rouvrir un accès en un geste.
         last = next(iter(establishment.administrator_history.all()), None)
-        return {"email": last.user.email, "state": "revoked", "expires_at": None} if last else None
+        return {"email": last.user.email, "state": "revoked", "expires_at": None, "temporary_key": None} if last else None
     profile = getattr(admin.user, "account_profile", None)
+    key = temporary_key_for_staff(profile)
     if not (profile and profile.must_change_password):
-        return {"email": admin.user.email, "state": "activated", "expires_at": None}
-    return {"email": admin.user.email, "state": "expired" if temporary_password_expired(profile) else "temporary_password", "expires_at": profile.temporary_password_expires_at}
+        return {"email": admin.user.email, "state": "activated", "expires_at": None, "temporary_key": key}
+    return {"email": admin.user.email, "state": "expired" if temporary_password_expired(profile) else "temporary_password", "expires_at": profile.temporary_password_expires_at, "temporary_key": key}
 
 
 def establishment_stage(establishment, administrator):
@@ -229,7 +234,8 @@ class StaffEstablishmentCreateView(APIView):
                 "administrator": administrator,
                 "access": access_summary(establishment),
             })
-        return Response({"success": True, "data": {"items": items, "total": total, "truncated": total > STAFF_LIST_LIMIT}})
+        # La liste relit les clés temporaires (copie chiffrée, staff uniquement) : jamais de cache navigateur ni intermédiaire.
+        return secret_response({"items": items, "total": total, "truncated": total > STAFF_LIST_LIMIT})
 
     @transaction.atomic
     def post(self, request):

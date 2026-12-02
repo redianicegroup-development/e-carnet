@@ -10,6 +10,10 @@ import { KpiSection, KpiStat } from "./dashboard/SpaceKpis";
 import "./admin-establishments.css";
 
 type AccessState = "temporary_password" | "expired" | "activated" | "revoked";
+/* Clé temporaire relue par l'équipe : verte tant que le responsable ne l'a pas remplacée, grise une fois utilisée, ambre si elle a expiré.
+   `value` vaut null quand aucune copie n'a été conservée (accès ouvert avant cette fonction) : on propose alors d'en générer une nouvelle. */
+type KeyStatus = "unused" | "used" | "expired";
+type TemporaryKeyInfo = { status: KeyStatus; value: string | null };
 type Stage = "awaiting_activation" | "awaiting_profile" | "ready";
 type Item = {
   id: string;
@@ -27,11 +31,11 @@ type Item = {
   logo: string;
   stage: Stage;
   administrator: { name: string; email: string } | null;
-  access: { email: string; state: AccessState; expires_at: string | null } | null;
+  access: { email: string; state: AccessState; expires_at: string | null; temporary_key: TemporaryKeyInfo | null } | null;
 };
 type Listing = { items: Item[]; total: number; truncated: boolean };
 type AuditEntry = { id: string; event_type: string; actor_role: string; actor: string; metadata: Record<string, string | number>; created_at: string };
-/* Réponse de création / renouvellement : le mot de passe temporaire n'y figure qu'une fois, il n'est ni stocké ni listé. */
+/* Réponse de création / renouvellement : le mot de passe temporaire y figure en clair ; l'équipe le retrouve ensuite dans la fiche de la structure (clé temporaire). */
 type Created = {
   email: string;
   account_created: boolean;
@@ -50,6 +54,28 @@ const SUSPENSION_REASONS = [
   ["legal_request", "Demande juridique"],
   ["operational", "Motif opérationnel"],
 ] as const;
+
+const KEY_LABEL: Record<KeyStatus, string> = { unused: "Non utilisée", used: "Utilisée", expired: "Expirée" };
+const KEY_TONE: Record<KeyStatus, "ok" | "off" | "warn"> = { unused: "ok", used: "off", expired: "warn" };
+const KEY_MASK = "••••-••••-••••-••••";
+
+/* La clé temporaire dans la fiche de la structure : verte tant qu'elle n'est pas utilisée, grise une fois le mot de passe choisi par le
+   responsable (elle ne connecte alors plus), ambre si elle a expiré. Masquée par défaut : on l'affiche d'un geste, pour ne pas l'exposer à l'écran. */
+function TemporaryKey({ info, expiresAt }: { info: TemporaryKeyInfo; expiresAt: string | null }) {
+  const [shown, setShown] = useState(false);
+  const detail = info.status === "unused" && expiresAt ? ` · expire le ${when(expiresAt)}` : info.status === "used" ? " · ne connecte plus" : "";
+  return (
+    <span className="admin-key" data-tone={KEY_TONE[info.status]}>
+      <span className="admin-key__state"><span className="admin-key__dot" aria-hidden="true" />{KEY_LABEL[info.status]}{detail}</span>
+      {info.value
+        ? <span className="admin-key__line">
+            <code className="admin-key__value" aria-label={shown ? `Clé temporaire ${info.value}` : "Clé temporaire masquée"}>{shown ? info.value : KEY_MASK}</code>
+            <button type="button" className="button small admin-key__toggle" aria-pressed={shown} onClick={() => setShown((value) => !value)}>{shown ? "Masquer" : "Afficher"}</button>
+          </span>
+        : <span className="muted">{info.status === "unused" ? "Clé non conservée : générez un nouveau mot de passe." : "Valeur non conservée."}</span>}
+    </span>
+  );
+}
 
 /* Libellé et couleur de badge du suivi : une seule étiquette par structure, de la remise du mot de passe jusqu'à « Prête ». */
 const FOLLOW_TONE: Record<string, ProfileStatus["tone"]> = { active: "ok", pending: "warn", expired: "warn", revoked: "off" };
@@ -72,8 +98,9 @@ const when = (value: string | null) => (value ? new Date(value).toLocaleString("
 const errorText = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
 
 /* L'équipe Mon E‑Carnet saisit le nom vérifié de la structure et l'e‑mail de son responsable. Le serveur mémorise l'e‑mail, crée le
-   compte avec un mot de passe temporaire et le révèle ici une seule fois : l'équipe le transmet hors application. Le responsable se
-   connecte avec son e‑mail et ce mot de passe, doit le remplacer, puis complète lui‑même la fiche de son établissement. */
+   compte avec un mot de passe temporaire et le révèle ici : l'équipe le transmet hors application, et le retrouve ensuite dans la fiche de la
+   structure (clé verte tant qu'elle n'est pas utilisée, grise après). Le responsable se connecte avec son e‑mail et ce mot de passe, ou avec Google
+   (même adresse confirmée), choisit son mot de passe, puis complète lui‑même la fiche de son établissement. */
 export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
   const confirm = useConfirm();
   const outcome = useOutcome();
@@ -150,7 +177,7 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
       const code = created.establishment?.internal_code ? ` (code ${created.establishment.internal_code})` : "";
       if (created.temporary_password) {
         setCredentials({ structure: form.name.trim(), email: created.email, password: created.temporary_password, loginUrl: created.login_url, expiresAt: created.expires_at });
-        setMessage(`Accès créé${code}. Transmettez ses identifiants au responsable : le mot de passe temporaire ne sera plus affiché.`);
+        setMessage(`Accès créé${code}. Transmettez ses identifiants au responsable. Vous retrouverez la clé temporaire dans la fiche de la structure (verte tant qu’elle n’est pas utilisée, grise ensuite).`);
       } else {
         setMessage(`Accès créé${code}. Le compte de ${created.email} existait déjà : il est rattaché à la structure et garde son mot de passe. Prévenez le responsable de se connecter avec son mot de passe habituel.`);
       }
@@ -183,7 +210,7 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
     const email = form.email.trim().toLowerCase();
     const accepted = await confirm({
       title: `Créer l’accès de « ${name} » ?`,
-      message: `Le compte de ${email} sera créé avec un mot de passe temporaire, affiché une seule fois ici pour que vous le transmettiez. À sa première connexion, le responsable devra le remplacer, puis il complétera la fiche de l’établissement.`,
+      message: `Le compte de ${email} sera créé avec un mot de passe temporaire, affiché ici pour que vous le transmettiez, puis conservé (chiffré) dans la fiche de la structure en cas d’oubli. Le responsable pourra se connecter avec ce mot de passe ou avec Google (même adresse e‑mail), choisir son mot de passe, puis compléter la fiche de l’établissement.`,
       note: "Le nom saisi ici est celui que vous avez vérifié : l’établissement ne pourra plus le modifier.",
       confirmLabel: "Créer l’accès",
       cancelLabel: "Revoir",
@@ -206,7 +233,7 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
       const created = await apiPost<Created>(`/api/v1/establishments/startup/${item.id}/administrator-invitation/`, {});
       if (created.temporary_password) {
         setCredentials({ structure: item.name, email: created.email, password: created.temporary_password, loginUrl: created.login_url, expiresAt: created.expires_at });
-        setMessage(`Nouveau mot de passe temporaire créé pour ${email}. Le précédent est invalidé ; transmettez celui-ci, il ne sera plus affiché.`);
+        setMessage(`Nouveau mot de passe temporaire créé pour ${email}. Le précédent est invalidé ; transmettez celui-ci. Il est aussi conservé dans la fiche de la structure.`);
       }
       refresh();
     } catch (reason) {
@@ -230,6 +257,17 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
     }
   }
 
+  /* Copie depuis la fiche d'une structure : renvoie la phrase que la fiche affiche au-dessus des boutons. */
+  async function copyKey(text: string, done = "Clé copiée."): Promise<string> {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard indisponible");
+      await navigator.clipboard.writeText(text);
+      return done;
+    } catch {
+      return "Copie automatique indisponible : affichez la clé puis copiez-la à la main.";
+    }
+  }
+
   function transmissionMessage(value: Credentials) {
     return [
       `Mon E‑Carnet — accès administrateur de « ${value.structure} »`,
@@ -238,6 +276,7 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
       `Mot de passe temporaire : ${value.password}`,
       "",
       `À votre première connexion, vous devrez choisir un nouveau mot de passe${value.expiresAt ? ` (mot de passe temporaire valable jusqu’au ${when(value.expiresAt)})` : ""}, puis compléter la fiche de votre établissement.`,
+      "Vous pouvez aussi vous connecter avec Google : choisissez le compte Google qui porte cette même adresse e‑mail, puis choisissez votre mot de passe.",
     ].join("\n");
   }
 
@@ -412,12 +451,14 @@ export function AdminEstablishmentsClient({ aside }: { aside?: ReactNode }) {
                   { label: "Code", value: item.internal_code ?? "sans code" },
                   { label: "Responsable", value: item.administrator ? <>{item.administrator.name || "—"}<br /><span className="muted admin-break">{item.administrator.email}</span></> : <span className="muted admin-break">{item.access?.email ?? "—"}</span> },
                   { label: "Suivi", value: status.label },
-                  { label: "Mot de passe temporaire", value: state === "temporary_password" && item.access?.expires_at ? `Expire le ${when(item.access.expires_at)}` : state === "expired" ? "Expiré" : "—" },
+                  { label: "Clé temporaire", value: item.access?.temporary_key ? <TemporaryKey info={item.access.temporary_key} expiresAt={item.access.expires_at} /> : state === "revoked" ? "Accès révoqué" : "—" },
                   { label: "Dernière mise à jour", value: item.profile_completed_at ? when(item.updated_at) : "Fiche non remplie" },
                 ]}
                 note={renamed ? `Renommé par l’établissement le ${when(item.name_updated_at)} · nom vérifié : ${item.original_name}` : undefined}
                 actions={[
                   ...(pendingActivation && item.access && item.status === "active" ? [{ label: state === "revoked" ? "Rouvrir l’accès" : "Nouveau mot de passe", disabled: busy, onClick: ({ close }: { close: () => void }) => { close(); void reissue(item); } }] : []),
+                  ...(item.access?.temporary_key?.value ? [{ label: "Copier la clé", onClick: () => copyKey(item.access?.temporary_key?.value ?? "") }] : []),
+                  ...(item.access?.temporary_key?.value && item.access.temporary_key.status === "unused" ? [{ label: "Copier le message à transmettre", onClick: () => copyKey(transmissionMessage({ structure: item.name, email: item.access?.email ?? "", password: item.access?.temporary_key?.value ?? "", loginUrl: `${window.location.origin}/connexion`, expiresAt: item.access?.expires_at ?? null }), "Message copié. Transmettez-le uniquement au responsable concerné.") }] : []),
                   ...(pendingActivation && item.access && item.status === "active" && (state === "temporary_password" || state === "expired") ? [{ label: "Révoquer", tone: "danger" as const, disabled: busy, onClick: ({ close }: { close: () => void }) => { close(); void revoke(item); } }] : []),
                   ...(item.administrator && item.status === "active" ? [{ label: "Remplacer le responsable", disabled: busy, onClick: openPanel("replace") }] : []),
                   item.status === "active"

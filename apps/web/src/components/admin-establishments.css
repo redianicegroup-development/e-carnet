@@ -33,3 +33,13 @@
   .admin-table.admin-table--stack td { overflow-wrap: anywhere; }
   .admin-table.admin-table--stack .admin-inline-actions .button { white-space: normal; }
 }
+
+/* Clé temporaire dans la fiche d'une structure : verte = non utilisée, grise = utilisée (elle ne connecte plus), ambre = expirée. */
+.admin-key { --key-tone: #2f8f68; display: grid; gap: 8px; min-width: 0; }
+.admin-key[data-tone="off"] { --key-tone: #8a948f; }
+.admin-key[data-tone="warn"] { --key-tone: #d9a431; }
+.admin-key__state { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: .82rem; font-weight: 700; color: var(--text); }
+.admin-key__dot { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; background: var(--key-tone); }
+.admin-key__line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.admin-key__value { padding: 6px 10px; border: 1px solid var(--key-tone); border-radius: 10px; background: color-mix(in srgb, var(--key-tone) 14%, transparent); color: var(--text); font-family: var(--font-mono, ui-monospace, monospace); font-size: .92rem; letter-spacing: .05em; overflow-wrap: anywhere; user-select: all; }
+.admin-key[data-tone="off"] .admin-key__value { color: var(--text-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--key-tone) 70%, transparent); }

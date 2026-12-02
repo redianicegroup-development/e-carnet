@@ -11,7 +11,8 @@
 .ad-previews figure { margin: 0; display: grid; gap: 4px; }
 .ad-previews figcaption { font-size: .85rem; }
 .ad-frame--mobile { max-width: 260px; }
-.ad-frame--thumb { max-width: 220px; }
+.ad-frame--thumb { width: 100%; max-width: 360px; }
+.ad-frame__fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; color: var(--text-muted, #4A5D57); font-size: .85rem; font-weight: 600; }
 .ad-form { display: grid; gap: 14px; }
 .ad-form .field-pair { display: grid; gap: 12px; }
 @media (min-width: 640px) { .ad-form .field-pair { grid-template-columns: 1fr 1fr; } }

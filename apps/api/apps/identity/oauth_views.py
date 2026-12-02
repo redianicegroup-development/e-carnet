@@ -15,6 +15,7 @@ from authlib.jose import JsonWebKey, jwt
 from apps.audit.services import record_event
 from .account_state import block_state, lift_expired_suspension, record_login
 from .models import AccountContext, AccountProfile, AuthIdentity
+from .temporary_password import has_pending_temporary_password, mark_temporary_login, temporary_password_expired
 from .visitor_tracking import track_auth_response
 
 logger = logging.getLogger(__name__)
@@ -63,7 +64,14 @@ def ui_redirect(provider, **params):
     query = urllib.parse.urlencode({"oauth": provider, **params})
     return HttpResponseRedirect(f"{settings.WEB_ORIGIN}/connexion?{query}")
 
+PASSWORD_CHANGE_PATH = "/connexion/nouveau-mot-de-passe"
+TEMPORARY_ACCESS_EXPIRED_MESSAGE = "L’accès temporaire de cet établissement a expiré. Demandez-en un nouveau à l’équipe Mon E‑Carnet."
+
 def account_destination(user):
+    # Accès ouvert par l'équipe et pas encore activé : la seule suite possible est le choix du mot de passe (le serveur ferme le reste de l'API).
+    pending_profile = getattr(user, "account_profile", None)
+    if pending_profile and pending_profile.must_change_password:
+        return PASSWORD_CHANGE_PATH
     context = (
         user.account_contexts.filter(is_active=True).first()
         or user.account_contexts.filter(role="patient").first()
@@ -86,6 +94,21 @@ def is_establishment_only(user):
     """Compte dont le seul contexte est « établissement » : son e-mail est l'identité de la structure."""
     roles = set(user.account_contexts.values_list("role", flat=True))
     return roles == {"establishment"}
+
+def pending_establishment_access(user):
+    """Compte ouvert par l'équipe pour le responsable d'un établissement et pas encore activé (mot de passe temporaire en attente).
+    Il peut être activé avec un compte Google qui porte la même adresse confirmée, sans saisir le mot de passe temporaire."""
+    return is_establishment_only(user) and has_pending_temporary_password(user)
+
+def pending_access_problem(user, profile):
+    """Message de refus si cet accès en attente ne peut pas être activé par un compte externe, sinon None."""
+    if not profile.get("email_verified"):
+        return "Ce fournisseur n'a pas confirmé votre adresse e‑mail. Confirmez-la chez lui, puis réessayez, ou connectez-vous avec le mot de passe temporaire reçu."
+    if (profile.get("email") or "").lower() != (user.email or "").lower():
+        return "Cette adresse ne correspond pas à l’accès ouvert pour votre établissement."
+    if temporary_password_expired(getattr(user, "account_profile", None)):
+        return TEMPORARY_ACCESS_EXPIRED_MESSAGE
+    return None
 
 def settings_path(user):
     """Page de paramètres du rôle courant, où l'on atterrit après une liaison."""
@@ -183,12 +206,16 @@ class OAuthCallbackView(APIView):
                     user.last_name = profile.get("last_name") or last_name; changed.append("last_name")
                 if changed: user.save(update_fields=changed)
                 account_profile, _ = AccountProfile.objects.get_or_create(user=user)
+                if temporary_password_expired(account_profile):
+                    record_login(user, "failure", "oauth")
+                    return ui_redirect(provider, status="error", message=TEMPORARY_ACCESS_EXPIRED_MESSAGE)
                 if not account_profile.avatar_data and not account_profile.avatar_url and profile.get("avatar", "").startswith("https://"):
                     account_profile.avatar_url = profile["avatar"]
                     account_profile.save(update_fields=("avatar_url", "updated_at"))
                 login(request, user); record_login(user, "success", "oauth"); existing.last_seen_at = timezone.now(); existing.save(update_fields=("last_seen_at",))
+                mark_temporary_login(request, account_profile)  # accès encore en attente : cette connexion dispense du mot de passe temporaire (15 min)
                 fallback = settings_path(existing.user) if link_user_id else account_destination(existing.user)
-                destination = fallback if fallback == "/onboarding/securite" else safe_next_path(next_path, fallback)
+                destination = fallback if fallback in ("/onboarding/securite", PASSWORD_CHANGE_PATH) else safe_next_path(next_path, fallback)
                 response = oauth_success_redirect(destination)
                 return track_auth_response(request, response, "oauth_link" if link_user_id else "oauth_success")
             if link_user_id:
@@ -203,32 +230,59 @@ class OAuthCallbackView(APIView):
                     )
                 problem = establishment_email_problem(user, provider, profile)
                 if problem: return link_refusal(user, provider, *problem)
-                linked = True
+                linked = True; claimed = False
             else:
                 email = profile.get("email", "")
                 stage = "email_lookup"
-                user = User.objects.filter(email__iexact=email).first() if email else None
-                if user: return ui_redirect(provider, status="conflict", message=f"Cette adresse e‑mail a déjà un compte Mon E‑Carnet. Connectez-vous avec votre mot de passe, puis liez {provider.capitalize()} dans Réglages › Sécurité et connexion.")
-                fallback_first, fallback_last = split_name(profile.get("name"))
-                first_name = profile.get("first_name") or fallback_first
-                last_name = profile.get("last_name") or fallback_last
-                username = email or f"{provider}_{profile['id']}"
-                stage = "account_creation"
-                user = User.objects.create_user(username=username, email=email, first_name=first_name, last_name=last_name)
-                avatar = profile.get("avatar", "")
-                AccountProfile.objects.create(user=user, avatar_url=avatar if avatar.startswith("https://") else "")
-                AccountContext.objects.create(user=user, role="patient", is_active=True)
-                linked = False
+                matches = list(User.objects.filter(email__iexact=email)[:2]) if email else []
+                user = matches[0] if matches else None
+                claimed = False
+                if user:
+                    # Accès ouvert par l'équipe pour ce responsable et pas encore activé : l'adresse confirmée par le fournisseur vaut preuve,
+                    # on rattache l'identité et on envoie la personne choisir son mot de passe (puis remplir sa fiche). Tout autre compte existant
+                    # garde la règle d'avant : se connecter d'abord, lier ensuite dans Réglages.
+                    if len(matches) == 1 and pending_establishment_access(user):
+                        problem = pending_access_problem(user, profile)
+                        if problem: return ui_redirect(provider, status="error", message=problem)
+                        if not user.is_active: lift_expired_suspension(user)
+                        if not user.is_active:
+                            record_login(user, "blocked", "oauth")
+                            return ui_redirect(provider, status="error", message=block_state(user)["message"])
+                        stage = "pending_access_claim"
+                        changed = []
+                        if not user.first_name and profile.get("first_name"): user.first_name = profile["first_name"]; changed.append("first_name")
+                        if not user.last_name and profile.get("last_name"): user.last_name = profile["last_name"]; changed.append("last_name")
+                        if changed: user.save(update_fields=changed)
+                        claimed = True; linked = False
+                    else:
+                        return ui_redirect(provider, status="conflict", message=f"Cette adresse e‑mail a déjà un compte Mon E‑Carnet. Connectez-vous avec votre mot de passe, puis liez {provider.capitalize()} dans Réglages › Sécurité et connexion.")
+                else:
+                    fallback_first, fallback_last = split_name(profile.get("name"))
+                    first_name = profile.get("first_name") or fallback_first
+                    last_name = profile.get("last_name") or fallback_last
+                    username = email or f"{provider}_{profile['id']}"
+                    stage = "account_creation"
+                    user = User.objects.create_user(username=username, email=email, first_name=first_name, last_name=last_name)
+                    avatar = profile.get("avatar", "")
+                    AccountProfile.objects.create(user=user, avatar_url=avatar if avatar.startswith("https://") else "")
+                    AccountContext.objects.create(user=user, role="patient", is_active=True)
+                    linked = False
             stage = "identity_creation"
             AuthIdentity.objects.create(user=user, provider=provider, provider_user_id=profile["id"], email=profile.get("email", ""), display_name=profile.get("name", ""), avatar_url=profile.get("avatar", ""))
             if not getattr(user, "account_profile", None): AccountProfile.objects.create(user=user, avatar_url=profile.get("avatar", ""))
             stage = "session_login"
             login(request, user)
             record_login(user, "success", "oauth")
+            if claimed: mark_temporary_login(request, getattr(user, "account_profile", None))  # la session Google dispense du mot de passe temporaire (15 min)
             stage = "audit_event"
-            record_event(event_type="oauth.identity_linked" if linked else "oauth.account_created", actor=user, actor_role="account", metadata={"action": "linked" if linked else "created", "provider": provider})
+            record_event(event_type="oauth.identity_linked" if (linked or claimed) else "oauth.account_created", actor=user, actor_role="account", metadata={"action": "linked" if (linked or claimed) else "created", "provider": provider, **({"status": "temporary_access"} if claimed else {})})
+            if claimed:
+                # Trace dans le journal de la structure : le responsable a activé son accès avec son compte externe.
+                from apps.establishments.models import EstablishmentAdministrator
+                admin = EstablishmentAdministrator.objects.filter(user=user, status="active").select_related("establishment").order_by("-started_at").first()
+                if admin: record_event(event_type="establishment.administrator.external_login_claimed", actor=user, actor_role="establishment_administrator", establishment=admin.establishment, metadata={"action": "claimed", "status": "temporary_access", "provider": provider})
             fallback = settings_path(user) if linked else account_destination(user)
-            destination = fallback if fallback == "/onboarding/securite" else safe_next_path(next_path, fallback)
+            destination = fallback if fallback in ("/onboarding/securite", PASSWORD_CHANGE_PATH) else safe_next_path(next_path, fallback)
             response = oauth_success_redirect(destination)
             return track_auth_response(request, response, "oauth_link" if linked else "oauth_success")
         except Exception:

@@ -22,6 +22,19 @@ function localInput(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
+/* Vignette d'une bannière de la liste. L'image vient de la route d'aperçu de la console ; si elle ne charge pas (réseau, bannière supprimée),
+   on affiche un repli lisible plutôt que l'icône d'image cassée avec son texte alternatif. */
+function BannerThumb({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="ad-frame ad-frame--thumb">
+      {failed
+        ? <span className="ad-frame__fallback" role="img" aria-label="Aperçu indisponible">Aperçu indisponible</span>
+        : <img src={src} alt="Bannière sponsorisée" loading="lazy" onError={() => setFailed(true)} />}
+    </div>
+  );
+}
+
 /* Console → Bannières : une image, deux aperçus (ordinateur, mobile), une période, « Publier ». Format 3:1, 1500 × 500 px conseillé. */
 export function AdminBannersClient() {
   const confirm = useConfirm();
@@ -148,7 +161,7 @@ export function AdminBannersClient() {
         <ul className="ad-list">
           {listing?.items.map((item) => (
             <li key={item.id} className="card">
-              <div className="ad-frame ad-frame--thumb"><img src={item.mobile_url} alt="Bannière sponsorisée" loading="lazy" /></div>
+              <BannerThumb src={item.mobile_url} />
               <div><span className={`badge ${STATE_BADGE[item.state]}`}>{STATE_LABEL[item.state]}</span></div>
               <p className="muted">Du {formatWhen(item.starts_at)} au {formatWhen(item.ends_at)}. {item.impressions} affichages, {item.clicks} clics.</p>
               {(item.state === "live" || item.state === "scheduled") && <button type="button" className="button" onClick={() => void withdraw(item)}>Retirer</button>}
