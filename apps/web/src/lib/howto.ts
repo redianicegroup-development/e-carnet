@@ -1,3 +1,4 @@
+import { gateIsOpen, pilotOpener, pilotText, spaceFeature, type PilotGate, type PilotState, type PilotText } from "./pilot";
 import type { TourSpace, TourStep } from "./tour";
 
 /* « Comment ça marche ? » : le guide pas à pas du parcours de chaque espace (patient, professionnel, établissement, laboratoire).
@@ -17,8 +18,9 @@ export const HOWTO_RESTART_EVENT = "ecarnet:howto-restart";
 /** Une étape du guide : une étape de la visite guidée, avec en plus la page à ouvrir. */
 export type HowToStep = TourStep & { href?: string };
 
-/** Étape qui n'a de sens qu'avec un rattachement actif (médecin) : sinon elle reste affichée, sans ouvrir la page ni désigner de repère. */
-type RawStep = HowToStep & { clinical?: { locked: string } };
+/** Étape telle qu'écrite. `clinical` : n'a de sens qu'avec un rattachement actif (médecin) ; sinon elle reste affichée, sans ouvrir la page ni désigner de repère.
+    `feature` : retirée tant qu'une des fonctions de pilote citées est fermée. `title` et `text` peuvent se composer selon les fonctions ouvertes. */
+type RawStep = Omit<HowToStep, "title" | "text"> & { title: PilotText; text: PilotText; clinical?: { locked: string }; feature?: PilotGate };
 
 const ACCOUNT_STEP: RawStep = {
   id: "account", target: "account", icon: "help", tag: "À retrouver", title: "Revoir ce guide à tout moment",
@@ -27,24 +29,31 @@ const ACCOUNT_STEP: RawStep = {
 
 const STEPS: Record<TourSpace, RawStep[]> = {
   patient: [
-    { id: "prepare", href: "/patient/consultations", target: "howto-preconsult", icon: "stethoscope", tag: "Préparer", title: "Remplir la pré-consultation", text: "Ouvrez l’onglet Consultations (le bouton surélevé au centre). Si vous avez un carnet enfant, choisissez d’abord le profil dans « Pour qui est cette consultation ? » : vous ou l’un de vos enfants. Passez ensuite votre téléphone à l’infirmier ou au médecin : il remplit le formulaire avec vous. Seul le motif est obligatoire ; symptômes et constantes sont facultatifs. Touchez « Enregistrer le brouillon »." },
+    { id: "prepare", href: "/patient/consultations", target: "howto-preconsult", icon: "stethoscope", tag: "Préparer", title: "Remplir la pré-consultation", text: (open) => `Ouvrez l’onglet Consultations (le bouton surélevé au centre). ${open("children") ? "Si vous avez un carnet enfant, choisissez d’abord le profil dans « Pour qui est cette consultation ? » : vous ou l’un de vos enfants. " : ""}Passez ensuite votre téléphone à l’infirmier ou au médecin : il remplit le formulaire avec vous. Seul le motif est obligatoire ; symptômes et constantes sont facultatifs. Touchez « Enregistrer le brouillon ».` },
     { id: "share", href: "/patient/consultations", target: "howto-qr", icon: "qr", tag: "Partager", title: "Montrer le QR au professionnel", text: "Dès que le brouillon est enregistré, l’étape 2 génère votre QR temporaire. Montrez-le au professionnel : il expire au bout de 5 minutes et, dès qu’il est scanné, le professionnel lit votre carnet pendant 2 h (lecture seule), un seul à la fois. Le bouton « Partager en QR » de l’accueil en génère un aussi." },
     { id: "history", href: "/patient/historique", target: "nav-historique", icon: "clock", tag: "Retrouver", title: "Voir tout ce qui s’est passé", text: "Dans Historique, « Accès à mes données » montre qui a ouvert votre carnet, quand et pour combien de temps : vous pouvez prolonger ou retirer l’accès. « Mes consultations » garde les consultations signées, avec leur compte rendu et leur sceau." },
-    { id: "child", href: "/patient/parametres", target: "settings-proches", icon: "users", tag: "Carnet enfant", title: "Ouvrir le carnet de votre enfant", text: "Dans Moi, « Carnet enfant » : ajoutez le profil de votre enfant avec sa photo, sa date de naissance et son carnet ; sa photo se modifie ensuite depuis sa fiche. Pour ouvrir son dossier, touchez la flèche de la carte « Compte patient » et choisissez son profil : « Revenir à mon compte » vous ramène à vous. Avant une consultation, « Pour qui est cette consultation ? » vous laisse choisir le profil concerné. Chacun de vos accès à ce dossier est journalisé, et vous pouvez supprimer un profil, avec un motif." },
-    { id: "trusted", href: "/patient/parametres", target: "settings-proches-de-confiance", icon: "users", tag: "Proches de confiance", title: "Donner accès à un proche adulte", text: "« Proches de confiance » permet à un adulte de confiance de voir votre fiche d’urgence, en lecture seule. Vous générez un mot de rattachement temporaire et vous le remettez en main propre ; votre proche l’utilise avec son propre compte, sans partager de mot de passe. Vous retirez l’accès quand vous le souhaitez, depuis la même rubrique. Ce n’est pas une représentation légale : pour un enfant mineur, utilisez « Carnet enfant »." },
+    { id: "child", href: "/patient/parametres", target: "settings-proches", icon: "users", tag: "Carnet enfant", title: "Ouvrir le carnet de votre enfant", text: "Dans Moi, « Carnet enfant » : ajoutez le profil de votre enfant avec sa photo, sa date de naissance et son carnet ; sa photo se modifie ensuite depuis sa fiche. Pour ouvrir son dossier, touchez la flèche de la carte « Compte patient » et choisissez son profil : « Revenir à mon compte » vous ramène à vous. Avant une consultation, « Pour qui est cette consultation ? » vous laisse choisir le profil concerné. Chacun de vos accès à ce dossier est journalisé, et vous pouvez supprimer un profil, avec un motif.", feature: "children" },
+    { id: "trusted", href: "/patient/parametres", target: "settings-proches-de-confiance", icon: "users", tag: "Proches de confiance", title: "Donner accès à un proche adulte", text: (open) => `« Proches de confiance » permet à un adulte de confiance de voir votre fiche d’urgence, en lecture seule. Vous générez un mot de rattachement temporaire et vous le remettez en main propre ; votre proche l’utilise avec son propre compte, sans partager de mot de passe. Vous retirez l’accès quand vous le souhaitez, depuis la même rubrique. Ce n’est pas une représentation légale${open("children") ? " : pour un enfant mineur, utilisez « Carnet enfant »" : ""}.`, feature: "trusted_contacts" },
     ACCOUNT_STEP,
   ],
   professional: [
     { id: "attach", href: "/professionnel/acces", target: "howto-attach", icon: "building", tag: "Se rattacher", title: "Saisir votre code médecin", text: "Saisissez le code remis par votre établissement (valable 48 h), acceptez les conditions et envoyez votre demande. L’administrateur la confirme ensuite : les onglets Patients et Suivi apparaissent alors." },
     { id: "credentials", href: "/professionnel/parametres", target: "settings-professionnel", icon: "pencil", tag: "Signature", title: "Vérifier votre signature et votre cachet", text: "Dans Moi (ou « Profil et paramètres » du menu du compte), ouvrez « Informations professionnelles » : ajoutez votre cachet ou votre signature s’ils manquent. Il en faut au moins un pour valider une consultation ; ils restent attachés pour toujours à chaque consultation validée." },
     { id: "scan", href: "/professionnel", target: "howto-scan", icon: "qr", tag: "Scanner", title: "Scanner le QR du patient", text: "Sur l’Accueil, touchez « Scanner un QR » puis scannez le QR présenté par le patient (valable 5 minutes). Vous lisez sa pré-consultation pendant 2 h, avec son accord.", clinical: { locked: "Ce bouton apparaît sur l’Accueil dès que votre rattachement est confirmé." } },
-    { id: "consult", href: "/professionnel/consultations", target: "nav-consultations", icon: "stethoscope", tag: "Consulter", title: "Faire la consultation", text: "Après le scan, vous arrivez directement dans l’onglet Suivi : la pré-consultation du patient s’affiche. Complétez-la, puis « Terminer et signer » : la signature clôt la consultation et ferme l’accès. Si vous demandez un examen, attendez le résultat du laboratoire avant de signer.", clinical: { locked: "Cet onglet s’ouvre dès que votre rattachement est confirmé." } },
+    { id: "consult", href: "/professionnel/consultations", target: "nav-consultations", icon: "stethoscope", tag: "Consulter", title: "Faire la consultation", text: (open) => `Après le scan, vous arrivez directement dans l’onglet Suivi : la pré-consultation du patient s’affiche. Complétez-la, puis « Terminer et signer » : la signature clôt la consultation et ferme l’accès.${open("laboratory") ? " Si vous demandez un examen, attendez le résultat du laboratoire avant de signer." : ""}`, clinical: { locked: "Cet onglet s’ouvre dès que votre rattachement est confirmé." } },
     ACCOUNT_STEP,
   ],
   establishment: [
     { id: "codes", href: "/etablissement/medecins", target: "nav-equipe", icon: "users", tag: "Inviter", title: "Générer un code médecin", text: "Dans l’onglet Médecins, ouvrez « Codes médecin » et générez un code : il est à usage unique et valable 48 h. Remettez-le au médecin, qui le saisit dans son espace professionnel." },
-    { id: "approve", href: "/etablissement/demandes", target: "nav-demandes", icon: "document", tag: "Valider", title: "Confirmer le rattachement", text: "Le médecin qui saisit votre code apparaît dans Demandes. Après vos vérifications, confirmez ou refusez : une fois confirmé, il peut consulter. C’est aussi là que vous ajoutez le responsable de votre laboratoire (Laboratoires)." },
-    { id: "records", href: "/etablissement/dossiers", target: "nav-dossiers", icon: "folder", tag: "Dossiers", title: "Voir les dossiers, avec un motif", text: "Dans Dossiers, choisissez un patient puis le motif d’ouverture (obligatoire). L’accès est limité à votre établissement, tracé, et le patient en est notifié. Clôturez le dossier quand vous avez fini." },
+    { id: "approve", href: "/etablissement/demandes", target: "nav-demandes", icon: "document", tag: "Valider", title: "Confirmer le rattachement", text: (open) => `Le médecin qui saisit votre code apparaît dans Demandes. Après vos vérifications, confirmez ou refusez : une fois confirmé, il peut consulter.${open("laboratory") ? " C’est aussi là que vous ajoutez le responsable de votre laboratoire (Laboratoires)." : ""}` },
+    {
+      id: "records", href: "/etablissement/dossiers", target: "nav-dossiers", icon: "folder", tag: "Dossiers",
+      // L'ouverture du dossier par l'administrateur est une fonction du pilote 3 : avant, l'onglet n'offre que la fiche (nom, âge, dernier soin).
+      title: (open) => (open("record_opening") ? "Voir les dossiers, avec un motif" : "Retrouver vos patients"),
+      text: (open) => (open("record_opening")
+        ? "Dans Dossiers, choisissez un patient puis le motif d’ouverture (obligatoire). L’accès est limité à votre établissement, tracé, et le patient en est notifié. Clôturez le dossier quand vous avez fini."
+        : "Dans Dossiers, retrouvez les patients passés par votre établissement : touchez une photo pour voir sa fiche (nom, âge, date du dernier soin)."),
+    },
     ACCOUNT_STEP,
   ],
   laboratory: [
@@ -58,17 +67,24 @@ const STEPS: Record<TourSpace, RawStep[]> = {
 export type HowToContext = {
   /** Médecin : le rattachement est actif (les onglets Patients et Suivi existent). Sans objet pour les autres espaces. */
   clinical: boolean;
+  /** Pilote en cours (lu dans /me) : une fonction fermée n'est ni nommée ni mise en lumière. Absent : tout est ouvert. */
+  pilot?: PilotState | null;
 };
 
 /** Étapes du guide d'un espace. Un médecin pas encore rattaché garde toutes les étapes : celles qui exigent le rattachement s'affichent
     au centre, sans ouvrir de page ni désigner un bouton qui n'existe pas encore. Rend des copies. */
 export function howToSteps(space: TourSpace, context: HowToContext): HowToStep[] {
-  return STEPS[space].map(({ clinical, ...step }) => {
-    if (!clinical || context.clinical) return { ...step };
-    const locked: HowToStep = { ...step, text: `${step.text} ${clinical.locked}` };
+  const open = pilotOpener(context.pilot);
+  const closedSpace = spaceFeature(space);
+  if (closedSpace && !open(closedSpace)) return []; // l'espace entier est fermé par le pilote (laboratoire avant le pilote 3) : pas de guide
+  return STEPS[space].flatMap(({ clinical, feature, title, text, ...step }) => {
+    if (!gateIsOpen(feature, open)) return [];
+    const resolved: HowToStep = { ...step, title: pilotText(title, open), text: pilotText(text, open) };
+    if (!clinical || context.clinical) return [resolved];
+    const locked: HowToStep = { ...resolved, text: `${resolved.text} ${clinical.locked}` };
     delete locked.href;
     delete locked.target;
-    return locked;
+    return [locked];
   });
 }
 

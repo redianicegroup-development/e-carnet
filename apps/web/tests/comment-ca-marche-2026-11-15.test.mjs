@@ -74,7 +74,7 @@ test("les repères désignés existent vraiment dans l'interface", () => {
       }
     }
   }
-  assert.match(read("src/components/shell/GooeyAccountMenu.tsx"), /data-tour="account"/);
+  assert.match(read("src/components/shell/AppSidebar.tsx"), /function AccountTab[\s\S]*data-tour="account"/, "le repère « account » est sur le dernier onglet de la barre basse mobile");
 });
 
 test("médecin pas encore rattaché : toutes les étapes restent, celles qui exigent le rattachement s'affichent au centre", () => {
@@ -157,8 +157,9 @@ test("mémoire inutilisable ou illisible : rien ne plante et le guide ne boucle 
 
 test("le guide est monté dans l'espace, rejouable depuis le menu du compte, et passe après la visite guidée", () => {
   const shell = read("src/components/shell/SpaceShell.tsx");
-  assert.match(shell, /<HowToTour space=\{space\} accountId=\{state\.account\.id\} clinical=\{space === "professional" \? clinicalReady : true\} \/>/);
-  assert.match(shell, /!bare && !passwordChangePending && !profilePending && <HowToTour/, "jamais par-dessus un écran bloquant");
+  // 06/12/2026 : le niveau de pilote est passé au guide (étapes des fonctions fermées retirées) ; jamais sur une page que le pilote ferme.
+  assert.match(shell, /<HowToTour space=\{space\} accountId=\{state\.account\.id\} clinical=\{space === "professional" \? clinicalReady : true\} pilot=\{state\.account\.pilot\} \/>/);
+  assert.match(shell, /!bare && !passwordChangePending && !profilePending && !pilotLock && <HowToTour/, "jamais par-dessus un écran bloquant");
   assert.match(shell, /label: "Comment ça marche \?"[^}]*HOWTO_RESTART_EVENT/);
   assert.match(shell, /label: "Revoir la visite guidée"[^}]*TOUR_RESTART_EVENT/, "la visite guidée reste rejouable");
   const component = read("src/components/tour/HowToTour.tsx");

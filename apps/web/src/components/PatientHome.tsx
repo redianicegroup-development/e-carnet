@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { apiGet } from "../infrastructure/api/client";
-import { PatientBanner } from "./PatientBanner";
+import { SpaceBanner } from "./SpaceBanner";
 import { displayName, useSpaceAccount } from "./shell/SpaceShell";
 import { Icon, type IconName } from "./ui/Icon";
 import { PatientHomeIdentity } from "./PatientHomeIdentity";
@@ -115,7 +115,7 @@ export function PatientHome() {
       )}
 
 
-      {pilotOpen("ads") && <PatientBanner />}
+      <SpaceBanner />
 
       {account && <PatientHomeIdentity account={account} />}
 

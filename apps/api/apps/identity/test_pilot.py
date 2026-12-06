@@ -57,7 +57,7 @@ class PilotLevelTests(TestCase):
         data = response.data["data"]
         self.assertEqual(data["level"], 1)
         self.assertEqual(data["source"], "console")
-        self.assertTrue(all(not item["open"] for item in data["features"]))
+        self.assertEqual([item["key"] for item in data["features"] if item["open"]], ["ads"], "pilote 1 : seules les bannières sont une fonction ouverte")
         event = AuditEvent.objects.get(event_type="admin.pilot.level_changed")
         self.assertEqual(event.actor, self.root)
         self.assertEqual(event.metadata["scope"], "pilote-1")
@@ -66,7 +66,7 @@ class PilotLevelTests(TestCase):
     def test_me_lists_the_open_features(self):
         self.set_level(1)
         pilot = self.client.get(ME).data["data"]["pilot"]
-        self.assertEqual(pilot, {"level": 1, "features": []})
+        self.assertEqual(pilot, {"level": 1, "features": ["ads"]}, "le pilote 1 n'ouvre que les bannières, en plus de la consultation qui n'est pas une « fonction »")
         self.set_level(2)
         features = set(self.client.get(ME).data["data"]["pilot"]["features"])
         self.assertIn("vaccinations", features)
@@ -103,7 +103,7 @@ class PilotLevelTests(TestCase):
         self.assertEqual(write.json()["code"], "feature_locked")
         banner = self.client.get("/api/v1/advertising/banner/")
         self.assertEqual(banner.status_code, 200)
-        self.assertIsNone(banner.json()["data"])
+        self.assertNotIn("locked", banner.json(), "les bannières sont du pilote 1 : jamais fermées par le niveau")
         self.assertEqual(self.client.get("/api/v1/patient/care/export/").status_code, 404)
 
     def test_raising_the_level_reopens_the_feature(self):

@@ -9,6 +9,7 @@ import { ProfessionalAttestationsTile } from "./ProfessionalAttestations";
 import { ProfessionalKpis } from "./ProfessionalKpis";
 import { ProfessionalDossier } from "./ProfessionalDossier";
 import { SetupCard, type SetupStep } from "./SetupCard";
+import { SpaceBanner } from "./SpaceBanner";
 
 /* Accueil médecin, dans l'ordre où on en a besoin : bonjour · « Mise en route » (comme chez le patient : elle disparaît une fois tout configuré) ·
    « Aujourd'hui » (consultations du jour) · dossier médecin (un seul bloc) · activité. Pas de grille de raccourcis. Tant que le rattachement n'est pas validé, seul le rattachement est proposé. */
@@ -45,6 +46,7 @@ export function ProfessionalHome() {
       {ready && <ProfessionalToday />}
       {ready && <ProfessionalKpis />}
       {ready && <ProfessionalAttestationsTile />}
+      <SpaceBanner />
       {account && hasProfile && <ProfessionalDossier account={account} profile={profile} />}
     </div>
   );

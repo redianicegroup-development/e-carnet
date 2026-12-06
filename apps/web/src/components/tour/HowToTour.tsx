@@ -6,6 +6,7 @@ import { getAnalyticsConsent, subscribeAnalyticsConsent } from "../../lib/analyt
 import { howToSteps, HOWTO_RESTART_EVENT, recordHowToRun, shouldAutoStartHowTo, type HowToStep } from "../../lib/howto";
 import { hasSeenTour, TOUR_FINISHED_EVENT, type Rect, type TourSpace } from "../../lib/tour";
 import { deviceStorage } from "../../lib/themeStorage";
+import type { PilotState } from "../../lib/pilot";
 import { findTarget, TourCard } from "./ProductTour";
 import "./tour.css";
 
@@ -24,7 +25,11 @@ const TARGET_TRIES = 30; // 3 s pour que la page ouverte affiche son repère
 const SETTLE_MS = 250; // laisse la page ouverte finir de s'afficher
 const NAVIGATION_TIMEOUT_MS = 4000; // page demandée jamais atteinte (redirection) : la carte s'affiche au centre
 
-export function HowToTour({ space, accountId, clinical }: { space: TourSpace; accountId: string; clinical: boolean | null }) {
+/* `pilot` : niveau de lancement en cours (lu dans /me). Les étapes qui parlent d'une fonction fermée (carnet enfant, proches de confiance,
+   laboratoire, ouverture de dossier…) disparaissent et les textes se recomposent (lib/howto.ts). Lu au moment de commencer. */
+export function HowToTour({ space, accountId, clinical, pilot }: { space: TourSpace; accountId: string; clinical: boolean | null; pilot?: PilotState }) {
+  const pilotRef = useRef(pilot);
+  useEffect(() => { pilotRef.current = pilot; }, [pilot]);
   const router = useRouter();
   const pathname = usePathname();
   const [steps, setSteps] = useState<HowToStep[] | null>(null);
@@ -39,7 +44,7 @@ export function HowToTour({ space, accountId, clinical }: { space: TourSpace; ac
 
   const begin = useCallback(() => {
     if (open.current) return;
-    const found = howToSteps(space, { clinical: clinical === true });
+    const found = howToSteps(space, { clinical: clinical === true, pilot: pilotRef.current });
     if (found.length === 0) return;
     open.current = true;
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;

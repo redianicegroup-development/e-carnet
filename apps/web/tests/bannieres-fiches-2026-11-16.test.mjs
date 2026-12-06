@@ -26,14 +26,19 @@ test("photos et logos sont ronds et ouvrent une fiche en lecture seule", () => {
   assert.doesNotMatch(patientDetail, /allerg|vaccin|diagnos|ordonnance/i, "aucune donnée médicale dans la fiche patient reçu");
 });
 
-test("la bannière n'apparaît que sur l'accueil patient, avec la mention Sponsorisé et sans ciblage", () => {
-  assert.match(read("components/PatientHome.tsx"), /<PatientBanner \/>/);
-  for (const medical of ["PatientCarnet", "PatientConsultations", "PatientHistory", "ProfessionalConsultations", "PatientEmergencyCard"]) {
-    try { assert.doesNotMatch(read(`components/${medical}.tsx`), /PatientBanner/, `${medical} ne doit jamais afficher de bannière`); } catch (error) { if (error.code === "ENOENT") continue; throw error; }
+test("la bannière n'apparaît que sur les quatre accueils, avec la mention Sponsorisé et sans ciblage", () => {
+  // 05/12/2026 : elle était réservée à l'accueil patient (serveur ET écran) : « En ligne » mais invisible chez les professionnels, établissements et laboratoires.
+  for (const home of ["PatientHome", "ProfessionalHome", "EstablishmentConsole", "LaboratoryHome"]) {
+    assert.match(read(`components/${home}.tsx`), /<SpaceBanner \/>/, `${home} doit monter la bannière`);
   }
-  const banner = read("components/PatientBanner.tsx");
+  for (const medical of ["PatientCarnet", "PatientConsultations", "PatientHistory", "ProfessionalConsultations", "PatientEmergencyCard", "ProfessionalPatientDetail", "ProfessionalPatients"]) {
+    try { assert.doesNotMatch(read(`components/${medical}.tsx`), /SpaceBanner/, `${medical} ne doit jamais afficher de bannière`); } catch (error) { if (error.code === "ENOENT") continue; throw error; }
+  }
+  assert.throws(() => read("components/PatientBanner.tsx"), /ENOENT/, "PatientBanner est remplacé par SpaceBanner");
+  const banner = read("components/SpaceBanner.tsx");
   assert.match(banner, /rel="noopener noreferrer sponsored"/);
   assert.match(banner, /n’utilise pas vos données de santé/);
+  assert.match(banner, /usePilotFeature\("ads"\)/, "la bannière reste branchée sur le pilote (fonction « ads », ouverte dès le pilote 1)");
 });
 
 test("la console n'a plus de texte alternatif ni de lien : l'image suffit, avec une vraie zone de dépôt et le format 3:1", () => {

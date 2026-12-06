@@ -61,3 +61,39 @@ export function lockedFeatureForPath(pathname: string | null | undefined, pilot:
   const route = PILOT_ROUTES.find((item) => matches(pathname, item.prefix));
   return route && !pilotIsOpen(pilot, route.feature) ? route.feature : null;
 }
+
+/* ---------- Guides (visite guidée, « Comment ça marche ? ») ----------
+   Les deux guides décrivent ce que l'utilisateur peut faire : ils ne doivent parler ni d'un onglet, ni d'un bouton, ni d'une fonction que le
+   pilote en cours ferme. Chaque étape peut donc dépendre d'une ou plusieurs fonctions (`feature`), et chaque texte peut se composer selon
+   les fonctions ouvertes. Sans information de pilote (API pas encore à jour), tout reste ouvert comme avant : les textes d'origine. */
+
+export type PilotOpen = (feature: PilotFeature) => boolean;
+/** Fonction(s) dont dépend une étape : il faut que TOUTES soient ouvertes. */
+export type PilotGate = PilotFeature | readonly PilotFeature[];
+/** Un texte fixe, ou un texte composé selon les fonctions ouvertes. */
+export type PilotText = string | ((open: PilotOpen) => string);
+
+export function pilotOpener(pilot: PilotState | null | undefined): PilotOpen {
+  return (feature) => pilotIsOpen(pilot, feature);
+}
+
+export function gateIsOpen(gate: PilotGate | undefined, open: PilotOpen): boolean {
+  if (gate === undefined) return true;
+  return (typeof gate === "string" ? [gate] : gate).every((feature) => open(feature));
+}
+
+export function pilotText(text: PilotText, open: PilotOpen): string {
+  return typeof text === "function" ? text(open) : text;
+}
+
+/** Fonction dont dépend l'espace tout entier (le laboratoire, ouvert au pilote 3) : fermée, l'espace n'a ni visite ni guide. */
+export function spaceFeature(space: string): PilotFeature | null {
+  return space === "laboratory" ? "laboratory" : null;
+}
+
+/** « a, b et c » : énumération française (une seule entrée : telle quelle ; aucune : chaîne vide). */
+export function frenchList(items: ReadonlyArray<string | false | null | undefined>): string {
+  const kept = items.filter((item): item is string => typeof item === "string" && item !== "");
+  if (kept.length <= 1) return kept[0] ?? "";
+  return `${kept.slice(0, -1).join(", ")} et ${kept[kept.length - 1]}`;
+}

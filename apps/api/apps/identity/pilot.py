@@ -1,8 +1,8 @@
 """Pilotes de lancement : quelles fonctions l'application ouvre selon le niveau choisi dans la console (onglet « Pilotage »).
 
-Pilote 1 — la consultation de bout en bout (carnet, pré-consultation, QR, consultation, ordonnance, sceau, historique des accès).
+Pilote 1 — la consultation de bout en bout (carnet, pré-consultation, QR, consultation, ordonnance, sceau, historique des accès) et les bannières.
 Pilote 2 — ajoute le suivi au quotidien et la famille (vaccins, rendez-vous, enfants, proches, rappels, mesures, export…).
-Pilote 3 — toute l'application (labo, adressages, bris de glace, ouverture de dossier, facturation, bannières…).
+Pilote 3 — toute l'application (labo, adressages, bris de glace, ouverture de dossier, facturation…).
 
 Trois garanties :
 - le serveur refuse lui-même une fonction fermée (`PilotFeatureMiddleware`) : cacher un bouton ne suffirait pas ;
@@ -26,9 +26,9 @@ from django.http import JsonResponse
 LEVELS = (1, 2, 3)
 
 LEVEL_TEXT = {
-    1: {"title": "Pilote 1 — la consultation", "summary": "Le carnet, la pré-consultation, le QR, la consultation complète (compte-rendu, ordonnance, sceau) et l’historique des accès."},
+    1: {"title": "Pilote 1 — la consultation", "summary": "Le carnet, la pré-consultation, le QR, la consultation complète (compte-rendu, ordonnance, sceau), l’historique des accès et les bannières."},
     2: {"title": "Pilote 2 — le suivi et la famille", "summary": "Ajoute les vaccins, les rendez-vous, les carnets enfants, les proches de confiance, les rappels, les mesures et l’export."},
-    3: {"title": "Pilote 3 — toute l’application", "summary": "Ajoute les laboratoires, les adressages, l’accès d’urgence, l’ouverture de dossier, la facturation et les bannières."},
+    3: {"title": "Pilote 3 — toute l’application", "summary": "Ajoute les laboratoires, les adressages, l’accès d’urgence, l’ouverture de dossier et la facturation."},
 }
 
 
@@ -61,7 +61,7 @@ FEATURES: tuple[Feature, ...] = (
     Feature("break_glass", 3, "Accès d’urgence (bris de glace)", "Professionnel · Établissement", "ECARNET_BREAK_GLASS_ENABLED"),
     Feature("record_opening", 3, "Ouverture de dossier par l’administrateur", "Établissement", "ECARNET_ESTABLISHMENT_ADMIN_CLINICAL_READ"),
     Feature("billing", 3, "Facturation", "Établissement"),
-    Feature("ads", 3, "Bannières publicitaires", "Patient"),
+    Feature("ads", 1, "Bannières publicitaires", "Patient · Professionnel · Établissement · Laboratoire"),  # pilote 1 (05/12/2026) ; ADS_ENABLED garde le dernier mot
 )
 FEATURE_BY_KEY = {feature.key: feature for feature in FEATURES}
 
@@ -230,7 +230,7 @@ RULES: tuple[Rule, ...] = (
     # P3 — facturation des établissements (la console du staff et le webhook restent ouverts)
     _all("billing/establishment/", "billing"),
     _all("billing/invoices/", "billing"),
-    # P3 — bannières publicitaires vues par les patients (la gestion dans la console reste ouverte)
+    # P1 — bannières publicitaires des accueils (la gestion dans la console reste ouverte) ; ADS_ENABLED coupe la diffusion côté vue
     _list("advertising/banner/", "ads", _NONE),
     _all("advertising/banners/", "ads"),
 )

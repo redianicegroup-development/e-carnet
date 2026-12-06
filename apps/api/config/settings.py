@@ -140,7 +140,7 @@ ECARNET_OPS_PORTAL_SECRET = os.environ.get("ECARNET_OPS_PORTAL_SECRET", "")
 ECARNET_OPS_PORTAL_SESSION_SECONDS = int(os.environ.get("ECARNET_OPS_PORTAL_SESSION_SECONDS", "1800") or 1800)
 ECARNET_MONITOR_WEBHOOK_SECRET = os.environ.get("ECARNET_MONITOR_WEBHOOK_SECRET", "")
 
-# Diffusion des bannières aux patients : activée par défaut, désactivation explicite avec ADS_ENABLED=false.
+# Diffusion des bannières sur les accueils des quatre espaces : activée par défaut, désactivation explicite avec ADS_ENABLED=false.
 ADS_ENABLED = os.environ.get("ADS_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
 
 # --- Web Push (VAPID) ---------------------------------------------------------------------------------------------

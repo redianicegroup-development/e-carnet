@@ -125,18 +125,19 @@ test("la peau minimaliste et neumorphique : chargée après globals.css, dériv�
   assert.match(filters, /aria-hidden="true"/);
   // le filtre ne touche que des calques décoratifs (aria-hidden), jamais du texte
   assert.match(read("src/components/shell/AppSidebar.tsx"), /className="sb__goo" aria-hidden="true"/);
-  assert.match(read("src/components/shell/GooeyAccountMenu.tsx"), /className="gm__goo" aria-hidden="true"/);
+  assert.match(read("src/components/shell/AppSidebar.tsx"), /className="gm__goo" aria-hidden="true"/);
 });
 
-test("le menu du compte en goutte est accessible au clavier et au toucher", () => {
-  const menu = read("src/components/shell/GooeyAccountMenu.tsx");
+test("les menus du compte (sidebar PC en goutte, onglet de la barre basse mobile) sont accessibles au clavier et au toucher", () => {
+  const menu = read("src/components/shell/AppSidebar.tsx");
   assert.match(menu, /aria-haspopup="menu"/);
   assert.match(menu, /aria-expanded=\{open\}/);
   assert.match(menu, /inert=\{!open\}/);
   assert.match(menu, /event\.key === "Escape"/);
   assert.match(menu, /pointerdown/);
   assert.match(menu, /ArrowDown/);
-  assert.match(read("src/components/shell/SpaceShell.tsx"), /<GooeyAccountMenu account=/);
+  // le menu du compte mobile n'est plus dans la barre haute : c'est le dernier onglet de la barre basse (AppSidebar)
+  assert.doesNotMatch(read("src/components/shell/SpaceShell.tsx"), /GooeyAccountMenu/);
   // la goutte de la barre basse n'existe que sur mobile ; sur grand écran l'onglet actif garde son fond
   assert.match(read("src/app/soft-skin.css"), /@media \(max-width: 919px\) \{[^@]*body \.sb__goo \{ display: block;/);
 });

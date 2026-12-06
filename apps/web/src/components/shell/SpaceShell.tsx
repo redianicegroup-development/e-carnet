@@ -17,7 +17,6 @@ import { ProductTour } from "../tour/ProductTour";
 import { HowToTour } from "../tour/HowToTour";
 import { TOUR_RESTART_EVENT } from "../../lib/tour";
 import { HOWTO_RESTART_EVENT } from "../../lib/howto";
-import { GooeyAccountMenu } from "./GooeyAccountMenu";
 import { AppSidebar, type SidebarItem, type SidebarMenuItem } from "./AppSidebar";
 import { TrustedDelegationBanner } from "../TrustedDelegationBanner";
 import { RepresentedProfileBanner } from "../RepresentedProfileBanner";
@@ -346,8 +345,12 @@ export function SpaceShell({ space, children }: { space: SpaceId; children: Reac
     apiPost("/api/v1/identity/contexts/select/", { role: toActivate }).then(() => setLoadAttempt((n) => n + 1)).catch(() => { synced.current = false; });
   }, [toActivate]);
 
+  // Le compte est toujours le DERNIER onglet de la barre basse mobile (un menu déroulant : profil, aide, déconnexion…). Un médecin pas encore rattaché
+  // n'a que l'accueil et le rattachement comme onglets : le compte s'y ajoute quand même, sinon il n'aurait plus aucun accès à son profil ni à la déconnexion
+  // depuis son téléphone. Sur grand écran cet onglet est masqué (le menu du compte est en bas de la sidebar).
   const visibleTabs = visibleTabsFor(space, clinicalReady === true);
-  const items: SidebarItem[] = visibleTabs.map((tab) => ({ id: tab.id, label: tab.label, long: tab.long, icon: tab.icon, href: tab.href, active: tab.match(pathname), account: tab === moi, featured: tab.featured === true, badge: space === "establishment" && tab.id === "demandes" && pendingRequests > 0 ? pendingRequests : undefined }));
+  const barTabs = visibleTabs.includes(moi) ? visibleTabs : [...visibleTabs, moi];
+  const items: SidebarItem[] = barTabs.map((tab) => ({ id: tab.id, label: tab.label, long: tab.long, icon: tab.icon, href: tab.href, active: tab.match(pathname), account: tab === moi, featured: tab.featured === true, badge: space === "establishment" && tab.id === "demandes" && pendingRequests > 0 ? pendingRequests : undefined }));
   const menu: SidebarMenuItem[] = [
     { id: "settings", label: "Profil et paramètres", icon: "sliders", href: moi.href },
     ...(switchTarget ? [{ id: "switch-space", label: switching ? "Changement d’espace…" : `Changer d’espace : ${switchTarget.label.toLowerCase()}`, icon: "refresh" as const, disabled: switching, onSelect: () => void switchSpace() }] : []),
@@ -382,10 +385,9 @@ export function SpaceShell({ space, children }: { space: SpaceId; children: Reac
               <BrandMark />
               <span><strong className="notranslate" translate="no">Mon E‑Carnet</strong><small>{config.label}</small></span>
             </Link>
-            {/* Menu du compte en goutte (barre haute mobile) : sur grand écran, le même menu est dans la sidebar. */}
+            {/* Barre haute mobile : la marque et les notifications. Le menu du compte est le dernier onglet de la barre basse (AppSidebar) ; sur grand écran il est en bas de la sidebar. */}
             <div className="space-mobile-header__actions">
               {state.status === "ready" && <NotificationBell placement="mobile" scope={space} />}
-              {shownAccount && <GooeyAccountMenu account={shownAccount} menu={menu} notice={logoutMessage || switchError} />}
             </div>
           </header>
         )}
@@ -415,8 +417,8 @@ export function SpaceShell({ space, children }: { space: SpaceId; children: Reac
       </main>
       {state.status === "ready" && !bare && !spaceRedirect && !passwordChangePending && (state.account.revocation_notices?.length ?? 0) > 0 && <RevocationNotices notices={state.account.revocation_notices ?? []} />}
       {state.status === "ready" && !bare && !spaceRedirect && !((state.account.revocation_notices?.length ?? 0) > 0) && <GreetingModal account={state.account} space={space} />}
-      {state.status === "ready" && !spaceRedirect && !bare && !passwordChangePending && !profilePending && <ProductTour space={space} accountId={state.account.id} />}
-      {state.status === "ready" && !spaceRedirect && !bare && !passwordChangePending && !profilePending && <HowToTour space={space} accountId={state.account.id} clinical={space === "professional" ? clinicalReady : true} />}
+      {state.status === "ready" && !spaceRedirect && !bare && !passwordChangePending && !profilePending && !pilotLock && <ProductTour space={space} accountId={state.account.id} pilot={state.account.pilot} />}
+      {state.status === "ready" && !spaceRedirect && !bare && !passwordChangePending && !profilePending && !pilotLock && <HowToTour space={space} accountId={state.account.id} clinical={space === "professional" ? clinicalReady : true} pilot={state.account.pilot} />}
     </div>
   );
 }

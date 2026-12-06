@@ -91,21 +91,21 @@ export function AdminBannersClient() {
       const created = await apiUpload<{ overlaps: number }>("/api/v1/advertising/admin/banners/", form);
       pick(null);
       await load();
-      void outcome.success({ title: "Bannière publiée", message: "Elle s’affichera aux patients sur la période choisie.", note: created.overlaps > 0 ? "Une autre bannière est programmée à la même période : la plus récente s’affiche." : undefined });
+      void outcome.success({ title: "Bannière publiée", message: "Elle s’affichera sur l’accueil des espaces patient, professionnel, établissement et laboratoire, sur la période choisie.", note: created.overlaps > 0 ? "Une autre bannière est programmée à la même période : la plus récente s’affiche." : undefined });
     } catch (caught) { void outcome.failure(caught, { title: "Bannière non publiée", fallback: "La publication a échoué. Votre image est conservée : vérifiez le format (3:1, 1200 × 400 px au minimum) puis réessayez." }); }
     finally { setBusy(false); }
   }
 
   async function withdraw(item: Banner) {
-    if (!(await confirm({ title: "Retirer cette bannière ?", message: "Elle disparaît tout de suite de l’accueil des patients.", note: "Les compteurs sont conservés.", confirmLabel: "Retirer", tone: "danger" }))) return;
-    try { await apiPost(`/api/v1/advertising/admin/banners/${item.id}/withdraw/`, {}); await load(); void outcome.success({ title: "Bannière retirée", message: "Elle a disparu de l’accueil des patients. Les compteurs sont conservés." }); }
+    if (!(await confirm({ title: "Retirer cette bannière ?", message: "Elle disparaît tout de suite de l’accueil des quatre espaces.", note: "Les compteurs sont conservés.", confirmLabel: "Retirer", tone: "danger" }))) return;
+    try { await apiPost(`/api/v1/advertising/admin/banners/${item.id}/withdraw/`, {}); await load(); void outcome.success({ title: "Bannière retirée", message: "Elle a disparu de l’accueil des quatre espaces. Les compteurs sont conservés." }); }
     catch (caught) { void outcome.failure(caught, { title: "Bannière non retirée", fallback: "Le retrait a échoué : la bannière reste en ligne. Réessayez tout de suite." }); }
   }
 
   return (
     <div className="stack-lg">
       <KpiSection label="Indicateurs des bannières">
-        <KpiStat featured icon="globe" label="En ligne" value={listing ? listing.items.filter((item) => item.state === "live").length : null} hint={listing && !listing.ads_enabled ? "Diffusion éteinte sur ce serveur" : "Visibles par les patients"} />
+        <KpiStat featured icon="globe" label="En ligne" value={listing ? listing.items.filter((item) => item.state === "live").length : null} hint={listing && !listing.ads_enabled ? "Diffusion éteinte sur ce serveur" : "Visibles dans les quatre espaces"} />
         <KpiStat icon="clock" label="Programmées" value={listing ? listing.items.filter((item) => item.state === "scheduled").length : null} hint="Pas encore commencées" />
         <KpiStat icon="eye" label="Affichages" value={listing ? listing.items.reduce((sum, item) => sum + item.impressions, 0) : null} hint="Toutes bannières confondues" />
         <KpiStat icon="link" label="Clics" value={listing ? listing.items.reduce((sum, item) => sum + item.clicks, 0) : null} hint={listing && listing.items.reduce((sum, item) => sum + item.impressions, 0) > 0 ? `${(listing.items.reduce((sum, item) => sum + item.clicks, 0) / listing.items.reduce((sum, item) => sum + item.impressions, 0) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % des affichages` : "Aucun affichage mesuré"} />
@@ -113,7 +113,7 @@ export function AdminBannersClient() {
       <section className="card stack">
         <h2>Nouvelle bannière</h2>
         <p className="muted">Une seule image suffit : les versions ordinateur et mobile sont générées automatiquement. Minimum 1200 × 400 px.</p>
-        {listing && !listing.ads_enabled && <p className="notice" role="note">La diffusion aux patients est <strong>éteinte</strong> sur ce serveur (réglage <code>ADS_ENABLED</code>). Vous pouvez préparer des bannières : elles ne s’afficheront qu’une fois la diffusion allumée par l’hébergeur.</p>}
+        {listing && !listing.ads_enabled && <p className="notice" role="note">La diffusion est <strong>éteinte</strong> sur ce serveur (réglage <code>ADS_ENABLED</code>). Vous pouvez préparer des bannières : elles ne s’afficheront qu’une fois la diffusion allumée par l’hébergeur.</p>}
         <form className="ad-form" onSubmit={publish}>
           <label
             className="ad-drop" data-dragging={dragging ? "true" : undefined} data-filled={file ? "true" : undefined}

@@ -12,7 +12,6 @@
 .dossier__wide { grid-column: 1 / -1; }
 .dossier__group { display: grid; gap: 10px; min-width: 0; }
 .dossier__group h3 { margin: 0; font-size: 1rem; }
-.dossier__note { margin: 0; font-size: .85rem; }
 @media (min-width: 720px) { .dossier__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Bloc d'en-tête du dossier puis grille de tuiles pliables carrées (comme Mon carnet). */
@@ -37,6 +36,21 @@
 .dossier-inline__head h3 { margin: 0; font-size: 1.05rem; }
 .dossier-inline__head small { display: block; }
 .dossier-inline__body { min-width: 0; }
-.dossier--unified .dossier__note { padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
 .dossier--unified .dossier__list { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .dossier-inlines { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }
+
+/* Dossier pliable (accueils patient et médecin) : l'en-tête entier est le bouton (le titre porte un bouton dont le ::after couvre l'en-tête), le « i » du sur-titre
+   passe par-dessus. Toujours replié à l'ouverture de la page ; le chevron pivote comme celui des rubriques repliables. */
+.dossier__head { position: relative; }
+.dossier__head > div { flex: 1 1 auto; min-width: 0; }
+.dossier__head .section-intro { position: relative; z-index: 2; width: fit-content; max-width: 100%; }
+.dossier__toggle { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.dossier__toggle::after { content: ""; position: absolute; inset: 0; border-radius: 22px; }
+.dossier__toggle:focus-visible { outline: none; }
+.dossier__toggle:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 4px; }
+.dossier__chevron { display: inline-grid; flex: 0 0 auto; place-items: center; color: var(--text-muted); transition: transform .2s ease; }
+.dossier--foldable[data-open="true"] .dossier__chevron { transform: rotate(90deg); }
+.dossier__panel { display: grid; gap: 14px; min-width: 0; animation: dossier-panel-in .2s ease-out; }
+.dossier--unified .dossier__panel { gap: 6px; }
+@keyframes dossier-panel-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dossier__chevron { transition: none; } .dossier__panel { animation: none; } }

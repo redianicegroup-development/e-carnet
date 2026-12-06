@@ -17,7 +17,7 @@ test("patient : cinq onglets dont Moi en dernier ; Moi est un onglet « compte �
   assert.deepEqual(ids(spaces.visibleTabsFor("patient", true)), ["home", "carnet", "consultations", "historique", "moi"]);
   const shell = read("src/components/shell/SpaceShell.tsx");
   assert.match(shell, /account: tab === moi, featured: tab\.featured === true/);
-  assert.match(read("src/components/shell/sidebar.css"), /\.sb__item--account \{ display: none; \}/, "sur grand écran le compte est dans le menu de la sidebar");
+  assert.match(read("src/components/shell/sidebar.css"), /\.sb__item--account, \.sb__row--account \{ display: none; \}/, "sur grand écran le compte est dans le menu de la sidebar");
   const patientMoi = spaces.SPACES.patient.tabs.find((tab) => tab.id === "moi");
   assert.equal(patientMoi.href, "/patient/parametres");
   assert.equal(patientMoi.match("/patient/parametres/profil"), true);
@@ -206,7 +206,8 @@ test("« En savoir plus » : tous ses liens (aide, à propos, légal, crédits) 
   const more = read("src/components/SettingsMoreSection.tsx");
   assert.match(more, /<section className="settings-more-content"[^>]*data-scroll-top="true">/);
   assert.ok([...more.matchAll(/href: "(\/[a-z-]+)"/g)].length >= 7, "toutes les pages sont dans la zone");
-  assert.match(read("src/components/shell/GooeyAccountMenu.tsx"), /<div className="gm" ref=\{root\} data-open=\{open\} data-scroll-top="true">/);
+  // le menu du compte de la barre basse mobile est dans le <nav data-scroll-top> de la barre : ses liens ouvrent aussi la page en haut
+  assert.match(read("src/components/shell/AppSidebar.tsx"), /<nav className=\{`sb\$\{rail[^>]*data-scroll-top="true">/);
 });
 
 test("une seule logique de retour en haut : pages publiques et espaces utilisent le même composant (l'ancien est supprimé)", () => {

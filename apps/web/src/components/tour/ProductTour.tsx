@@ -7,6 +7,7 @@ import {
   type Placement, type Rect, type TourSpace, type TourStep,
 } from "../../lib/tour";
 import { deviceStorage } from "../../lib/themeStorage";
+import type { PilotState } from "../../lib/pilot";
 import { GooLayer } from "../ui/GooLayer";
 import { Icon } from "../ui/Icon";
 import "./tour.css";
@@ -35,7 +36,12 @@ function toRect(box: DOMRect): Rect {
   return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height };
 }
 
-export function ProductTour({ space, accountId }: { space: TourSpace; accountId: string }) {
+/* `pilot` : niveau de lancement en cours (lu dans /me). Les étapes qui parlent d'une fonction fermée disparaissent et les textes se recomposent
+   (lib/tour.ts) ; un espace entièrement fermé (laboratoire avant le pilote 3) n'a pas de visite. Lu au moment de commencer : un changement de
+   niveau ne relance rien et ne coupe pas une visite en cours. */
+export function ProductTour({ space, accountId, pilot }: { space: TourSpace; accountId: string; pilot?: PilotState }) {
+  const pilotRef = useRef(pilot);
+  useEffect(() => { pilotRef.current = pilot; }, [pilot]);
   const [steps, setSteps] = useState<TourStep[] | null>(null);
   const [index, setIndex] = useState(0);
   const [spot, setSpot] = useState<Rect | null>(null);
@@ -48,7 +54,7 @@ export function ProductTour({ space, accountId }: { space: TourSpace; accountId:
     const storage = deviceStorage();
     let timer: number | undefined;
     const begin = () => {
-      const found = availableSteps(tourSteps(space), (target) => findTarget(target) !== null);
+      const found = availableSteps(tourSteps(space, pilotRef.current), (target) => findTarget(target) !== null);
       if (found.length === 0) return;
       opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setIndex(0);

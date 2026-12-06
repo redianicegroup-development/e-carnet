@@ -14,14 +14,13 @@ from rest_framework.views import APIView
 
 from apps.audit.services import record_event
 from apps.identity.admin_views import IsSuperuserOnly
-from apps.patients.models import PatientProfile
 
 from .images import BannerImageError, build_variants
 from .models import AdBanner, AdBannerDailyStat
 
 BASE = "/api/v1/advertising/banners"
-# Aperçus de la console : route d'administration à part. La route publique (BASE) est fermée par le niveau de pilote tant que « ads » n'est
-# pas ouvert, et l'administrateur doit pouvoir voir ses bannières préparées dans tous les cas.
+# Aperçus de la console : route d'administration à part. La route publique (BASE) suit le pilote (« ads » est ouvert dès le pilote 1)
+# et l'interrupteur ADS_ENABLED ; l'administrateur doit pouvoir voir ses bannières préparées dans tous les cas.
 ADMIN_BASE = "/api/v1/advertising/admin/banners"
 HEAVY = ("image_desktop", "image_mobile")
 
@@ -32,10 +31,6 @@ def ads_enabled():
     if value is None:
         value = os.environ.get("ADS_ENABLED", "")
     return str(value).strip().lower() in {"1", "true", "yes", "on"}
-
-
-def is_patient(user):
-    return PatientProfile.objects.filter(user=user).exists()
 
 
 def fail(message, status=400):
@@ -134,12 +129,13 @@ class AdminBannerWithdrawView(APIView):
         return Response({"success": True, "data": admin_row(banner, timezone.now(), {})})
 
 
-class PatientBannerView(APIView):
-    """Bannière en cours, pour l'accueil patient uniquement. Aucun ciblage : tous les patients voient la même."""
+class SpaceBannerView(APIView):
+    """Bannière en cours, pour l'accueil des quatre espaces (patient, professionnel, établissement, laboratoire). Aucun ciblage : tout le monde voit la même.
+    « ads » est une fonction du pilote 1 (middleware) et ADS_ENABLED peut couper la diffusion ; l'écran ne la monte que sur les accueils, jamais dans le clinique."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        if not ads_enabled() or not is_patient(request.user):
+        if not ads_enabled():
             return Response({"success": True, "data": None})
         now = timezone.now()
         banner = AdBanner.objects.defer(*HEAVY).filter(withdrawn_at__isnull=True, starts_at__lte=now, ends_at__gt=now).order_by("-starts_at", "-created_at").first()
@@ -155,7 +151,7 @@ class BannerClickView(APIView):
     def post(self, request, banner_id):
         now = timezone.now()
         banner = AdBanner.objects.defer(*HEAVY).filter(pk=banner_id, withdrawn_at__isnull=True, starts_at__lte=now, ends_at__gt=now).first()
-        if banner is None or not ads_enabled() or not is_patient(request.user):
+        if banner is None or not ads_enabled():
             return fail("Bannière indisponible.", 404)
         bump(banner, "clicks")
         return Response({"success": True})
@@ -175,11 +171,11 @@ def image_response(banner_id, variant, allowed):
 
 
 class BannerImageView(APIView):
-    """Image d'une bannière côté patient : seulement pendant la publication (et pendant que la diffusion est allumée)."""
+    """Image d'une bannière côté espaces : seulement pendant la publication (et pendant que la diffusion est allumée)."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request, banner_id, variant):
-        live = lambda banner: banner.state(timezone.now()) == "live" and ads_enabled() and is_patient(request.user)
+        live = lambda banner: banner.state(timezone.now()) == "live" and ads_enabled()
         return image_response(banner_id, variant, lambda banner: request.user.is_superuser or live(banner))
 
 

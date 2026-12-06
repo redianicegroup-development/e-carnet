@@ -30,7 +30,8 @@ export type SidebarItem = {
   badge?: number;
   /** Titre de groupe affiché au-dessus de l’entrée (desktop) ; remplacé par un filet quand la sidebar est repliée. */
   heading?: string;
-  /** Entrée « compte » : gardée dans la barre basse mobile, mais sur desktop on y accède par le menu du compte. */
+  /** Entrée « compte » : dernier onglet de la barre basse mobile. Quand le compte est connu, c'est un menu déroulant (avatar → profil, aide, déconnexion…) ;
+      sur desktop l'entrée est masquée, on y accède par le menu du compte en bas de la sidebar. */
   account?: boolean;
   /** Onglet principal de l'espace : pastille de miel (couleur de la palette choisie) dans la barre basse mobile. */
   featured?: boolean;
@@ -143,6 +144,81 @@ function NavItem({ item, tabs }: { item: SidebarItem; tabs: boolean }) {
     return <Link href={item.href} aria-current={item.active ? "page" : undefined} {...common}><ItemBody item={item} /></Link>;
   }
   return <button type="button" onClick={item.onSelect} aria-current={item.active ? "page" : undefined} {...common}><ItemBody item={item} /></button>;
+}
+
+/* Dernier onglet de la barre basse mobile : le compte. Il remplace l'avatar de la barre haute et ouvre son menu AU-DESSUS de la barre
+   (« Profil et paramètres » en premier : le profil reste toujours à un appui, même quand l'espace n'a pas d'onglet « Moi »).
+   Se ferme avec Échap, en touchant ailleurs ou en choisissant une entrée ; le focus revient au bouton. Masqué sur grand écran (.sb__row--account). */
+function AccountTab({ item, account, menu, notice }: { item: SidebarItem; account: SidebarAccount; menu: SidebarMenuItem[]; notice?: string }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) root.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+  }, [open]);
+
+  function close(returnFocus = false) {
+    setOpen(false);
+    if (returnFocus) trigger.current?.focus();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") { event.preventDefault(); close(true); return; }
+    if (event.key === "Tab") { setOpen(false); return; }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+    const entries = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'));
+    if (entries.length === 0) return;
+    const current = entries.indexOf(document.activeElement as HTMLElement);
+    let next = 0;
+    if (event.key === "ArrowDown") next = (current + 1) % entries.length;
+    else if (event.key === "ArrowUp") next = (current - 1 + entries.length) % entries.length;
+    else if (event.key === "End") next = entries.length - 1;
+    event.preventDefault();
+    entries[next].focus();
+  }
+
+  const safe = menu.filter((entry) => entry.tone !== "danger");
+  const danger = menu.filter((entry) => entry.tone === "danger");
+  return (
+    <div className="sb__account-tab" ref={root}>
+      <button
+        ref={trigger}
+        type="button"
+        className={`sb__item sb__item--account${item.active ? " is-active" : ""}${open ? " is-open" : ""}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        aria-label={open ? "Fermer le menu du compte" : `Ouvrir le menu du compte de ${account.name}`}
+        data-tip={item.label}
+        data-tour="account"
+        onClick={() => setOpen((current) => !current)}
+      >
+        <SidebarAvatar account={account} />
+        <span className="sb__label">{item.label}</span>
+        <span className="sb__long">{item.long}</span>
+      </button>
+      {open && (
+        <div className="sb__dropdown" id={panelId} role="menu" aria-label={`Compte de ${account.name}`} onKeyDown={onKeyDown}>
+          <p className="sb__dropdown-who" aria-hidden="true"><strong>{account.name}</strong>{account.email && <small>{account.email}</small>}</p>
+          {safe.map((entry) => <MenuEntry key={entry.id} entry={entry} onDone={() => close()} />)}
+          {danger.length > 0 && <div className="sb__dropdown-sep" role="separator" />}
+          {danger.map((entry) => <MenuEntry key={entry.id} entry={entry} onDone={() => close()} />)}
+          {notice && <p className="sb__notice" role="alert">{notice}</p>}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /* Flèches / Début / Fin entre les onglets réellement visibles (certaines entrées sont masquées selon la largeur d’écran). */
@@ -283,14 +359,18 @@ export function AppSidebar({ ariaLabel, brand, items, listRole, listLabel, accou
         <div className="sb__scroll" ref={scroll}>
           <span className="sb__goo" aria-hidden="true"><i className="sb__blob sb__blob--lead" /><i className="sb__blob sb__blob--trail" /></span>
           <ul className="sb__list" role={tabs ? "tablist" : undefined} aria-label={tabs ? listLabel : undefined} onKeyDown={tabs ? onTabsKeyDown : undefined}>
-            {items.map((item) => (
-              <Fragment key={item.id}>
-                <li className="sb__row" role={tabs ? "presentation" : undefined}>
-                  {item.heading && <span className="sb__heading" aria-hidden="true">{item.heading}</span>}
-                  <NavItem item={item} tabs={tabs} />
-                </li>
-              </Fragment>
-            ))}
+            {items.map((item) => {
+              // Dernier onglet « compte » : un menu déroulant dès que le compte est chargé (avant, ou en mode onglets, c'est un simple lien).
+              const dropdown = item.account === true && !tabs && account !== null;
+              return (
+                <Fragment key={item.id}>
+                  <li className={`sb__row${dropdown ? " sb__row--account" : ""}`} role={tabs ? "presentation" : undefined}>
+                    {item.heading && <span className="sb__heading" aria-hidden="true">{item.heading}</span>}
+                    {dropdown ? <AccountTab item={item} account={account} menu={menu} notice={notice} /> : <NavItem item={item} tabs={tabs} />}
+                  </li>
+                </Fragment>
+              );
+            })}
           </ul>
         </div>
       )}

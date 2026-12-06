@@ -22,6 +22,7 @@ import { EstablishmentJoinCodes } from "./EstablishmentJoinCodes";
 import { EstablishmentLaboratories } from "./EstablishmentLaboratories";
 import { splitFullName } from "../lib/join-codes";
 import { usePilotOpen } from "./shell/usePilot";
+import { SpaceBanner } from "./SpaceBanner";
 
 type Establishment = { id: string; name: string; city: string; is_laboratory?: boolean; logo?: string | null; status: "pending" | "active" | "suspended" | "rejected" | string };
 type Membership = { id: string; status: "pending" | "active" | "refused" | "suspended" | string; professional_name?: string; professional_first_name?: string; professional_last_name?: string; professional_email?: string; professional_avatar_url?: string; professional_title?: string; professional_specialty?: string; professional_age?: number | null; requested_at?: string | null; reviewed_at?: string | null };
@@ -236,6 +237,7 @@ export function EstablishmentConsole({ view }: { view: "home" | "requests" | "do
       {!active && <Pending establishment={establishment} />}
       {active && <EstablishmentDashboard establishmentName={establishment.name} memberships={memberships} activeJoinCodeCount={activeJoinCodeCount} appointments={appointments} openingCount={openings.length} />}
       {active && <EstablishmentKpis memberships={memberships} activeJoinCodeCount={activeJoinCodeCount} showCards={false} />}
+      <SpaceBanner />
       {active && <div className="section-grid">
         {pilotOpen("record_opening") && <CollapsibleSection title="Ouvertures récentes" solo icon="eye" hint="Dossiers ouverts par l’établissement"><section className="card" aria-labelledby="openings-list-title"><div className="section-heading"><div><h2 id="openings-list-title">Ouvertures récentes</h2></div></div>{openings.length === 0 ? <p className="empty">Aucune ouverture enregistrée.</p> : <ul className="stack">{openings.map((item) => <li className="record" key={item.opening_id}><strong>{item.reason_label}</strong><p className="muted">Depuis le {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.opened_at))} · {item.status}</p></li>)}</ul>}</section></CollapsibleSection>}
         {pilotOpen("appointments") && <CollapsibleSection title="Rendez-vous" solo icon="clock" hint="Pris dans l’établissement"><section className="card" aria-labelledby="appointments-list-title"><div className="section-heading"><div><h2 id="appointments-list-title">Rendez-vous</h2></div></div>{appointments.length === 0 ? <p className="empty">Aucun rendez-vous.</p> : <ul className="stack">{appointments.map((item) => <li className="record" key={item.id}><strong>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.starts_at))}</strong><span className="badge">{item.status}</span></li>)}</ul>}</section></CollapsibleSection>}

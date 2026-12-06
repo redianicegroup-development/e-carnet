@@ -1,4 +1,5 @@
 import type { IconName } from "../components/ui/Icon";
+import { frenchList, gateIsOpen, pilotOpener, pilotText, spaceFeature, type PilotGate, type PilotState, type PilotText } from "./pilot";
 import type { SpaceId } from "./spaces";
 
 /* Visite guidée de la première connexion : une par espace (patient, professionnel, établissement).
@@ -19,25 +20,32 @@ export type TourStep = {
   needsTarget?: boolean;
 };
 
+/** Étape telle qu'écrite : `feature` la retire tant qu'une des fonctions de pilote citées est fermée ; `text` peut se composer selon les fonctions ouvertes. */
+type RawTourStep = Omit<TourStep, "text"> & { text: PilotText; feature?: PilotGate };
+
 export const TOUR_VERSION = 1;
 /** Événement qui relance la visite de l'espace affiché (entrée « Revoir la visite guidée » du menu du compte). */
 export const TOUR_RESTART_EVENT = "ecarnet:tour-restart";
 /** Événement émis quand la visite guidée se termine ou est quittée : le guide « Comment ça marche ? » (lib/howto.ts) prend alors le relais. */
 export const TOUR_FINISHED_EVENT = "ecarnet:tour-finished";
 
-const ACCOUNT_STEP: TourStep = {
+const ACCOUNT_STEP: RawTourStep = {
   id: "account", target: "account", icon: "user", tag: "Votre compte", title: "Profil, thème et aide",
   text: "Le menu de votre compte regroupe votre profil, vos paramètres et le centre d’aide. Vous pouvez aussi y revoir cette visite guidée à tout moment.",
 };
 
-const STEPS: Record<TourSpace, TourStep[]> = {
+const STEPS: Record<TourSpace, RawTourStep[]> = {
   patient: [
     { id: "welcome", icon: "sparkle", tag: "Bienvenue", title: "Faisons le tour de votre carnet", text: "En quelques étapes, découvrez à quoi sert chaque onglet. Vous pouvez quitter quand vous voulez : rien n’est modifié." },
     { id: "home", target: "nav-home", icon: "home", tag: "Accueil", title: "Votre point de départ", text: "Votre dossier patient, votre carte virtuelle et ce qu’il reste à faire pour compléter votre carnet. C’est ici que vous revenez à chaque connexion." },
-    { id: "carnet", target: "nav-carnet", icon: "folder", tag: "Mon carnet", title: "Tout votre dossier de santé", text: "Allergies, antécédents, traitements, vaccins et documents (ordonnances, résultats). Vous le remplissez à votre rythme : seul ce que vous ajoutez y figure." },
+    { id: "carnet", target: "nav-carnet", icon: "folder", tag: "Mon carnet", title: "Tout votre dossier de santé", text: (open) => `Allergies, antécédents, traitements${open("vaccinations") ? ", vaccins" : ""} et documents (ordonnances, résultats). Vous le remplissez à votre rythme : seul ce que vous ajoutez y figure.` },
     { id: "visits", target: "nav-consultations", icon: "stethoscope", tag: "Consultations", title: "Pré-consultation, puis accès", text: "Étape 1 : l’infirmier ou le médecin fait la pré-consultation avec vous (motif, symptômes, constantes) : vous n’avez rien à noter seul. Étape 2 : une fois la pré-consultation enregistrée, présentez au professionnel un QR valable 5 minutes. Le bouton surélevé au centre vous y mène directement." },
-    { id: "share", target: "nav-historique", icon: "clock", tag: "Historique", title: "Tout ce qui s’est passé", text: "Vos consultations, vos vaccins, vos mesures, et surtout qui a eu accès à vos données. Chaque professionnel qui a scanné votre QR apparaît ici avec sa photo : touchez-le pour voir tout ce qu’il a fait, et retirez l’accès quand vous voulez." },
-    { id: "notifications", target: "notifications", icon: "bell", tag: "Notifications", title: "Restez informé", text: "Visites, accès, vaccins et traitements : les alertes s’affichent ici, avec une sonnerie que vous pouvez couper.", needsTarget: true },
+    { id: "share", target: "nav-historique", icon: "clock", tag: "Historique", title: "Tout ce qui s’est passé", text: (open) => {
+      const more = [open("vaccinations") && "vos vaccins", open("measurements") && "vos mesures"].filter(Boolean);
+      const lead = more.length > 0 ? `Vos consultations, ${more.join(", ")}, et surtout` : "Vos consultations et surtout";
+      return `${lead} qui a eu accès à vos données. Chaque professionnel qui a scanné votre QR apparaît ici avec sa photo : touchez-le pour voir tout ce qu’il a fait, et retirez l’accès quand vous voulez.`;
+    } },
+    { id: "notifications", target: "notifications", icon: "bell", tag: "Notifications", title: "Restez informé", text: (open) => `${frenchList(["Visites", "accès", open("vaccinations") && "vaccins", open("medication_reminders") && "traitements"])} : les alertes s’affichent ici, avec une sonnerie que vous pouvez couper.`, needsTarget: true },
     ACCOUNT_STEP,
   ],
   professional: [
@@ -45,7 +53,7 @@ const STEPS: Record<TourSpace, TourStep[]> = {
     { id: "home", target: "nav-home", icon: "home", tag: "Accueil", title: "Votre tableau de départ", text: "Votre profil, l’état de votre rattachement et ce qu’il reste à faire pour commencer." },
     { id: "attachment", target: "nav-acces", icon: "building", tag: "Rattachement", title: "D’abord, rejoindre un établissement", text: "Saisissez le code remis par votre établissement. Tant qu’il n’est pas validé, les onglets Patients et Suivi restent masqués ; ils apparaissent dès que le rattachement est actif." },
     { id: "patients", target: "nav-patients", icon: "search", tag: "Patients", title: "Accéder à un dossier", text: "Le patient présente son QR (valable 5 minutes) : vous ne voyez que ce qu’il vous autorise, pour une durée limitée. Chaque accès est tracé.", needsTarget: true },
-    { id: "followup", target: "nav-consultations", icon: "stethoscope", tag: "Suivi", title: "Consultations, ordonnances, suivi", text: "Enregistrez vos consultations, rédigez des ordonnances (avec votre cachet et votre signature) et planifiez le suivi de vos patients.", needsTarget: true },
+    { id: "followup", target: "nav-consultations", icon: "stethoscope", tag: "Suivi", title: "Consultations, ordonnances, suivi", text: (open) => open("follow_up_plans") || open("appointments") ? "Enregistrez vos consultations, rédigez des ordonnances (avec votre cachet et votre signature) et planifiez le suivi de vos patients." : "Enregistrez vos consultations et rédigez des ordonnances (avec votre cachet et votre signature).", needsTarget: true },
     { ...ACCOUNT_STEP, text: "Profil, cachet et signature, thème et aide : tout est dans le menu de votre compte. « Changer d’espace » vous mène à votre espace patient, et vous pouvez y revoir cette visite guidée." },
   ],
   establishment: [
@@ -65,8 +73,13 @@ const STEPS: Record<TourSpace, TourStep[]> = {
   ],
 };
 
-export function tourSteps(space: TourSpace): TourStep[] {
-  return STEPS[space].map((step) => ({ ...step }));
+/** Étapes de la visite d'un espace, selon le pilote en cours : une fonction fermée n'est ni nommée ni mise en lumière. Sans `pilot` : tout est ouvert.
+    Un espace entier fermé par le pilote (le laboratoire avant le pilote 3) n'a pas de visite. Rend des copies. */
+export function tourSteps(space: TourSpace, pilot?: PilotState | null): TourStep[] {
+  const open = pilotOpener(pilot);
+  const locked = spaceFeature(space);
+  if (locked && !open(locked)) return [];
+  return STEPS[space].flatMap(({ feature, text, ...step }) => (gateIsOpen(feature, open) ? [{ ...step, text: pilotText(text, open) }] : []));
 }
 
 /** Ne garde que les étapes affichables : celles qui n'exigent pas de repère, ou dont le repère est présent. */

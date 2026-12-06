@@ -98,14 +98,15 @@ test("les repères data-tour existent sur les vrais onglets et boutons", () => {
   const sidebar = read("src/components/shell/AppSidebar.tsx");
   assert.match(sidebar, /"data-tour": `nav-\$\{item\.id\}`/);
   assert.match(sidebar, /data-tour="account"/);
-  assert.match(read("src/components/shell/GooeyAccountMenu.tsx"), /data-tour="account"/);
+  assert.match(sidebar, /function AccountTab[\s\S]*data-tour="account"/, "le dernier onglet de la barre basse mobile porte aussi le repère du compte");
   assert.match(read("src/components/notifications/NotificationBell.tsx"), /data-tour="notifications"/);
 });
 
 test("la visite est montée dans l'espace, après le choix des cookies, et rejouable depuis le menu du compte", () => {
   const shell = read("src/components/shell/SpaceShell.tsx");
-  assert.match(shell, /<ProductTour space=\{space\} accountId=\{state\.account\.id\} \/>/);
-  assert.match(shell, /!bare && !passwordChangePending && !profilePending && <ProductTour/, "jamais par-dessus un écran bloquant");
+  // 06/12/2026 : le niveau de pilote est passé à la visite (étapes des fonctions fermées retirées) ; jamais sur une page que le pilote ferme.
+  assert.match(shell, /<ProductTour space=\{space\} accountId=\{state\.account\.id\} pilot=\{state\.account\.pilot\} \/>/);
+  assert.match(shell, /!bare && !passwordChangePending && !profilePending && !pilotLock && <ProductTour/, "jamais par-dessus un écran bloquant");
   assert.match(shell, /label: "Revoir la visite guidée"[^}]*TOUR_RESTART_EVENT/);
   const component = read("src/components/tour/ProductTour.tsx");
   assert.match(component, /getAnalyticsConsent\(\) === null\) return/, "attend le choix de la bannière de cookies");

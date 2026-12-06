@@ -141,7 +141,13 @@ body .sb__orb { display: none; }
   body .sb__item.is-active { background: var(--bg); box-shadow: var(--press-sm); color: var(--primary-text); }
 }
 
-/* Barre haute mobile : une plaque douce, le menu du compte en goutte à droite */
+/* Dernier onglet de la barre basse = menu du compte : le menu déroulant a la matière de la page (relief doux) ; ouvert, l'onglet est « enfoncé ». */
+@media (max-width: 919px) {
+  body .sb__dropdown { border: 0; border-radius: 26px; background: var(--bg); box-shadow: var(--raise-lg); }
+  body .sb__item--account.is-open:not(.is-active) { box-shadow: var(--press-sm); color: var(--text); }
+}
+
+/* Barre haute mobile : une plaque douce (la marque, les notifications) */
 @media (max-width: 919px) {
   body .space-mobile-header {
     display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; min-height: 60px; padding: 8px 16px; overflow-x: clip;
