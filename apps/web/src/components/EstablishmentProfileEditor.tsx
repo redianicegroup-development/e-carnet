@@ -208,7 +208,7 @@ export function EstablishmentProfileEditor({ scope, establishmentId, submitLabel
         {profile.updated_at && <div><dt>Dernière mise à jour</dt><dd>{when(profile.updated_at)}</dd></div>}
       </dl>
 
-      <button className="button primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : submitLabel}</button>
+      <button className={identity && scope === "identity" && seals.changed ? "button primary button--sticky-save" : "button primary"} type="submit" disabled={busy}>{busy ? "Enregistrement…" : submitLabel}</button>
       {footer}
       <p className="notice" role="status" aria-live="polite" hidden={!message}>{message}</p>
       <p className="notice error" role="alert" hidden={!error}>{error}</p>

@@ -2,6 +2,7 @@
 
 import { SIDEBAR_POPOVER_MAX_WIDTH } from "../../lib/popover-width";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { BrandMark } from "../ui/BrandMark";
 import { Icon, type IconName } from "../ui/Icon";
@@ -152,13 +153,16 @@ function NavItem({ item, tabs }: { item: SidebarItem; tabs: boolean }) {
 function AccountTab({ item, account, menu, notice }: { item: SidebarItem; account: SidebarAccount; menu: SidebarMenuItem[]; notice?: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const scrim = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
   useEffect(() => {
     if (!open) return;
     function onPointerDown(event: PointerEvent) {
-      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      // Le voile flouté se ferme à son propre « click » : fermer dès le « pointerdown » laisserait le tap tomber sur ce qu'il recouvre.
+      if (root.current && !root.current.contains(target) && !scrim.current?.contains(target)) setOpen(false);
     }
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
@@ -191,6 +195,9 @@ function AccountTab({ item, account, menu, notice }: { item: SidebarItem; accoun
   const safe = menu.filter((entry) => entry.tone !== "danger");
   const danger = menu.filter((entry) => entry.tone === "danger");
   return (
+    <>
+    {/* Voile flou derrière le menu : monté sur <body> sous la barre (z-index 39 < 40), donc la barre et le menu restent nets et seule la page se floute. */}
+    {open && createPortal(<div ref={scrim} className="sb__scrim" aria-hidden="true" onClick={() => close()} />, document.body)}
     <div className="sb__account-tab" ref={root}>
       <button
         ref={trigger}
@@ -218,6 +225,7 @@ function AccountTab({ item, account, menu, notice }: { item: SidebarItem; accoun
         </div>
       )}
     </div>
+    </>
   );
 }
 

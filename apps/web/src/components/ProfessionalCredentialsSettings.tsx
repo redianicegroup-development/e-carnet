@@ -50,7 +50,12 @@ export function SealField({ kind, uploaded, pending, refreshKey, busy, open, onO
   const saved = useSealImage(kind, uploaded && !pending, refreshKey, endpoint);
   const shown = pending?.url ?? saved;
   const copy = copyOverride ?? COPY[kind];
-  return <div className="seal-field">
+  const holder = useRef<HTMLDivElement>(null);
+  /* Après « Utiliser » le panneau de capture disparaît : on ramène l'aperçu choisi (et son message « Enregistrer ») dans la zone visible. */
+  function revealChoice() {
+    window.setTimeout(() => holder.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 80);
+  }
+  return <div className="seal-field" ref={holder}>
     <span className="seal-field__label">{copy.title}</span>
     <div className="seal-field__row">
       {shown ? <div className="seal-preview"><img src={shown} alt={`${copy.title}, aperçu`} /></div> : <div className="seal-preview seal-preview--empty">{uploaded ? "Chargement de l’aperçu…" : copy.none}</div>}
@@ -60,8 +65,8 @@ export function SealField({ kind, uploaded, pending, refreshKey, busy, open, onO
         {!pending && uploaded && <button type="button" className="button danger" onClick={onRemoveSaved} disabled={busy}>Retirer</button>}
       </div>
     </div>
-    <small className="muted">{pending ? (hint?.pending ?? "Nouveau fichier prêt : cliquez sur « Enregistrer » pour l’utiliser sur vos consultations et ordonnances.") : uploaded ? copy.saved : (hint?.none ?? "Une signature ou un cachet est requis pour valider une consultation.")}</small>
-    {open && <InkCapture kind={kind} onCancel={onClose} onUse={(file) => { onPick(file); onClose(); }} />}
+    <small className={pending ? "seal-field__ready" : "muted"} role={pending ? "status" : undefined}>{pending ? (hint?.pending ?? "Nouveau fichier prêt : cliquez sur « Enregistrer » pour l’utiliser sur vos consultations et ordonnances.") : uploaded ? copy.saved : (hint?.none ?? "Une signature ou un cachet est requis pour valider une consultation.")}</small>
+    {open && <InkCapture kind={kind} onCancel={onClose} onUse={(file) => { onPick(file); onClose(); revealChoice(); }} />}
   </div>;
 }
 
@@ -189,7 +194,7 @@ export function ProfessionalCredentialsSettings({ profile, onSaved, variant = "s
     <CredentialFields draft={draft} profile={profile} />
     {onboarding
       ? <OnboardingNav backHref={backHref} busy={busy} />
-      : <div className="actions"><button className="button primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer"}</button></div>}
+      : <div className={draft.changed ? "actions actions--sticky" : "actions"}><button className="button primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer"}</button></div>}
     {onboarding && <p className="muted">Vous pourrez les ajouter plus tard dans vos paramètres, ou au moment de valider votre première consultation.</p>}
     <p className="status" role="status" aria-live="polite">{message}</p>
   </form>;

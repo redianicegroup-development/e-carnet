@@ -13,7 +13,8 @@
 .seal-preview--large { width: 100%; height: clamp(170px, 42vw, 260px); }
 .seal-preview--paper { background-image: none; background-color: #fff; }
 
-.ink-capture { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.ink-capture-anchor { scroll-margin-top: 76px; min-width: 0; }
+.ink-capture { --ink-pad: 16px; display: grid; gap: 14px; padding: var(--ink-pad); border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
 .ink-capture h4 { margin: 0; font-size: 1rem; }
 .ink-capture p { margin: 0; }
 .ink-capture__tips { margin: 0; padding-left: 1.1rem; font-size: .85rem; color: var(--text-muted); display: grid; gap: 2px; }
@@ -52,11 +53,21 @@
 .onboarding-skip { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 @media (max-width: 520px) {
   .seal-field__actions .button { flex: 1 1 100%; }
-  .ink-capture { padding: 12px; }
+  .ink-capture { --ink-pad: 12px; padding: var(--ink-pad); }
 }
 
 /* Barrière « signature ou cachet requis » de la validation d'une consultation. */
 .seal-recap--required { display: grid; gap: 10px; padding: 14px 16px; border: 1.5px dashed var(--border-strong); border-radius: 16px; background: var(--surface-tint); min-width: 0; }
 .seal-recap--required p { margin: 0; overflow-wrap: anywhere; }
 .seal-recap { min-width: 0; }
-.seal-recap > .ink-capture, .seal-recap > .seal-field__actions, .seal-recap > .status { flex: 1 1 100%; }
+.seal-recap > .ink-capture-anchor, .seal-recap > .ink-capture, .seal-recap > .seal-field__actions, .seal-recap > .status { flex: 1 1 100%; }
+
+/* Dans une modale de paramètres, les boutons de l'étape en cours restent collés en bas : « Voir le résultat » / « Utiliser… » ne sont plus jamais hors écran. */
+.settings-modal .ink-capture__actions { position: sticky; bottom: 0; z-index: 2; margin: 0 calc(-1 * var(--ink-pad)) calc(-1 * var(--ink-pad)); padding: 12px var(--ink-pad) calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); border-radius: 0 0 18px 18px; background: var(--surface); }
+
+/* Cachet ou signature choisi mais pas encore enregistré : l'état doit se voir, et « Enregistrer » rester à portée. */
+.seal-field__ready { display: block; padding: 8px 12px; border: 1px solid var(--primary); border-radius: 12px; background: var(--primary-tint); color: var(--text); font-weight: 600; }
+.seal-field__ready::before { content: "✓ "; color: var(--primary-text); }
+.settings-modal .actions--sticky, .settings-modal .button--sticky-save { position: sticky; bottom: 0; z-index: 2; }
+.settings-modal .actions--sticky { margin: 0 -2px; padding: 10px 2px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bg); }
+.settings-modal .button--sticky-save { bottom: 10px; box-shadow: var(--shadow-md); }

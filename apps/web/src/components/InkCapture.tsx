@@ -223,7 +223,7 @@ function SignaturePad({ onDone, onCancel }: { onDone: (pixels: Pixels) => void; 
   </div>;
 }
 
-export function InkCapture({ kind, onUse, onCancel }: Props) {
+function InkCaptureFlow({ kind, onUse, onCancel, onStep }: Props & { onStep?: (mode: Mode) => void }) {
   const noun = NOUN[kind];
   const [mode, setMode] = useState<Mode>("choose");
   const [source, setSource] = useState<Pixels | null>(null);
@@ -244,6 +244,8 @@ export function InkCapture({ kind, onUse, onCancel }: Props) {
   const timer = useRef<number | undefined>(undefined);
 
   const final: Pixels | null = direct ?? (result?.status === "ok" ? result.pixels : null);
+
+  useEffect(() => { onStep?.(mode); }, [mode, onStep]);
 
   function stopStream() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -428,4 +430,21 @@ export function InkCapture({ kind, onUse, onCancel }: Props) {
     <div className="ink-capture__actions"><button type="button" className="button" onClick={onCancel}>Annuler</button></div>
     {input}
   </div>;
+}
+
+/** Capture d'un cachet ou d'une signature. À chaque étape (choix, caméra, tracé, aperçu) le panneau est ramené en haut de la zone visible :
+    dans une modale de téléphone, le pad et « Voir le résultat » s'ouvraient sous la ligne de flottaison et la validation paraissait bloquée. */
+export function InkCapture(props: Props) {
+  const anchor = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState<Mode>("choose");
+  useEffect(() => {
+    const element = anchor.current;
+    if (!element) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      element.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [step]);
+  return <div ref={anchor} className="ink-capture-anchor"><InkCaptureFlow {...props} onStep={setStep} /></div>;
 }
