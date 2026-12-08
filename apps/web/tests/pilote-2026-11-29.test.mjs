@@ -75,10 +75,8 @@ test("chaque écran cache ses fonctions fermées avec le niveau de pilote", () =
     ["PatientHistory.tsx", /vaccines && <CollapsibleSection title="Mes vaccins"/],
     ["PatientHistory.tsx", /measures && <CollapsibleSection title="Mes mesures de santé"/],
     ["SpaceBanner.tsx", /usePilotFeature\("ads"\)/],
-    ["PatientHome.tsx", /<SpaceBanner \/>/],
-    ["ProfessionalHome.tsx", /<SpaceBanner \/>/],
-    ["EstablishmentConsole.tsx", /<SpaceBanner \/>/],
-    ["LaboratoryHome.tsx", /<SpaceBanner \/>/],
+    // La publicité est montée une seule fois par la coquille des quatre espaces (fixée sous l'en-tête), plus dans chaque accueil.
+    ["shell/SpaceShell.tsx", /<SpaceBanner space=\{space\} accountId=\{state\.account\.id\} \/>/],
     ["PatientKpis.tsx", /appointmentsOpen\s*\?\s*<KpiStat featured href="\/patient\/agenda"/],
     ["PatientConsultationFlow.tsx", /usePilotFeature\("guest_mode"\)/],
     ["AccountSettingsClient.tsx", /proches: "children"/],

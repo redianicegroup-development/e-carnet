@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { apiGet } from "../infrastructure/api/client";
-import { SpaceBanner } from "./SpaceBanner";
 import { displayName, useSpaceAccount } from "./shell/SpaceShell";
 import { Icon, type IconName } from "./ui/Icon";
 import { PatientHomeIdentity } from "./PatientHomeIdentity";
@@ -115,7 +114,6 @@ export function PatientHome() {
       )}
 
 
-      <SpaceBanner />
 
       {account && <PatientHomeIdentity account={account} />}
 

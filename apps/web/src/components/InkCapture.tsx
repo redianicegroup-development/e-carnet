@@ -40,6 +40,50 @@ function framePixels(source: CanvasImageSource, width: number, height: number, c
   return { data: image.data, width: size.width, height: size.height };
 }
 
+const MAX_SVG_BYTES = 5 * 1024 * 1024;
+
+function isSvgFile(file: File) {
+  return file.type === "image/svg+xml" || /\.svgz?$/i.test(file.name);
+}
+
+/** Signature ou cachet vectoriel (SVG) → pixels sur fond transparent, nets à la taille de travail.
+    Le SVG est chargé comme une simple image (jamais inséré dans la page) : ses scripts et ressources externes ne s'exécutent pas.
+    On impose width/height pour que le navigateur le dessine à la bonne résolution, quelle que soit sa taille déclarée. */
+async function svgToPixels(file: File): Promise<Pixels> {
+  if (file.size > MAX_SVG_BYTES) throw new Error("Ce fichier SVG dépasse 5 Mo.");
+  const document_ = new DOMParser().parseFromString(await file.text(), "image/svg+xml");
+  const root = document_.documentElement;
+  if (!root || root.localName !== "svg" || document_.querySelector("parsererror")) throw new Error("Ce fichier SVG est illisible.");
+  const declared = (name: string) => { const value = parseFloat(root.getAttribute(name) ?? ""); return Number.isFinite(value) && value > 0 && !(root.getAttribute(name) ?? "").includes("%") ? value : 0; };
+  const box = (root.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
+  const viewW = box.length === 4 && box[2] > 0 ? box[2] : 0;
+  const viewH = box.length === 4 && box[3] > 0 ? box[3] : 0;
+  const naturalW = declared("width") || viewW || 600;
+  const naturalH = declared("height") || viewH || naturalW / 3;
+  if (!root.getAttribute("viewBox")) root.setAttribute("viewBox", `0 0 ${naturalW} ${naturalH}`);
+  const scale = WORK_SIDE / Math.max(naturalW, naturalH);
+  const width = Math.max(1, Math.round(naturalW * scale));
+  const height = Math.max(1, Math.round(naturalH * scale));
+  root.setAttribute("width", String(width));
+  root.setAttribute("height", String(height));
+  if (!root.getAttribute("xmlns")) root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)], { type: "image/svg+xml" }));
+  try {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("Ce fichier SVG est illisible.")); image.src = url; });
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("L’image n’a pas pu être traitée par ce navigateur.");
+    context.drawImage(image, 0, 0, width, height);
+    const data = context.getImageData(0, 0, width, height);
+    return { data: data.data, width, height };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function pixelsToCanvas(pixels: Pixels) {
   const canvas = document.createElement("canvas");
   canvas.width = pixels.width;
@@ -323,15 +367,20 @@ function InkCaptureFlow({ kind, onUse, onCancel, onStep }: Props & { onStep?: (m
   async function chooseFile(file?: File) {
     if (!file) return;
     setError("");
-    if (!file.type.startsWith("image/")) { setError("Choisissez un fichier image (photo ou PNG)."); return; }
+    const svg = isSvgFile(file);
+    if (!svg && !file.type.startsWith("image/")) { setError("Choisissez un fichier image (photo, PNG ou SVG)."); return; }
     if (file.size > MAX_FILE_BYTES) { setError("Cette image dépasse 20 Mo. Choisissez-en une plus légère."); return; }
+    if (svg) {
+      try { takeSource(await svgToPixels(file)); } catch (cause) { setError(cause instanceof Error && cause.message ? cause.message : "Ce fichier SVG est illisible."); }
+      return;
+    }
     try {
       const bitmap = await createImageBitmap(file);
       const pixels = framePixels(bitmap, bitmap.width, bitmap.height);
       bitmap.close();
       takeSource(pixels);
     } catch {
-      setError("Impossible de lire cette image. Essayez une photo JPG ou PNG.");
+      setError("Impossible de lire cette image. Essayez une photo JPG, un PNG ou un SVG.");
     }
   }
 
@@ -365,7 +414,7 @@ function InkCaptureFlow({ kind, onUse, onCancel, onStep }: Props & { onStep?: (m
     }
   }
 
-  const input = <input ref={fileRef} type="file" accept="image/*" hidden onChange={(event) => { void chooseFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />;
+  const input = <input ref={fileRef} type="file" accept="image/*,.svg,image/svg+xml" hidden onChange={(event) => { void chooseFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />;
 
   if (mode === "draw") return <SignaturePad onCancel={() => setMode("choose")} onDone={(pixels) => { setSource(null); setResult(null); setDirect(pixels); setMode("preview"); }} />;
 

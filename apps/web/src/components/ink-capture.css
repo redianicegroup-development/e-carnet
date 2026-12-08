@@ -71,3 +71,6 @@
 .settings-modal .actions--sticky, .settings-modal .button--sticky-save { position: sticky; bottom: 0; z-index: 2; }
 .settings-modal .actions--sticky { margin: 0 -2px; padding: 10px 2px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bg); }
 .settings-modal .button--sticky-save { bottom: 10px; box-shadow: var(--shadow-md); }
+
+/* Une erreur de capture doit se voir (elle était en gris, comme le texte courant). */
+.ink-capture .status[role="alert"] { color: var(--danger); font-weight: 600; }

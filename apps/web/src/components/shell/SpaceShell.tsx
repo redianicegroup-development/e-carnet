@@ -30,6 +30,8 @@ import { NETWORK_RESTORED_EVENT, OFFLINE_NO_COPY_MESSAGE } from "../../lib/netwo
 import { useNetwork } from "../network/NetworkProvider";
 import { RevocationNotices, type RevocationNotice } from "../RevocationNotices";
 import { lockedFeatureForPath, type PilotState } from "../../lib/pilot";
+import { resetAdDismissal } from "../../lib/ad-banner";
+import { SpaceBanner } from "../SpaceBanner";
 
 export type SpaceAccount = {
   id: string;
@@ -262,6 +264,7 @@ export function SpaceShell({ space, children }: { space: SpaceId; children: Reac
           if (checkingIdentity && isSessionMissing(error)) {
             void purgeOfflineSnapshot(); // le serveur a répondu : session absente. Ne pas garder de santé sur un appareil déconnecté.
             void purgeOfflineCache();
+            resetAdDismissal(); // session perdue : la publicité fermée reviendra à la prochaine connexion
             setState({ status: "anonymous" });
             return;
           }
@@ -391,6 +394,8 @@ export function SpaceShell({ space, children }: { space: SpaceId; children: Reac
             </div>
           </header>
         )}
+        {/* Publicité fixée sous l'en-tête, d'un onglet à l'autre (jamais sur les pages de santé : voir lib/ad-banner.ts). */}
+        {state.status === "ready" && !bare && !spaceRedirect && !passwordChangePending && !pilotLock && <SpaceBanner space={space} accountId={state.account.id} />}
         {state.status === "loading" && <ScreenLoader label={state.label} />}
         {state.status === "anonymous" && !bare && <div className="skeleton" role="status" aria-live="polite"><span className="sr-only">Redirection vers la connexion…</span><i /><i /><i /></div>}
         {state.status === "error" && !bare && (

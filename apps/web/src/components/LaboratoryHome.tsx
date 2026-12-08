@@ -9,7 +9,6 @@ import { BarsChart, DonutChart } from "./dashboard/charts-lazy";
 import { ChartCard, KpiSection, KpiStat, Segmented } from "./dashboard/SpaceKpis";
 import { Icon } from "./ui/Icon";
 import { PageHeader } from "./ui/PageHeader";
-import { SpaceBanner } from "./SpaceBanner";
 import { useLaboratoryName } from "./useLaboratoryName";
 
 /* Accueil du laboratoire : ses dépôts en un coup d'œil, avec les mêmes cartes d'indicateurs que les autres espaces, et le raccourci vers le scanner.
@@ -86,7 +85,6 @@ export function LaboratoryHome() {
         </ChartCard>
       </KpiSection>
 
-      <SpaceBanner />
 
       {history?.truncated && <p className="muted" role="note">Seuls les dépôts les plus récents sont comptés : sur une très longue période, les chiffres peuvent être incomplets.</p>}
     </div>
