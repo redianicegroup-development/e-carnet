@@ -1,11 +1,12 @@
 from datetime import timedelta
 from io import BytesIO
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
-from PIL import Image
+from PIL import Image, ImageDraw
 from rest_framework.test import APIClient
 
 from apps.patients.models import PatientProfile
@@ -24,6 +25,23 @@ def png(width=3000, height=1000, color=(40, 120, 100)):
     return buffer.getvalue()
 
 
+def gif(width=1500, height=500, frames=12, duration=80):
+    """GIF animé (un disque qui traverse l'image) comme celui qu'un annonceur fournit."""
+    images = []
+    for index in range(frames):
+        image = Image.new("RGB", (width, height), (30, 90 + index * 5 % 120, 140))
+        ImageDraw.Draw(image).ellipse((index * width // frames, height // 3, index * width // frames + height // 2, height), fill=(255, 255, 255))
+        images.append(image)
+    buffer = BytesIO()
+    images[0].save(buffer, "GIF", save_all=True, append_images=images[1:], duration=duration, loop=0)
+    return buffer.getvalue()
+
+
+def frames_of(data):
+    image = Image.open(BytesIO(data))
+    return image.format, image.size, getattr(image, "n_frames", 1)
+
+
 class BannerImageTests(TestCase):
     def test_ratio_is_3_to_1_for_both_variants_whatever_the_source(self):
         for size in ((3000, 1000), (2400, 1800), (1200, 1200 * 2)):
@@ -40,6 +58,34 @@ class BannerImageTests(TestCase):
         with self.assertRaises(BannerImageError):
             build_variants(b"x" * (5 * 1024 * 1024 + 1))
 
+
+    def test_an_animated_gif_stays_animated_in_both_variants(self):
+        variants = build_variants(gif(frames=12, duration=80))
+        self.assertTrue(variants["animated"])
+        self.assertEqual(variants["notice"], "")
+        self.assertEqual(frames_of(variants["desktop"]), ("WEBP", (1500, 500), 12))
+        self.assertEqual(frames_of(variants["mobile"]), ("WEBP", (750, 250), 12))
+        self.assertLessEqual(len(variants["desktop"]), 900 * 1024)
+        self.assertLessEqual(len(variants["mobile"]), 450 * 1024)
+
+    def test_small_gifs_are_accepted_but_not_tiny_ones(self):
+        small = build_variants(gif(640, 213, frames=8))
+        self.assertTrue(small["animated"])
+        self.assertEqual(frames_of(small["desktop"])[1], (639, 213))
+        with self.assertRaises(BannerImageError):
+            build_variants(gif(500, 160, frames=6))
+
+    def test_a_gif_too_heavy_to_stay_animated_falls_back_to_the_still_image_with_a_message(self):
+        with mock.patch.dict("apps.advertising.images.MAX_ANIMATED_BYTES", {"desktop": 2000, "mobile": 2000}):
+            variants = build_variants(gif(frames=12))
+        self.assertFalse(variants["animated"])
+        self.assertIn("trop lourde", variants["notice"])
+        self.assertEqual(frames_of(variants["desktop"]), ("WEBP", (1500, 500), 1))
+
+    def test_a_still_image_is_never_flagged_animated(self):
+        variants = build_variants(png())
+        self.assertFalse(variants["animated"])
+        self.assertEqual(variants["notice"], "")
 
 class BannerApiTests(TestCase):
     def setUp(self):
@@ -183,3 +229,86 @@ class BannerApiTests(TestCase):
         self.assertEqual(newer.json()["data"]["overlaps"], 1)
         self.client.force_authenticate(self.patient_user)
         self.assertEqual(self.client.get(CURRENT).json()["data"]["alt_text"], "Nouvelle bannière")
+
+    @override_settings(ADS_ENABLED=True)
+    def test_every_live_banner_is_listed_for_the_slider_and_the_first_stays_at_the_top_level(self):
+        now = timezone.now()
+        oldest = self.publish(alt_text="Première", starts_at=(now - timedelta(days=3)).isoformat()).json()["data"]["id"]
+        middle = self.publish(alt_text="Deuxième", starts_at=(now - timedelta(days=2)).isoformat()).json()["data"]["id"]
+        newest = self.publish(alt_text="Troisième", starts_at=(now - timedelta(days=1)).isoformat()).json()["data"]["id"]
+        self.publish(alt_text="Pas encore", starts_at=(now + timedelta(days=1)).isoformat(), ends_at=(now + timedelta(days=2)).isoformat())
+        self.client.force_authenticate(self.patient_user)
+        data = self.client.get(CURRENT).json()["data"]
+        self.assertEqual([item["id"] for item in data["items"]], [newest, middle, oldest], "toutes les bannières en cours, la plus récente d'abord, aucune programmée")
+        self.assertEqual(data["id"], newest, "l'ancien format (première bannière à la racine) reste valable")
+        self.assertEqual(data["alt_text"], "Troisième")
+        for item in data["items"]:
+            self.assertEqual(self.client.get(item["mobile_url"]).status_code, 200)
+            self.assertIn("animated", item)
+
+    @override_settings(ADS_ENABLED=True)
+    def test_the_slider_is_capped_at_eight_banners(self):
+        for index in range(10):
+            self.publish(alt_text=f"Bannière {index}")
+        self.client.force_authenticate(self.patient_user)
+        self.assertEqual(len(self.client.get(CURRENT).json()["data"]["items"]), 8)
+
+    @override_settings(ADS_ENABLED=True)
+    def test_only_the_first_banner_is_counted_on_load_and_the_others_when_they_are_shown(self):
+        now = timezone.now()
+        first = self.publish(alt_text="Première", starts_at=(now - timedelta(days=2)).isoformat()).json()["data"]["id"]
+        second = self.publish(alt_text="Deuxième", starts_at=(now - timedelta(days=1)).isoformat()).json()["data"]["id"]
+        self.client.force_authenticate(self.patient_user)
+        self.client.get(CURRENT)
+        self.assertEqual(AdBannerDailyStat.objects.get(banner_id=second).impressions, 1)
+        self.assertFalse(AdBannerDailyStat.objects.filter(banner_id=first).exists(), "une bannière jamais affichée n'est pas comptée")
+        self.assertEqual(self.client.post(f"/api/v1/advertising/banners/{first}/impression/").status_code, 200)
+        self.assertEqual(AdBannerDailyStat.objects.get(banner_id=first).impressions, 1)
+
+    @override_settings(ADS_ENABLED=True)
+    def test_impressions_are_refused_for_withdrawn_banners_unknown_ids_and_anonymous_visitors(self):
+        banner_id = self.publish().json()["data"]["id"]
+        self.client.force_authenticate(self.patient_user)
+        self.assertEqual(self.client.post("/api/v1/advertising/banners/00000000-0000-0000-0000-000000000000/impression/").status_code, 404)
+        self.client.force_authenticate(self.admin)
+        self.client.post(f"{LIST}{banner_id}/withdraw/")
+        self.client.force_authenticate(self.patient_user)
+        self.assertEqual(self.client.post(f"/api/v1/advertising/banners/{banner_id}/impression/").status_code, 404)
+        self.client.force_authenticate(None)
+        self.assertIn(self.client.post(f"/api/v1/advertising/banners/{banner_id}/impression/").status_code, (401, 403))
+
+    @override_settings(ADS_ENABLED=False)
+    def test_impressions_are_refused_while_public_activation_is_off(self):
+        banner_id = self.publish().json()["data"]["id"]
+        self.client.force_authenticate(self.patient_user)
+        self.assertEqual(self.client.post(f"/api/v1/advertising/banners/{banner_id}/impression/").status_code, 404)
+
+    def test_an_animated_gif_is_published_animated_and_the_console_says_so(self):
+        response = self.publish(image=SimpleUploadedFile("pub.gif", gif(), content_type="image/gif"))
+        self.assertEqual(response.status_code, 201, response.content)
+        data = response.json()["data"]
+        self.assertTrue(data["animated"])
+        self.assertEqual(data["notice"], "")
+        self.assertTrue(AdBanner.objects.get().animated)
+        listed = self.client.get(LIST).json()["data"]["items"][0]
+        self.assertTrue(listed["animated"])
+        image = self.client.get(listed["desktop_url"])
+        self.assertEqual((image.status_code, image.headers["Content-Type"]), (200, "image/webp"))
+        self.assertEqual(frames_of(image.content)[2], 12, "l'animation est servie telle quelle")
+
+    def test_a_still_view_of_an_animated_banner_has_one_frame_and_a_still_banner_is_unchanged(self):
+        animated_id = self.publish(image=SimpleUploadedFile("pub.gif", gif(), content_type="image/gif")).json()["data"]["id"]
+        still_id = self.publish().json()["data"]["id"]
+        poster = self.client.get(f"{LIST}{animated_id}/image/mobile/?still=1")
+        self.assertEqual((poster.status_code, frames_of(poster.content)), (200, ("WEBP", (750, 250), 1)))
+        self.assertEqual(self.client.get(f"{LIST}{still_id}/image/mobile/?still=1").content, self.client.get(f"{LIST}{still_id}/image/mobile/").content)
+        public = self.client.get(f"/api/v1/advertising/banners/{animated_id}/image/desktop/?still=1")
+        self.assertEqual(frames_of(public.content)[2], 1)
+
+    def test_a_gif_too_heavy_to_stay_animated_is_published_still_with_a_notice(self):
+        with mock.patch.dict("apps.advertising.images.MAX_ANIMATED_BYTES", {"desktop": 2000, "mobile": 2000}):
+            response = self.publish(image=SimpleUploadedFile("pub.gif", gif(), content_type="image/gif"))
+        self.assertEqual(response.status_code, 201, response.content)
+        data = response.json()["data"]
+        self.assertFalse(data["animated"])
+        self.assertIn("trop lourde", data["notice"])

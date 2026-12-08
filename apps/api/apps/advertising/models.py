@@ -8,7 +8,7 @@ from django.db.models import F, Q
 class AdBanner(models.Model):
     """Bannière « Sponsorisé » : une image source, deux variantes générées (ordinateur et mobile), une période de publication.
 
-    Les images sont de petits WebP stockés en base (≤ 200 Ko chacune) : aucun fichier, donc aucun lien public. Aucune donnée de santé,
+    Les images sont de petits WebP stockés en base (≤ 200 Ko chacune ; WebP animé ≤ 900 Ko ordinateur / 450 Ko mobile pour un GIF) : aucun fichier, donc aucun lien public. Aucune donnée de santé,
     aucun identifiant de patient : seuls des compteurs journaliers agrégés (AdBannerDailyStat) existent."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -19,6 +19,7 @@ class AdBanner(models.Model):
     withdrawn_at = models.DateTimeField(null=True, blank=True)
     image_desktop = models.BinaryField()
     image_mobile = models.BinaryField()
+    animated = models.BooleanField(default=False)  # variantes en WebP animé (GIF conservé animé) ; sinon image fixe
     focus_x = models.FloatField(default=0.5)
     focus_y = models.FloatField(default=0.5)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="ad_banners")

@@ -35,9 +35,18 @@
 
 /* Bannière fixée sous l'en-tête (barre haute mobile), visible d'un onglet à l'autre ; petite croix pour la fermer. */
 .ad-dock { position: sticky; top: calc(var(--net-banner-h, 0px) + var(--ad-dock-top, 0px)); z-index: 34; display: grid; gap: 4px; margin: 0; padding: 6px 0 8px; background: var(--bg, #FFF7E6); transition: transform .28s ease, opacity .22s ease, visibility 0s; }
-.ad-dock__frame { position: relative; }
-.ad-dock__frame .ad-banner__link, .ad-dock__frame picture { display: block; }
-.ad-dock__frame img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 18px; background: #FFE3B3; }
+.ad-dock__frame { position: relative; overflow: hidden; border-radius: 18px; background: #FFE3B3; aspect-ratio: 3 / 1; }
+.ad-dock__frame .ad-banner__tag { z-index: 2; }
+.ad-dock__viewport { height: 100%; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ad-dock__track { display: flex; height: 100%; transition: transform .5s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
+.ad-dock__slide { flex: 0 0 100%; min-width: 0; height: 100%; }
+.ad-dock__slide .ad-banner__link, .ad-dock__slide picture { display: block; height: 100%; }
+.ad-dock__slide img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.ad-dock__dots { position: absolute; left: 50%; bottom: 8px; z-index: 2; display: flex; gap: 2px; transform: translateX(-50%); }
+.ad-dock__dot { position: relative; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.ad-dock__dot::before { content: ""; position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; border-radius: 99px; background: rgb(255 255 255 / .62); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); transform: translate(-50%, -50%); transition: width .25s ease, background .25s ease; }
+.ad-dock__dot[aria-current="true"]::before { width: 18px; background: #fff; }
+.ad-dock__dot:focus-visible { outline: 3px solid var(--primary, #3B826C); outline-offset: 1px; }
 .ad-dock .ad-banner__note { margin: 0; font-size: .72rem; line-height: 1.2; }
 .ad-dock__close { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #1E3A34; border-radius: 50%; background: #fff; color: #1E3A34; cursor: pointer; box-shadow: 0 2px 6px rgb(0 0 0 / .18); }
 .ad-dock__close::after { content: ""; position: absolute; inset: -6px; }
@@ -45,4 +54,4 @@
 html[data-at-footer="true"] .ad-dock { transform: translateY(-12px); opacity: 0; visibility: hidden; transition: transform .28s ease, opacity .22s ease, visibility 0s .28s; }
 html:has(.sb):has(.ad-dock) { scroll-padding-top: calc(var(--net-banner-h, 0px) + 72px + var(--ad-dock-h, 0px)); }
 @media (min-width: 920px) { html:has(.sb):has(.ad-dock) { scroll-padding-top: calc(var(--net-banner-h, 0px) + 16px + var(--ad-dock-h, 0px)); } }
-@media (prefers-reduced-motion: reduce) { .ad-dock { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ad-dock, .ad-dock__track, .ad-dock__dot::before { transition: none !important; } }

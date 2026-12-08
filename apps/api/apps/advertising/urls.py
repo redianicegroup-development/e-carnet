@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import AdminBannerImageView, AdminBannerListCreateView, AdminBannerWithdrawView, BannerClickView, BannerImageView, SpaceBannerView
+from .views import AdminBannerImageView, AdminBannerListCreateView, AdminBannerWithdrawView, BannerClickView, BannerImageView, BannerImpressionView, SpaceBannerView
 
 urlpatterns = [
     path("admin/banners/", AdminBannerListCreateView.as_view()),
@@ -9,4 +9,5 @@ urlpatterns = [
     path("banner/", SpaceBannerView.as_view()),
     path("banners/<uuid:banner_id>/image/<str:variant>/", BannerImageView.as_view()),
     path("banners/<uuid:banner_id>/click/", BannerClickView.as_view()),
+    path("banners/<uuid:banner_id>/impression/", BannerImpressionView.as_view()),
 ]

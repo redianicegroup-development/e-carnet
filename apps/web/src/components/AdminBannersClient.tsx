@@ -10,11 +10,15 @@ import { KpiSection, KpiStat } from "./dashboard/SpaceKpis";
 import "./ad-banner.css";
 
 type State = "scheduled" | "live" | "ended" | "withdrawn";
-type Banner = { id: string; starts_at: string; ends_at: string; state: State; impressions: number; clicks: number; mobile_url: string };
+type Banner = { id: string; starts_at: string; ends_at: string; state: State; impressions: number; clicks: number; animated?: boolean; mobile_url: string };
+type Published = { overlaps: number; animated?: boolean; notice?: string };
 type Listing = { ads_enabled: boolean; items: Banner[] };
 
 const ACCEPTED = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const MAX_BYTES = 5 * 1024 * 1024;
+/* Une image fixe doit faire 1200 × 400 px au moins ; un GIF animé (souvent plus petit) 600 × 200 px. Même règle que le serveur (images.py). */
+const MIN_STILL = { w: 1200, h: 400 };
+const MIN_ANIMATED = { w: 600, h: 200 };
 const STATE_LABEL: Record<State, string> = { scheduled: "Programmée", live: "En ligne", ended: "Terminée", withdrawn: "Retirée" };
 const STATE_BADGE: Record<State, string> = { scheduled: "declared", live: "verified", ended: "measured", withdrawn: "contested" };
 
@@ -76,7 +80,9 @@ export function AdminBannersClient() {
   }
 
   const ratioOk = natural ? Math.abs(natural.w / natural.h - 3) < 0.03 : true;
-  const tooSmall = natural ? natural.w < 1200 || natural.h < 400 : false;
+  const isGif = file?.type === "image/gif";
+  const minimum = isGif ? MIN_ANIMATED : MIN_STILL;
+  const tooSmall = natural ? natural.w < minimum.w || natural.h < minimum.h : false;
   const position = `${fx}% ${fy}%`;
 
   async function publish(event: FormEvent) {
@@ -88,11 +94,12 @@ export function AdminBannersClient() {
     form.append("focus_x", String(fx / 100)); form.append("focus_y", String(fy / 100));
     setBusy(true); setError(""); setMessage("");
     try {
-      const created = await apiUpload<{ overlaps: number }>("/api/v1/advertising/admin/banners/", form);
+      const created = await apiUpload<Published>("/api/v1/advertising/admin/banners/", form);
       pick(null);
       await load();
-      void outcome.success({ title: "Bannière publiée", message: "Elle s’affichera sur l’accueil des espaces patient, professionnel, établissement et laboratoire, sur la période choisie.", note: created.overlaps > 0 ? "Une autre bannière est programmée à la même période : la plus récente s’affiche." : undefined });
-    } catch (caught) { void outcome.failure(caught, { title: "Bannière non publiée", fallback: "La publication a échoué. Votre image est conservée : vérifiez le format (3:1, 1200 × 400 px au minimum) puis réessayez." }); }
+      const together = created.overlaps > 0 ? `${created.overlaps} autre${created.overlaps > 1 ? "s" : ""} bannière${created.overlaps > 1 ? "s sont" : " est"} programmée${created.overlaps > 1 ? "s" : ""} à la même période : elles défilent ensemble, toutes les 4 secondes (8 au plus).` : "";
+      void outcome.success({ title: created.notice ? "Bannière publiée en image fixe" : "Bannière publiée", message: "Elle s’affichera sur l’accueil des espaces patient, professionnel, établissement et laboratoire, sur la période choisie.", note: [created.notice, together].filter(Boolean).join(" ") || undefined });
+    } catch (caught) { void outcome.failure(caught, { title: "Bannière non publiée", fallback: "La publication a échoué. Votre image est conservée : vérifiez le format (3:1, 1200 × 400 px au minimum ; 600 × 200 px pour un GIF animé) puis réessayez." }); }
     finally { setBusy(false); }
   }
 
@@ -105,7 +112,7 @@ export function AdminBannersClient() {
   return (
     <div className="stack-lg">
       <KpiSection label="Indicateurs des bannières">
-        <KpiStat featured icon="globe" label="En ligne" value={listing ? listing.items.filter((item) => item.state === "live").length : null} hint={listing && !listing.ads_enabled ? "Diffusion éteinte sur ce serveur" : "Visibles dans les quatre espaces"} />
+        <KpiStat featured icon="globe" label="En ligne" value={listing ? listing.items.filter((item) => item.state === "live").length : null} hint={listing && !listing.ads_enabled ? "Diffusion éteinte sur ce serveur" : "Elles défilent dans les quatre espaces"} />
         <KpiStat icon="clock" label="Programmées" value={listing ? listing.items.filter((item) => item.state === "scheduled").length : null} hint="Pas encore commencées" />
         <KpiStat icon="eye" label="Affichages" value={listing ? listing.items.reduce((sum, item) => sum + item.impressions, 0) : null} hint="Toutes bannières confondues" />
         <KpiStat icon="link" label="Clics" value={listing ? listing.items.reduce((sum, item) => sum + item.clicks, 0) : null} hint={listing && listing.items.reduce((sum, item) => sum + item.impressions, 0) > 0 ? `${(listing.items.reduce((sum, item) => sum + item.clicks, 0) / listing.items.reduce((sum, item) => sum + item.impressions, 0) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % des affichages` : "Aucun affichage mesuré"} />
@@ -123,13 +130,13 @@ export function AdminBannersClient() {
             <span className="ad-drop__icon" aria-hidden="true"><Icon name="folder" size={26} /></span>
             {file
               ? <span className="ad-drop__text"><strong>{file.name}</strong><small>{(file.size / 1024 / 1024).toFixed(2)} Mo · touchez ou déposez une autre image pour remplacer</small></span>
-              : <span className="ad-drop__text"><strong>{dragging ? "Relâchez pour déposer l’image" : "Déposez l’image ici ou touchez pour la choisir"}</strong><small>3:1 · 1500 × 500 px conseillé · PNG, JPG, WebP ou GIF · 5 Mo au plus</small></span>}
+              : <span className="ad-drop__text"><strong>{dragging ? "Relâchez pour déposer l’image" : "Déposez l’image ici ou touchez pour la choisir"}</strong><small>3:1 · 1500 × 500 px conseillé · PNG, JPG, WebP ou GIF animé · 5 Mo au plus</small></span>}
           </label>
           {file && <button className="button small ad-drop__clear" type="button" onClick={() => pick(null)}>Retirer l’image</button>}
-          {file?.type === "image/gif" && <p className="muted">GIF : seule la première image est conservée.</p>}
+          {isGif && <p className="muted">GIF animé : l’animation est conservée (convertie en WebP animé, 900 Ko au plus sur ordinateur et 450 Ko sur mobile). Idéal : 1500 × 500 px ; 600 × 200 px au minimum.</p>}
           {preview && (
             <>
-              {tooSmall && <p className="notice" role="alert">Image trop petite : 1200 × 400 px au minimum.</p>}
+              {tooSmall && <p className="notice" role="alert">Image trop petite : {minimum.w} × {minimum.h} px au minimum.</p>}
               {!ratioOk && (
                 <div className="stack">
                   <p className="notice">Cette image n’est pas en 3:1, elle sera recadrée. Réglez le cadrage.</p>
@@ -147,6 +154,7 @@ export function AdminBannersClient() {
             <label className="field">Début<input type="datetime-local" value={start} onChange={(event) => setStart(event.target.value)} required /></label>
             <label className="field">Fin<input type="datetime-local" value={end} onChange={(event) => setEnd(event.target.value)} required /></label>
           </div>
+          <p className="muted">Plusieurs bannières à la même période : elles défilent ensemble dans les espaces, toutes les 4 secondes (8 au plus), et se balayent du doigt.</p>
           <p className="muted">Pas de ciblage par donnée de santé. Pas de produit ni de traitement de santé dans cette première version.</p>
           {error && <p className="notice" role="alert">{error}</p>}
           {message && <p className="notice" role="status">{message}</p>}
@@ -162,7 +170,7 @@ export function AdminBannersClient() {
           {listing?.items.map((item) => (
             <li key={item.id} className="card">
               <BannerThumb src={item.mobile_url} />
-              <div><span className={`badge ${STATE_BADGE[item.state]}`}>{STATE_LABEL[item.state]}</span></div>
+              <div><span className={`badge ${STATE_BADGE[item.state]}`}>{STATE_LABEL[item.state]}</span>{item.animated && <> <span className="badge declared">Animée</span></>}</div>
               <p className="muted">Du {formatWhen(item.starts_at)} au {formatWhen(item.ends_at)}. {item.impressions} affichages, {item.clicks} clics.</p>
               {(item.state === "live" || item.state === "scheduled") && <button type="button" className="button" onClick={() => void withdraw(item)}>Retirer</button>}
             </li>

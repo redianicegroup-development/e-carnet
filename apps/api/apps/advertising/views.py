@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 from apps.audit.services import record_event
 from apps.identity.admin_views import IsSuperuserOnly
 
-from .images import BannerImageError, build_variants
+from .images import BannerImageError, build_variants, still_frame
 from .models import AdBanner, AdBannerDailyStat
 
 BASE = "/api/v1/advertising/banners"
@@ -23,6 +23,7 @@ BASE = "/api/v1/advertising/banners"
 # et l'interrupteur ADS_ENABLED ; l'administrateur doit pouvoir voir ses bannières préparées dans tous les cas.
 ADMIN_BASE = "/api/v1/advertising/admin/banners"
 HEAVY = ("image_desktop", "image_mobile")
+MAX_SLIDES = 8  # bannières en rotation dans les espaces ; au-delà, les plus anciennement programmées attendent la fin d'une autre
 
 
 def ads_enabled():
@@ -54,7 +55,7 @@ def admin_row(banner, now, totals):
     return {
         "id": str(banner.id), "alt_text": banner.alt_text, "link_url": banner.link_url,
         "starts_at": banner.starts_at, "ends_at": banner.ends_at, "withdrawn_at": banner.withdrawn_at,
-        "state": banner.state(now), "impressions": impressions, "clicks": clicks,
+        "state": banner.state(now), "impressions": impressions, "clicks": clicks, "animated": banner.animated,
         "desktop_url": f"{ADMIN_BASE}/{banner.id}/image/desktop/", "mobile_url": f"{ADMIN_BASE}/{banner.id}/image/mobile/",
     }
 
@@ -107,11 +108,12 @@ class AdminBannerListCreateView(APIView):
             variants = build_variants(upload.read(), focus_x, focus_y)
         except BannerImageError as error:
             return fail(str(error))
-        banner = AdBanner.objects.create(alt_text=alt_text, link_url=link_url, starts_at=starts_at, ends_at=ends_at, image_desktop=variants["desktop"], image_mobile=variants["mobile"], focus_x=focus_x, focus_y=focus_y, created_by=request.user)
+        banner = AdBanner.objects.create(alt_text=alt_text, link_url=link_url, starts_at=starts_at, ends_at=ends_at, image_desktop=variants["desktop"], image_mobile=variants["mobile"], animated=variants["animated"], focus_x=focus_x, focus_y=focus_y, created_by=request.user)
         record_event(event_type="advertising.banner_published", actor=request.user, actor_role="ecarnet_staff", metadata={"resource_type": "ad_banner", "resource_id": str(banner.id)})
         overlaps = AdBanner.objects.filter(withdrawn_at__isnull=True, starts_at__lt=ends_at, ends_at__gt=starts_at).exclude(pk=banner.pk).count()
         data = admin_row(banner, timezone.now(), {})
-        data["overlaps"] = overlaps  # plusieurs bannières à la même période : la plus récemment programmée s'affiche.
+        data["overlaps"] = overlaps  # autres bannières à la même période : elles défilent ensemble dans les espaces.
+        data["notice"] = variants["notice"]  # ex. GIF trop lourd pour rester animé : image fixe publiée.
         return Response({"success": True, "data": data}, status=201)
 
 
@@ -129,20 +131,42 @@ class AdminBannerWithdrawView(APIView):
         return Response({"success": True, "data": admin_row(banner, timezone.now(), {})})
 
 
+def slide(banner):
+    return {"id": str(banner.id), "alt_text": banner.alt_text, "link_url": banner.link_url, "label": "Sponsorisé", "animated": banner.animated, "desktop_url": f"{BASE}/{banner.id}/image/desktop/", "mobile_url": f"{BASE}/{banner.id}/image/mobile/"}
+
+
+def live_banners(now):
+    return AdBanner.objects.defer(*HEAVY).filter(withdrawn_at__isnull=True, starts_at__lte=now, ends_at__gt=now).order_by("-starts_at", "-created_at")
+
+
 class SpaceBannerView(APIView):
-    """Bannière en cours, pour l'accueil des quatre espaces (patient, professionnel, établissement, laboratoire). Aucun ciblage : tout le monde voit la même.
-    « ads » est une fonction du pilote 1 (middleware) et ADS_ENABLED peut couper la diffusion ; l'écran ne la monte que sur les accueils, jamais dans le clinique."""
+    """Bannières en cours, pour les quatre espaces (patient, professionnel, établissement, laboratoire). Aucun ciblage : tout le monde voit les mêmes.
+    `data` reste la première bannière (compatibilité avec les anciens écrans) et `data.items` liste toutes celles en cours (8 au plus) : l'écran les fait défiler.
+    Seule la première est comptée ici ; l'écran compte les suivantes quand elles s'affichent réellement (BannerImpressionView).
+    « ads » est une fonction du pilote 1 (middleware) et ADS_ENABLED peut couper la diffusion ; l'écran ne la monte jamais dans les pages de santé."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         if not ads_enabled():
             return Response({"success": True, "data": None})
-        now = timezone.now()
-        banner = AdBanner.objects.defer(*HEAVY).filter(withdrawn_at__isnull=True, starts_at__lte=now, ends_at__gt=now).order_by("-starts_at", "-created_at").first()
-        if banner is None:
+        banners = list(live_banners(timezone.now())[:MAX_SLIDES])
+        if not banners:
             return Response({"success": True, "data": None})
+        bump(banners[0], "impressions")
+        return Response({"success": True, "data": {**slide(banners[0]), "items": [slide(banner) for banner in banners]}})
+
+
+class BannerImpressionView(APIView):
+    """Une bannière (autre que la première) vient de s'afficher dans le défilement : un affichage de plus, sans aucune identité."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, banner_id):
+        now = timezone.now()
+        banner = live_banners(now).filter(pk=banner_id).first()
+        if banner is None or not ads_enabled():
+            return fail("Bannière indisponible.", 404)
         bump(banner, "impressions")
-        return Response({"success": True, "data": {"id": str(banner.id), "alt_text": banner.alt_text, "link_url": banner.link_url, "label": "Sponsorisé", "desktop_url": f"{BASE}/{banner.id}/image/desktop/", "mobile_url": f"{BASE}/{banner.id}/image/mobile/"}})
+        return Response({"success": True})
 
 
 class BannerClickView(APIView):
@@ -157,14 +181,18 @@ class BannerClickView(APIView):
         return Response({"success": True})
 
 
-def image_response(banner_id, variant, allowed):
-    """Image WebP d'une variante ; `allowed(banner)` décide qui la voit. 404 identique pour « inconnue » et « interdite »."""
+def image_response(banner_id, variant, allowed, still=False):
+    """Image WebP d'une variante ; `allowed(banner)` décide qui la voit. 404 identique pour « inconnue » et « interdite ».
+    `still` : première image seulement, pour les personnes qui demandent moins d'animations (?still=1)."""
     if variant not in ("desktop", "mobile"):
         return fail("Image introuvable.", 404)
     banner = AdBanner.objects.defer(*[name for name in HEAVY if name != f"image_{variant}"]).filter(pk=banner_id).first()
     if banner is None or not allowed(banner):
         return fail("Image introuvable.", 404)
-    response = HttpResponse(bytes(getattr(banner, f"image_{variant}")), content_type="image/webp")
+    content = bytes(getattr(banner, f"image_{variant}"))
+    if still and banner.animated:
+        content = still_frame(content)
+    response = HttpResponse(content, content_type="image/webp")
     response["Cache-Control"] = "private, max-age=300"
     response["X-Content-Type-Options"] = "nosniff"
     return response
@@ -176,7 +204,7 @@ class BannerImageView(APIView):
 
     def get(self, request, banner_id, variant):
         live = lambda banner: banner.state(timezone.now()) == "live" and ads_enabled()
-        return image_response(banner_id, variant, lambda banner: request.user.is_superuser or live(banner))
+        return image_response(banner_id, variant, lambda banner: request.user.is_superuser or live(banner), still=request.query_params.get("still") == "1")
 
 
 class AdminBannerImageView(APIView):
@@ -184,4 +212,4 @@ class AdminBannerImageView(APIView):
     permission_classes = [IsAuthenticated, IsSuperuserOnly]
 
     def get(self, request, banner_id, variant):
-        return image_response(banner_id, variant, lambda banner: True)
+        return image_response(banner_id, variant, lambda banner: True, still=request.query_params.get("still") == "1")
