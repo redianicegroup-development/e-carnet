@@ -86,5 +86,10 @@ test("une signature ou un cachet au format SVG est converti en PNG transparent d
   assert.match(source, /isSvgFile\(file\)/);
   assert.match(source, /takeSource\(await svgToPixels\(file\)\)/);
   assert.doesNotMatch(source, /innerHTML|dangerouslySetInnerHTML/, "le SVG n'est jamais inséré dans la page");
+  // Audit 2026-12-09 : un SVG qui appelle une image externe « salit » le canevas ; le message technique du navigateur ne doit jamais être affiché.
+  assert.match(source, /class SvgImportError extends Error \{\}/);
+  assert.match(source, /catch \{ throw new SvgImportError\("Ce SVG fait appel à des fichiers extérieurs/);
+  assert.match(source, /setError\(cause instanceof SvgImportError \? cause\.message : "Ce fichier SVG est illisible\."\)/);
+  assert.doesNotMatch(source.slice(source.indexOf("async function svgToPixels"), source.indexOf("function pixelsToCanvas")), /new Error\(/, "aucune erreur brute dans l'import SVG");
   assert.match(read("src/components/ink-capture.css"), /\.ink-capture \.status\[role="alert"\] \{ color: var\(--danger\)/);
 });

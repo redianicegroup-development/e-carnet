@@ -1,4 +1,4 @@
-# Mise à jour 2026-12-08 — cachet/signature (SVG), flou du menu de l'avatar, bannières en diaporama (GIF)
+# Mise à jour 2026-12-09 — cachet/signature (SVG), flou du menu de l'avatar, bannières en diaporama (GIF), audit
 
 Ce zip est CUMULATIF : il contient aussi les correctifs des livraisons précédentes.
 
@@ -36,6 +36,10 @@ API (`apps/api/apps/advertising/`) :
 Web :
 - `SpaceBanner.tsx`, `ad-banner.css`, `lib/ad-banner.ts` : diaporama toutes les 4 s, balayage au doigt, pastilles, pause au survol / toucher / focus / onglet caché ; pas de défilement (et GIF fixe) pour qui demande moins d'animations ; chaque bannière est comptée quand elle s'affiche. Fixé sous l'en-tête, fermable (voir § 3).
 - `AdminBannersClient.tsx` : plus de « seule la première image est conservée » ; badge « Animée », seuil 600 × 200 px pour un GIF, message après publication (image fixe de repli, bannières défilant ensemble).
+
+## 5. Audit du 09/12 (rapport dans `reports/Rapport_audit_e-carnet_2026-12-09.pdf`)
+- Une attaque de l'import SVG a trouvé un défaut de ma livraison du 08/12 (constat A24 du rapport) : un SVG qui référence une image externe affichait le message technique anglais du navigateur. Corrigé dans `InkCapture.tsx` (classe `SvgImportError`, message en français) et verrouillé par le test `banniere-fixe-signature-svg-2026-12-07.test.mjs`. Aucune requête sortante, aucun script exécuté.
+- Le reste du rapport est un audit : aucun autre fichier du projet n'a été modifié pour lui. Le constat le plus urgent est A01 (secrets de production présents dans l'archive) : à renouveler avant tout.
 
 ## Tests
 - Nouveaux : `cachet-signature-validation-flou-2026-12-07.test.mjs` (4), `banniere-fixe-signature-svg-2026-12-07.test.mjs` (7) et `banniere-diaporama-gif-2026-12-08.test.mjs` (9).
