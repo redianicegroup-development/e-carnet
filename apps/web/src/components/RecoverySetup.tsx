@@ -20,7 +20,6 @@ type Account = {
 export function RecoverySetup() {
   const router = useRouter();
   const [questionChoice, setQuestionChoice] = useState(QUESTIONS[0]);
-  const [customQuestion, setCustomQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [account, setAccount] = useState<Account | null>(null);
   const [message, setMessage] = useState("Vérification de votre compte…");
@@ -52,9 +51,10 @@ export function RecoverySetup() {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const question = questionChoice === "__custom__" ? customQuestion.trim() : questionChoice;
+    // Liste fermée (audit A07) : la question est toujours l'une des trois proposées, jamais un texte libre.
+    const question = questionChoice;
     if (!question || !answer.trim()) {
-      setMessage("Saisissez une question et une réponse.");
+      setMessage("Choisissez une question et saisissez une réponse.");
       return;
     }
     setBusy(true);
@@ -80,15 +80,8 @@ export function RecoverySetup() {
         <span>Choisissez une question</span>
         <select value={questionChoice} onChange={(event) => setQuestionChoice(event.target.value)} disabled={busy}>
           {QUESTIONS.map((question) => <option key={question} value={question}>{question}</option>)}
-          <option value="__custom__">Ma propre question</option>
         </select>
       </label>
-      {questionChoice === "__custom__" && (
-        <label className="field">
-          <span>Votre question</span>
-          <input required maxLength={200} value={customQuestion} onChange={(event) => setCustomQuestion(event.target.value)} disabled={busy} />
-        </label>
-      )}
       <label className="field">
         <span>Votre réponse secrète</span>
         <span className="auth-secret-field__control">

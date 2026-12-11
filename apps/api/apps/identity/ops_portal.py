@@ -11,7 +11,9 @@ Fermé par défaut : tant que ces deux variables ne sont pas posées (ou si le s
 
 Garde-fous :
 * comparaison à temps constant (aucune fuite par le temps de réponse), jamais de secret dans une réponse ni dans les journaux ;
-* limite par adresse IP ET verrou général après trop d'échecs, pour résister à une attaque répartie ;
+* limite par adresse IP (6 essais par heure) ET verrou général après beaucoup d'échecs, pour résister à une attaque répartie. Le verrou général
+  est un disjoncteur : il est haut (100 échecs en 15 minutes) pour qu'un tiers ne puisse pas fermer le portail à l'équipe pendant un incident
+  avec quelques essais (audit A09), et son déclenchement laisse un événement d'audit ;
 * session = cookie signé, HttpOnly, limité au chemin de l'API du portail, valable 30 minutes (réglable), qui meurt si le secret change ;
 * chaque action qui modifie quelque chose exige l'en-tête `X-Ops-Csrf` (valeur remise à la connexion) : un site tiers ne peut pas la déclencher ;
 * connexions et échecs inscrits au journal d'audit, sans contenu.
@@ -44,7 +46,7 @@ CSRF_HEADER = "HTTP_X_OPS_CSRF"
 MIN_SECRET_LENGTH = 24
 MIN_ID_LENGTH = 4
 LOCK_KEY = "ecarnet:ops-portal:failures"
-LOCK_LIMIT = 20
+LOCK_LIMIT = 100
 LOCK_WINDOW_SECONDS = 15 * 60
 NOT_CONFIGURED_MESSAGE = "Le portail de surveillance n’est pas activé sur ce serveur. Posez ECARNET_OPS_PORTAL_ID et ECARNET_OPS_PORTAL_SECRET (24 caractères minimum), puis redémarrez le serveur."
 
@@ -142,10 +144,14 @@ class OpsLoginView(APIView):
         if not valid:
             try:
                 cache.add(LOCK_KEY, 0, timeout=LOCK_WINDOW_SECONDS)
-                cache.incr(LOCK_KEY)
+                count = cache.incr(LOCK_KEY)
             except ValueError:  # la clé a expiré entre les deux appels
                 cache.set(LOCK_KEY, 1, timeout=LOCK_WINDOW_SECONDS)
+                count = 1
             record_event(event_type="operations.portal.login_failed", actor=None, actor_role="ops_portal", metadata={"action": "login_failed"})
+            if count == LOCK_LIMIT:  # une seule fois par fenêtre : l'équipe voit qu'une attaque répartie est en cours
+                record_event(event_type="operations.portal.locked", actor=None, actor_role="ops_portal", metadata={"action": "locked"})
+                logger.warning("Portail de surveillance verrouillé : %d échecs en %d minutes.", LOCK_LIMIT, LOCK_WINDOW_SECONDS // 60)
             return Response({"success": False, "code": "invalid_credentials", "message": "Identifiant ou secret incorrect."}, status=status.HTTP_401_UNAUTHORIZED)
         cache.delete(LOCK_KEY)
         csrf = secrets.token_urlsafe(24)

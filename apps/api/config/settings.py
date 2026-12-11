@@ -22,8 +22,8 @@ INSTALLED_APPS = [
     "apps.establishments", "apps.professionals", "apps.audit", "apps.referrals", "apps.advertising", "apps.billing", "apps.attestations",
 ]
 MIDDLEWARE = [
-    "django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware", "apps.identity.middleware.AdminLoginThrottleMiddleware", "corsheaders.middleware.CorsMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware", "django.middleware.common.CommonMiddleware",
+    "django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware", "apps.identity.middleware.AdminLoginThrottleMiddleware", "apps.identity.middleware.ProxyChainDiagnosticMiddleware", "corsheaders.middleware.CorsMiddleware",
+    "apps.identity.middleware.SessionMiddlewareSkippingPolls", "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware", "apps.identity.middleware.PrivilegedIdleTimeoutMiddleware",
     "apps.identity.middleware.ForcePasswordChangeMiddleware", "apps.identity.middleware.ApiPrivateNoStoreMiddleware", "apps.identity.pilot.PilotFeatureMiddleware", "apps.identity.idempotency.IdempotencyMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware", "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -98,6 +98,8 @@ REST_FRAMEWORK = {
     "NUM_PROXIES": int(os.environ["DRF_NUM_PROXIES"]) if os.environ.get("DRF_NUM_PROXIES", "").isdigit() else (None if DEBUG else 1),
 }
 WEB_ORIGIN = os.environ.get("WEB_ORIGIN", "http://localhost:3000")
+# Diagnostic temporaire de la chaîne de proxys (audit A08) : journalise le NOMBRE de sauts, jamais les adresses. À laisser « false » hors vérification.
+ECARNET_LOG_PROXY_CHAIN = os.environ.get("ECARNET_LOG_PROXY_CHAIN", "false").strip().lower() == "true"
 ECARNET_QR_TTL_SECONDS = int(os.environ.get("ECARNET_QR_TTL_SECONDS", "300"))
 # Âge de la majorité civile pour les profils représentés (enfants) : 18 ans en Côte d'Ivoire (loi n° 2019-572 du 26 juin 2019, art. 1 :
 # est mineure la personne qui n'a pas atteint 18 ans accomplis). Modifiable par variable d'environnement ; une valeur vide ou non numérique

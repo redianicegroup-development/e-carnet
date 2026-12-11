@@ -53,7 +53,7 @@ test("les chemins de contexte des notifications restent statiques", () => {
 test("la cloche suit un pouls léger au lieu d’un rechargement toutes les minutes (08/11/2026)", () => {
   const bell = read("src/components/notifications/NotificationBell.tsx");
   assert.match(bell, /notifications\/pulse\//);
-  assert.match(bell, /POLL_INTERVAL_MS = 5_000/);
+  assert.match(bell, /POLL_INTERVAL_MS = 30_000/); // audit A04 : 5 s saturait l'API (2 appels de 0,7 à 1,5 s toutes les 5 s par personne)
   assert.doesNotMatch(bell, /REFRESH_INTERVAL_MS/); // plus de rechargement complet toutes les 60 s
   // Le pouls ne recharge la boîte que si le résumé a changé ; l'écran caché ou hors ligne ne consomme rien.
   assert.match(bell, /pulseSignature/);

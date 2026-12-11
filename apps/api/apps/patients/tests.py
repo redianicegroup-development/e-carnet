@@ -160,7 +160,7 @@ class PatientOwnedDataTests(TestCase):
         self.assertNotIn("Implant fictif", str(public))
         self.assertNotIn("Intervention fictive", str(public))
 
-    def test_emergency_qr_is_static_reads_the_carnet_live_and_can_only_be_switched_off(self):
+    def test_emergency_qr_reads_the_carnet_live_and_a_reactivation_issues_a_new_token(self):
         self.client.force_authenticate(self.a)
         self.declare("blood_group", "AB+")
         self.declare("allergy", "Pénicilline", "Réaction cutanée")
@@ -199,21 +199,24 @@ class PatientOwnedDataTests(TestCase):
         live = self.client.get(f"/api/v1/patient/emergency-card/qr/{first_token}/").data["data"]
         self.assertEqual((live["city"], live["contact_name"], live["contact_phone"]), ("Bouaké", "Autre contact", "+225 11 11 11 11"))
 
-        # Plus de renouvellement : le QR est unique et statique.
+        # Pas de renouvellement à la demande (POST refusé) : le jeton ne change que par une réactivation.
         self.client.force_authenticate(self.a)
         self.assertEqual(self.client.post("/api/v1/patient/emergency-card/", {}, format="json").status_code, 405)
         self.assertEqual(self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"], first_token)
 
-        # Couper le QR le rend muet ; le rallumer redonne exactement le même QR.
+        # Couper le QR le rend muet ; le rallumer émet un NOUVEAU QR, l'ancien ne redevient jamais valable (audit A02).
         self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": False}, format="json")
         self.assertEqual(self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"], "")
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get(f"/api/v1/patient/emergency-card/qr/{first_token}/").status_code, 404)
         self.client.force_authenticate(self.a)
         self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": True}, format="json")
-        self.assertEqual(self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"], first_token)
+        second_token = self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"]
+        self.assertTrue(second_token)
+        self.assertNotEqual(second_token, first_token)
         self.client.force_authenticate(None)
-        self.assertEqual(self.client.get(f"/api/v1/patient/emergency-card/qr/{first_token}/").status_code, 200)
+        self.assertEqual(self.client.get(f"/api/v1/patient/emergency-card/qr/{first_token}/").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/v1/patient/emergency-card/qr/{second_token}/").status_code, 200)
         self.assertFalse(AuditEvent.objects.filter(event_type="patient.emergency_card.qr_rotated").exists())
 
     def test_city_and_emergency_contact_are_carnet_declarations_with_one_active_value(self):

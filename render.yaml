@@ -83,6 +83,12 @@ services:
         value: "300"
       - key: ECARNET_SESSION_AGE_SECONDS
         value: "604800"
+      # Audit A08 : vérifier DRF_NUM_PROXIES. Mettre « true » dix minutes, ouvrir le site, lire les lignes « ecarnet.proxy_chain » du journal :
+      # hops=2 avec trusted=1 et picked=last_hop => tous les visiteurs partagent l'IP de Vercel : définir DRF_NUM_PROXIES=2. Puis remettre « false ».
+      - key: ECARNET_LOG_PROXY_CHAIN
+        value: "false"
+      # Audit A09 : à définir dans le tableau de bord Render (valeur secrète, jamais dans ce fichier) : DJANGO_ADMIN_PATH, un chemin non évident
+      # pour la console d'administration. Tant qu'il manque, le démarrage affiche l'avertissement ecarnet.W001.
       - key: ECARNET_PRIVILEGED_IDLE_SECONDS
         value: "1800"
       # A8 non tranché : accès clinique administratif fermé en configuration de référence.

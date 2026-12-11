@@ -184,10 +184,18 @@ class RecoverySetupSerializer(serializers.Serializer):
     question = serializers.CharField(max_length=200, trim_whitespace=True)
     answer = serializers.CharField(max_length=200, write_only=True, trim_whitespace=True)
 
+    def validate_question(self, value):
+        # Liste fermée (audit A07 a) : une question libre se distinguait du leurre de la récupération, donc prouvait que le compte existe.
+        from .recovery import PRESET_QUESTIONS
+        value = value.strip()
+        if value not in PRESET_QUESTIONS:
+            raise serializers.ValidationError("Choisissez l’une des questions proposées.")
+        return value
+
     def validate(self, attrs):
         answer = " ".join(attrs["answer"].split())
         if not attrs["question"].strip():
-            raise serializers.ValidationError({"question": "Choisissez ou saisissez une question."})
+            raise serializers.ValidationError({"question": "Choisissez une question."})
         if not answer:
             raise serializers.ValidationError({"answer": "Saisissez une réponse."})
         attrs["question"] = attrs["question"].strip()

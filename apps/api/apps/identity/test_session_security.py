@@ -41,6 +41,42 @@ class PrivilegedIdleTimeoutTests(TestCase):
         with LATER(20 * 60):
             self.assertEqual(browser.get("/api/v1/identity/me/").status_code, 200)
 
+    def test_the_establishment_bell_poll_does_not_keep_a_session_alive(self):
+        """Audit N1 : le sondage de la cloche d'établissement relançait l'horloge d'inactivité, donc un onglet resté ouvert ne se fermait jamais."""
+        browser = Client()
+        browser.force_login(make_user("pro-bell", "establishment"))
+        browser.get("/api/v1/identity/me/")
+        with LATER(20 * 60):
+            browser.get("/api/v1/establishments/notifications/pulse/")
+        with LATER(31 * 60):
+            idle = browser.get("/api/v1/identity/me/")
+        self.assertEqual(idle.status_code, 401)
+        self.assertEqual(idle.json()["code"], "session_idle")
+
+    def test_the_patient_bell_poll_does_not_keep_a_professional_session_alive(self):
+        browser = Client()
+        browser.force_login(make_user("pro-patient-bell", "professional"))
+        browser.get("/api/v1/identity/me/")
+        with LATER(20 * 60):
+            browser.get("/api/v1/patient/care/notifications/pulse/")
+        with LATER(31 * 60):
+            self.assertEqual(browser.get("/api/v1/identity/me/").status_code, 401)
+
+    def test_a_poll_does_not_rewrite_the_session_but_a_real_request_does(self):
+        """Audit A04 : un pouls ne réécrit pas la session en base (la session glissante de 7 jours reste servie par les vraies requêtes)."""
+        from django.contrib.sessions.models import Session
+
+        browser = Client()
+        browser.force_login(make_user("patient-poll", "patient"))
+        browser.get("/api/v1/identity/me/")
+        key = browser.cookies["sessionid"].value
+        written = Session.objects.get(pk=key).expire_date
+        browser.get("/api/v1/patient/care/notifications/pulse/")
+        browser.get("/api/v1/establishments/notifications/pulse/")
+        self.assertEqual(Session.objects.get(pk=key).expire_date, written)
+        browser.get("/api/v1/identity/me/")
+        self.assertGreater(Session.objects.get(pk=key).expire_date, written)
+
     def test_a_patient_is_not_subject_to_the_short_limit(self):
         browser = Client()
         browser.force_login(make_user("patient", "patient"))

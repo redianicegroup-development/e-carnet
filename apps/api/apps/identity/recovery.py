@@ -52,6 +52,14 @@ PRESET_QUESTIONS = (
 _DUMMY_HASH = make_password("ecarnet-recovery-timing-equalizer")
 
 
+def spend_password_hash_time(password: str) -> None:
+    """Dépense le temps d'un vrai contrôle de mot de passe quand il n'y a pas de compte à contrôler (audit A07 b).
+
+    Sans cela, une adresse inconnue répondait nettement plus vite qu'un compte réel (Argon2 est lent exprès) : le temps de
+    réponse suffisait à savoir si une adresse était inscrite."""
+    check_password(str(password), _DUMMY_HASH)
+
+
 def normalize_answer(value: str) -> str:
     """Même normalisation qu'à l'enregistrement (RecoverySetupSerializer + casefold) : espaces et casse ne comptent pas."""
     return " ".join(str(value).split()).casefold()

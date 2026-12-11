@@ -191,7 +191,8 @@ class ClinicalDeclaration(models.Model):
 class PatientEmergencyCard(models.Model):
     """Carte d’urgence facultative, publiée uniquement par QR à la demande du patient.
 
-    Le QR est unique et statique : il ne change jamais (`qr_version` n’est plus incrémenté). Il ne contient aucune donnée,
+    `qr_version` est incrémenté à chaque réactivation (audit A02), donc un QR coupé ne peut jamais redevenir valable : l’ancien
+    jeton reste mort et la réactivation en émet un nouveau. Le QR ne contient aucune donnée,
     seulement l’identifiant de la carte signé ; ce que le scan affiche est lu en direct dans le carnet, donc toute mise à
     jour est immédiate. La ville et le contact d’urgence sont des déclarations du carnet (`city`, `emergency_contact`) ;
     `city`, `contact_name`, `contact_phone` et `offline_declaration_ids` ci-dessous sont des colonnes héritées, conservées

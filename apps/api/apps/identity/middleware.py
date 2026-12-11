@@ -1,9 +1,12 @@
+import logging
 import time
 
 from django.conf import settings
 from django.contrib.auth import logout
+from django.contrib.sessions.middleware import SessionMiddleware
 from django.core.cache import cache
 from django.http import HttpResponse, JsonResponse
+from django.utils.cache import patch_vary_headers
 
 LIMIT = 10
 WINDOW_SECONDS = 15 * 60
@@ -18,6 +21,31 @@ def client_ip(request):
         if addresses:
             return addresses[-min(proxies, len(addresses))]
     return request.META.get("REMOTE_ADDR", "unknown")
+
+
+PROXY_CHAIN_LOGGER = logging.getLogger("ecarnet.proxy_chain")
+PROXY_CHAIN_MAX_LINES = 30  # par processus : assez pour lire la chaîne, trop peu pour remplir les journaux
+
+
+class ProxyChainDiagnosticMiddleware:
+    """Audit A08 : permet de vérifier en dix minutes si `DRF_NUM_PROXIES` correspond au trajet réel (navigateur, Vercel, Render).
+
+    Avec `ECARNET_LOG_PROXY_CHAIN=true`, écrit quelques lignes `hops=… trusted=… picked=…` : le nombre d'adresses dans
+    `X-Forwarded-For`, le réglage actuel, et si l'adresse retenue est la dernière du chemin (donc probablement celle de
+    Vercel, partagée par tous les visiteurs). Aucune adresse n'est écrite. Désactivé par défaut, sans effet sur la réponse."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self.lines = 0
+
+    def __call__(self, request):
+        if getattr(settings, "ECARNET_LOG_PROXY_CHAIN", False) and self.lines < PROXY_CHAIN_MAX_LINES and request.path.startswith("/api/") and not request.path.startswith("/api/v1/health/"):
+            self.lines += 1
+            forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+            hops = len([item for item in forwarded.split(",") if item.strip()])
+            picked_is_last = hops > 0 and client_ip(request) == forwarded.split(",")[-1].strip()
+            PROXY_CHAIN_LOGGER.warning("hops=%d trusted=%s picked=%s", hops, settings.REST_FRAMEWORK.get("NUM_PROXIES"), "last_hop" if picked_is_last else "earlier_hop")
+        return self.get_response(request)
 
 
 class AdminLoginThrottleMiddleware:
@@ -100,10 +128,34 @@ class ApiPrivateNoStoreMiddleware:
         return response
 
 
-# Chemins qui ne comptent pas comme une activité de la personne : sondes, jeton CSRF, compteurs de visite.
-IDLE_EXEMPT_PREFIXES = ("/api/v1/health/", "/api/v1/csrf/", "/api/v1/identity/analytics/", "/api/v1/patient/care/notifications/pulse/")
+# Chemins qui ne comptent pas comme une activité de la personne : sondes, jeton CSRF, compteurs de visite, et les deux
+# « pouls » de la cloche (patient et établissement). Le pouls de l'établissement manquait (audit N1) : il relançait l'horloge
+# toutes les quelques secondes, donc un onglet professionnel resté ouvert ne se déconnectait jamais après inactivité.
+IDLE_EXEMPT_PREFIXES = (
+    "/api/v1/health/",
+    "/api/v1/csrf/",
+    "/api/v1/identity/analytics/",
+    "/api/v1/patient/care/notifications/pulse/",
+    "/api/v1/establishments/notifications/pulse/",
+)
 SESSION_LAST_SEEN_KEY = "last_seen_at"
 IDLE_TIMEOUT_MESSAGE = "Votre session a expiré après une période d’inactivité. Reconnectez-vous."
+
+
+class SessionMiddlewareSkippingPolls(SessionMiddleware):
+    """Comme SessionMiddleware, sans réécrire la session en base pour un simple sondage (audit A04).
+
+    `SESSION_SAVE_EVERY_REQUEST` (session glissante de 7 jours) réécrivait la session à chaque pouls de la cloche, soit des
+    dizaines d'écritures par minute et par personne. Les chemins exemptés ne sont pas une activité : ils ne prolongent donc
+    ni le délai d'inactivité ni la durée de la session, et ne l'écrivent que si elle a vraiment changé."""
+
+    def process_response(self, request, response):
+        session = getattr(request, "session", None)
+        if session is not None and request.path.startswith(IDLE_EXEMPT_PREFIXES) and not session.modified:
+            if session.accessed:
+                patch_vary_headers(response, ("Cookie",))
+            return response
+        return super().process_response(request, response)
 
 
 class PrivilegedIdleTimeoutMiddleware:

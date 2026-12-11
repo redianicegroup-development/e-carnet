@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import logging
 import uuid
 from datetime import date, timedelta
 from django.conf import settings
@@ -11,6 +12,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from apps.audit.models import AuditEvent
 from apps.audit.services import record_event
 from apps.establishments.models import EstablishmentRecordOpening, EstablishmentRecordOpeningClosure
 from apps.identity.throttles import IpScopedThrottle, WriteScopedThrottle
@@ -613,6 +615,9 @@ class DeclarationDetailView(APIView):
         return Response({"success": True, "data": {"id": str(item.id), "status": item.status}})
 
 
+logger = logging.getLogger(__name__)
+
+
 def qr_signature(card_id, version):
     message = f"ecarnet-emergency-v1:{card_id}:{version}".encode()
     return hmac.new(settings.SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()
@@ -660,9 +665,50 @@ def emergency_card_data(card, *, public=False):
     if not public:
         data.update({
             "qr_enabled": card.qr_enabled,
-            # Unique et statique : la version ne change plus jamais, le jeton non plus.
+            # Le jeton change à chaque réactivation (qr_version) : un ancien jeton ne redevient jamais valable.
             "qr_token": f"{card.id}.{card.qr_version}.{qr_signature(card.id, card.qr_version)}" if card.qr_enabled else "",
         })
+        data.update(emergency_card_read_summary(card))
+    return data
+
+
+QR_READ_EVENT = "emergency_card.qr_read"
+QR_READ_WINDOW_DAYS = 30
+
+
+def emergency_card_read_summary(card):
+    """Ce que le titulaire voit des lectures publiques de son QR : combien de fois et quand pour la dernière fois (audit A02)."""
+    reads = AuditEvent.objects.filter(patient=card.patient, event_type=QR_READ_EVENT)
+    since = timezone.now() - timedelta(days=QR_READ_WINDOW_DAYS)
+    last = reads.order_by("-created_at").values_list("created_at", flat=True).first()
+    return {
+        "qr_reads_30d": reads.filter(created_at__gte=since).count(),
+        "qr_last_read_at": last.isoformat() if last else None,
+    }
+
+
+def record_public_qr_read(card):
+    """Journalise la lecture publique sans jamais empêcher la lecture : en urgence, la carte prime sur le journal.
+
+    Pas d'alerte au patient (décision PAT-20) : seulement une trace qu'il peut consulter."""
+    try:
+        with transaction.atomic():
+            record_event(
+                event_type=QR_READ_EVENT,
+                actor=None,
+                actor_role="public",
+                patient=card.patient,
+                metadata={"action": "read", "method": "qr_scan", "resource_type": "emergency_card", "resource_id": str(card.id)},
+            )
+    except Exception:  # noqa: BLE001 - le journal est indisponible : on sert quand même la carte
+        logger.exception("Journal de lecture du QR d'urgence indisponible.")
+
+
+def hide_qr_from_delegate(request, data):
+    """Un proche délégué voit la carte, jamais le jeton du QR ni ses lectures (le jeton ouvre la carte sans connexion)."""
+    if getattr(getattr(request, "patient_access", None), "mode", None) == "delegate":
+        for key in ("qr_token", "qr_enabled", "qr_reads_30d", "qr_last_read_at"):
+            data.pop(key, None)
     return data
 
 
@@ -672,11 +718,7 @@ class PatientEmergencyCardView(APIView):
 
     def get(self, request):
         card, _ = PatientEmergencyCard.objects.get_or_create(patient=profile_for(request.user, request, scope="emergency_card"))
-        data = emergency_card_data(card)
-        if getattr(getattr(request, "patient_access", None), "mode", None) == "delegate":
-            data.pop("qr_token", None)
-            data.pop("qr_enabled", None)
-        return Response({"success": True, "data": data})
+        return Response({"success": True, "data": hide_qr_from_delegate(request, emergency_card_data(card))})
 
     def patch(self, request):
         # Une ancienne version de l’application (PWA en cache) peut encore envoyer ces champs : mieux vaut refuser que les ignorer en silence.
@@ -693,7 +735,7 @@ class PatientEmergencyCardView(APIView):
             patient=card.patient,
             metadata={"action": "updated", "scope": sorted(serializer.validated_data.keys()), "resource_type": "emergency_card", "resource_id": str(card.id)},
         )
-        return Response({"success": True, "data": emergency_card_data(card)})
+        return Response({"success": True, "data": hide_qr_from_delegate(request, emergency_card_data(card))})
 
 
 class EmergencyCardQrView(APIView):
@@ -711,7 +753,9 @@ class EmergencyCardQrView(APIView):
         card = PatientEmergencyCard.objects.select_related("patient").filter(pk=card_id, qr_enabled=True, qr_version=version).first()
         if not card or not hmac.compare_digest(signature, qr_signature(card.id, version)):
             return Response({"success": False, "message": "Cette carte d’urgence n’est pas disponible."}, status=status.HTTP_404_NOT_FOUND)
-        # Carte publique : ce sont des déclarations du patient, confirmées ou non par un médecin. Sa consultation ne déclenche aucune alerte (décision PAT-20).
+        # Carte publique : ce sont des déclarations du patient, confirmées ou non par un médecin. Sa consultation ne déclenche aucune alerte (décision PAT-20),
+        # mais elle laisse une trace que le titulaire retrouve dans sa carte (nombre de lectures, dernière lecture).
+        record_public_qr_read(card)
         response = Response({"success": True, "data": emergency_card_data(card, public=True)})
         response["Cache-Control"] = "private, no-store, max-age=0"
         response["X-Robots-Tag"] = "noindex, nofollow, noarchive"

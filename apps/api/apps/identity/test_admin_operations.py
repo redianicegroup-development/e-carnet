@@ -138,6 +138,19 @@ class AdminOperationsTests(TestCase):
         locked = portal_login(APIClient(REMOTE_ADDR="10.9.9.9"))
         self.assertEqual((locked.status_code, locked.data["code"]), (429, "locked"))
 
+    def test_a_few_failures_from_other_addresses_do_not_close_the_portal_to_the_team(self):
+        """Audit A09 : avec un verrou général à 20, quelques essais venus de partout fermaient le portail pendant un incident."""
+        from .ops_portal import LOCK_LIMIT
+        for index in range(LOCK_LIMIT // 2):
+            portal_login(APIClient(REMOTE_ADDR=f"10.2.{index // 200}.{index % 200 + 1}"), "exploitation", "mauvais-secret")
+        self.assertEqual(portal_login(APIClient(REMOTE_ADDR="10.8.8.8")).status_code, 200)
+
+    def test_the_global_lock_leaves_one_audit_event_when_it_closes(self):
+        from .ops_portal import LOCK_LIMIT
+        for index in range(LOCK_LIMIT + 3):
+            portal_login(APIClient(REMOTE_ADDR=f"10.3.{index // 200}.{index % 200 + 1}"), "exploitation", "mauvais-secret")
+        self.assertEqual(AuditEvent.objects.filter(event_type="operations.portal.locked").count(), 1)
+
     def test_one_address_is_throttled_after_a_few_attempts(self):
         client = APIClient(REMOTE_ADDR="10.7.7.7")
         statuses = [portal_login(client, "exploitation", "mauvais-secret").status_code for _ in range(8)]

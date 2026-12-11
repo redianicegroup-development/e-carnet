@@ -26,8 +26,9 @@ type Tab = "new" | "all";
 const PATIENT_ENDPOINTS = { base: "/api/v1/patient/care/notifications/", inbox: "/api/v1/patient/care/notifications/inbox/", pulse: "/api/v1/patient/care/notifications/pulse/" };
 const ACCOUNT_ENDPOINTS = { base: "/api/v1/establishments/notifications/", inbox: "/api/v1/establishments/notifications/inbox/", pulse: "/api/v1/establishments/notifications/pulse/" };
 /* « Temps réel » : le serveur (gunicorn sur Render) ne tient pas de connexion ouverte ; la cloche interroge donc un pouls de quelques octets
-   toutes les 5 s tant que l'écran est visible et en ligne, et ne recharge la boîte que si ce pouls change. Un push reçu la réveille aussitôt. */
-const POLL_INTERVAL_MS = 5_000;
+   toutes les 30 s tant que l'écran est visible et en ligne (audit A04 : 5 s coûtait 0,7 à 1,5 s de serveur par appel), et ne recharge la boîte que si ce
+   pouls change. Un push reçu, le retour sur l'onglet ou sur le réseau la réveillent aussitôt : 30 s ne retarde donc que le cas sans push. */
+const POLL_INTERVAL_MS = 30_000;
 const POLL_MAX_BACKOFF_MS = 60_000;
 const CONFIRM_CLEAR_MS = 4_000;
 const PANEL_MAX_WIDTH = SIDEBAR_POPOVER_MAX_WIDTH; // même largeur que le menu du compte de la barre latérale

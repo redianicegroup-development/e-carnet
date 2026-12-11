@@ -9,7 +9,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import HttpResponse, Http404
 from django.db import transaction
-from .recovery import GENERIC_FAILURE, attempt_status, question_for, reset_password_with_answer, validate_new_password, verify_recovery_answer
+from .recovery import GENERIC_FAILURE, attempt_status, question_for, reset_password_with_answer, spend_password_hash_time, validate_new_password, verify_recovery_answer
 from .throttles import IpScopedThrottle, LoginEmailThrottle, RecoveryEmailThrottle
 from .temporary_password import TEMPORARY_PASSWORD_TTL, mark_temporary_login, temporary_login_is_fresh, temporary_password_expired
 from rest_framework import status
@@ -54,6 +54,9 @@ class LoginView(APIView):
         if candidate is not None and not candidate.is_active:
             lift_expired_suspension(candidate)
         user = authenticate(request, username=candidate.get_username(), password=serializer.validated_data["password"]) if candidate else None
+        if candidate is None:
+            # Aucun compte (ou adresse ambiguë) : même durée de calcul qu'avec un vrai compte, pour ne pas révéler qui est inscrit (audit A07 b).
+            spend_password_hash_time(serializer.validated_data["password"])
         # Compte fermé (suspendu par la personne ou désactivé par l'équipe) : Django refuse la connexion. Si la personne vient de saisir son bon
         # mot de passe, on lui dit POURQUOI ; sinon la réponse reste le simple « incorrect » (rien n'est révélé à qui ne le connaît pas).
         if candidate is not None and user is None and not candidate.is_active and candidate.check_password(serializer.validated_data["password"]):

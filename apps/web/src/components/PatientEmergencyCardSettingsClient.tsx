@@ -27,6 +27,9 @@ type EmergencyCard = {
   contact_phone: string;
   qr_enabled: boolean;
   qr_token: string;
+  /** Lectures publiques du QR (audit A02) : le titulaire sait si son QR est ouvert par d’autres. */
+  qr_reads_30d?: number;
+  qr_last_read_at?: string | null;
   updated_at: string;
 };
 const EMPTY: EmergencyCard = { first_name: "", last_name: "", city: "", blood_group: "", height_cm: "", weight_kg: "", allergies: [], treatments: [], contact_name: "", contact_phone: "", qr_enabled: false, qr_token: "", updated_at: "" };
@@ -34,6 +37,13 @@ const EMPTY: EmergencyCard = { first_name: "", last_name: "", city: "", blood_gr
 /* « Ma carte d’urgence » (patient) ou « Ma carte professionnelle » (professionnel) : section de carte virtuelle repliable et téléchargement.
    Rien ne se modifie ici : ville, contact d’urgence, groupe sanguin et allergies sont des déclarations du carnet.
    Le QR public de la carte n'est plus proposé (décision produit 13/11/2026) : seul un QR déjà actif peut encore être désactivé, jamais activé. */
+function qrReadsLabel(count: number | undefined, last: string | null | undefined) {
+  if (!count) return "Aucune lecture de ce QR ces 30 derniers jours.";
+  const when = last ? new Date(last).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "";
+  const times = count === 1 ? "1 fois" : `${count} fois`;
+  return `Ce QR a été lu ${times} ces 30 derniers jours${when ? ` (dernière lecture : ${when})` : ""}. Si ce n’est pas vous, désactivez-le.`;
+}
+
 export function PatientEmergencyCardSettingsClient({ variant = "patient", profile = null }: { variant?: "patient" | "professional"; profile?: PatientProfileEntry | null }) {
   const professional = variant === "professional";
   const child = profile; // profil d'enfant ouvert : la carte est la sienne, avec ses initiales (ni la photo ni la profession du titulaire)
@@ -107,6 +117,7 @@ export function PatientEmergencyCardSettingsClient({ variant = "patient", profil
       {publicUrl && <aside className="patient-dossier__qr" aria-labelledby="home-qr-title">
         <h3 id="home-qr-title">QR public encore actif</h3>
         <p className="muted">Le QR de la carte n’est plus proposé. Celui que vous aviez activé donne encore accès à votre carte sans connexion : désactivez-le.</p>
+        <p className="muted" data-testid="qr-reads">{qrReadsLabel(card.qr_reads_30d, card.qr_last_read_at)}</p>
         <button className="button small" type="button" disabled={qrBusy} onClick={() => void disableQr()}>{qrBusy ? "Mise à jour…" : "Désactiver le QR"}</button>
         {qrMessage && <p className="notice" role="status" aria-live="polite">{qrMessage}</p>}
       </aside>}

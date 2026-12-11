@@ -33,7 +33,11 @@ class TrustedContactDelegationTests(TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.delegate_client.get(path).status_code, 403)
         self.assertEqual(self.delegate_client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": True}, format="json").status_code, 403)
-        self.assertFalse(self.delegate_client.get("/api/v1/patient/emergency-card/").data["data"].get("qr_token"))
+        delegate_card = self.delegate_client.get("/api/v1/patient/emergency-card/").data["data"]
+        self.assertFalse(delegate_card.get("qr_token"))
+        # Le délégué ne voit ni le jeton ni les lectures du QR (audit A02).
+        self.assertNotIn("qr_reads_30d", delegate_card)
+        self.assertNotIn("qr_last_read_at", delegate_card)
         self.assertTrue(AuditEvent.objects.filter(event_type="delegation.accessed", actor=self.delegate, patient=self.profile).exists())
         self.assertEqual(PatientNotification.objects.filter(kind="delegation.accessed", patient=self.profile).count(), 1)
         self.assertEqual(self.owner_client.post(f"/api/v1/patient/delegations/{delegation.id}/revoke/").status_code, 200)

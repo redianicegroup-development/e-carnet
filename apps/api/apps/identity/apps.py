@@ -17,4 +17,5 @@ class IdentityConfig(AppConfig):
     name = "apps.identity"
 
     def ready(self):
+        from . import checks  # noqa: F401 - enregistre les vérifications de démarrage
         post_migrate.connect(create_cache_table, sender=self, dispatch_uid="ecarnet.create_cache_table")
