@@ -5,18 +5,63 @@ import { EMERGENCY_CARD_MAX_AGE_MS, isExpired } from "./offline-policy";
  * Copie locale de la carte d'urgence ouverte par QR (`/urgence/<token>`), sur l'appareil de celui qui la consulte.
  * Durée : 24 h, puis la copie est SUPPRIMÉE (et pas seulement ignorée). Elle l'est aussi dès que le serveur répond que le QR
  * n'existe plus (404/410), et à chaque ouverture d'une carte pour toutes les copies périmées.
+ *
+ * Audit A12 : la copie n'est plus en clair et ne contient plus le jeton. L'enregistrement est repéré par une empreinte du jeton
+ * (SHA-256, d'un autre libellé que la clé) et la carte est chiffrée en AES-GCM avec une clé dérivée du jeton : sur un poste partagé,
+ * lire la base ne donne ni la carte ni de quoi ouvrir le QR. Sans WebCrypto (contexte non sécurisé), rien n'est gardé.
+ * Un ancien enregistrement en clair est supprimé à la mise à niveau de la base (version 2).
  */
 const DB_NAME = "ecarnet-public-emergency-v1";
+const DB_VERSION = 2;
 const STORE_NAME = "cards";
 
-type CachedCard = { token: string; data: EmergencyCardView; cachedAt: string };
+type CachedCard = { id: string; iv: string; payload: string; cachedAt: string };
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+function cryptoApi(): SubtleCrypto | null {
+  const api = (globalThis as { crypto?: Crypto }).crypto;
+  return api?.subtle ?? null;
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary);
+}
+
+function fromBase64(value: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+async function digest(subtle: SubtleCrypto, label: string, token: string): Promise<ArrayBuffer> {
+  return subtle.digest("SHA-256", encoder.encode(`ecarnet.emergency-offline.${label}:${token}`));
+}
+
+/** Identifiant de l'enregistrement : une empreinte, d'où l'on ne retrouve pas le jeton. */
+async function recordId(subtle: SubtleCrypto, token: string): Promise<string> {
+  return Array.from(new Uint8Array(await digest(subtle, "id", token)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** Clé de chiffrement dérivée du jeton : sans lui, la copie est illisible. */
+async function cardKey(subtle: SubtleCrypto, token: string): Promise<CryptoKey> {
+  return subtle.importKey("raw", await digest(subtle, "key", token), "AES-GCM", false, ["encrypt", "decrypt"]);
+}
 
 function openDb(): Promise<IDBDatabase | null> {
   if (typeof window === "undefined" || !("indexedDB" in window)) return Promise.resolve(null);
   return new Promise((resolve) => {
     let request: IDBOpenDBRequest;
-    try { request = indexedDB.open(DB_NAME, 1); } catch { resolve(null); return; }
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME, { keyPath: "token" });
+    try { request = indexedDB.open(DB_NAME, DB_VERSION); } catch { resolve(null); return; }
+    request.onupgradeneeded = () => {
+      // Version 1 : copies en clair, repérées par le jeton. On les supprime, puis on repart sur le format chiffré.
+      if (request.result.objectStoreNames.contains(STORE_NAME)) request.result.deleteObjectStore(STORE_NAME);
+      request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+    };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => resolve(null);
   });
@@ -39,13 +84,24 @@ async function inTransaction(mode: IDBTransactionMode, work: (store: IDBObjectSt
   return ok;
 }
 
-export async function cacheEmergencyCard(token: string, data: EmergencyCardView): Promise<void> {
-  await inTransaction("readwrite", (store) => { store.put({ token, data, cachedAt: new Date().toISOString() } satisfies CachedCard); });
+export async function cacheEmergencyCard(token: string, data: EmergencyCardView, now: number = Date.now()): Promise<void> {
+  const subtle = cryptoApi();
+  if (!subtle) return; // pas de chiffrement possible : mieux vaut ne rien garder qu'une copie lisible
+  try {
+    const id = await recordId(subtle, token);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cipher = await subtle.encrypt({ name: "AES-GCM", iv, additionalData: encoder.encode(id) }, await cardKey(subtle, token), encoder.encode(JSON.stringify(data)));
+    const row: CachedCard = { id, iv: toBase64(iv), payload: toBase64(new Uint8Array(cipher)), cachedAt: new Date(now).toISOString() };
+    await inTransaction("readwrite", (store) => { store.put(row); });
+  } catch { /* chiffrement impossible : aucune copie */ }
 }
 
 /** Le QR n'existe plus ou a été renouvelé : la copie ne doit plus jamais être affichée. */
 export async function forgetEmergencyCard(token: string): Promise<void> {
-  await inTransaction("readwrite", (store) => { store.delete(token); });
+  const subtle = cryptoApi();
+  if (!subtle) return;
+  const id = await recordId(subtle, token);
+  await inTransaction("readwrite", (store) => { store.delete(id); });
 }
 
 /** Supprime toutes les copies de plus de 24 h (aucune n'est affichable, autant ne pas les garder). */
@@ -62,11 +118,14 @@ export async function purgeExpiredEmergencyCards(now: number = Date.now()): Prom
 }
 
 export async function readCachedEmergencyCard(token: string, now: number = Date.now()): Promise<{ data: EmergencyCardView; cachedAt: string } | null> {
+  const subtle = cryptoApi();
+  if (!subtle) return null;
+  const id = await recordId(subtle, token);
   const db = await openDb();
   if (!db) return null;
   const cached = await new Promise<CachedCard | null>((resolve) => {
     try {
-      const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(token);
+      const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(id);
       request.onsuccess = () => resolve((request.result as CachedCard | undefined) ?? null);
       request.onerror = () => resolve(null);
     } catch { resolve(null); }
@@ -77,7 +136,13 @@ export async function readCachedEmergencyCard(token: string, now: number = Date.
     await forgetEmergencyCard(token);
     return null;
   }
-  return { data: cached.data, cachedAt: cached.cachedAt };
+  try {
+    const plain = await subtle.decrypt({ name: "AES-GCM", iv: fromBase64(cached.iv), additionalData: encoder.encode(id) }, await cardKey(subtle, token), fromBase64(cached.payload));
+    return { data: JSON.parse(decoder.decode(plain)) as EmergencyCardView, cachedAt: cached.cachedAt };
+  } catch {
+    await forgetEmergencyCard(token); // altérée ou d'une autre clé : on ne la montre pas et on ne la garde pas
+    return null;
+  }
 }
 
 /**

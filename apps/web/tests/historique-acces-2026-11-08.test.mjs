@@ -114,14 +114,12 @@ test("accueil patient : la carte « Réessayer » est retirée, l'écran se rech
   assert.match(home, /window\.addEventListener\("online", reloadWhenBack\)/);
 });
 
-test("côté professionnel : l'accès s'ouvre au scan, se termine à la demande, et les consultations montrent le patient", () => {
+test("côté professionnel : l'accès s'ouvre au scan, se termine à la demande, et la carte de consultation sait montrer le patient", () => {
   const access = read("src/components/ProfessionalAccessGrants.tsx");
   assert.match(access, /Terminer l’accès/);
   assert.match(access, /tone: "danger"/);
   assert.match(read("src/application/professional-access-grants.ts"), /access-grants\/\$\{grantId\}\/end\//);
-  const consultations = read("src/components/ProfessionalConsultations.tsx");
-  assert.match(consultations, /<ConsultationCard [^>]*showPatient/);
+  // 25/11/2026 : « Suivi » n'affiche plus l'historique signé ; la carte commune garde l'option showPatient (audit A13).
+  assert.doesNotMatch(read("src/components/ProfessionalConsultations.tsx"), /<ConsultationCard /);
   assert.match(read("src/components/consultation/ConsultationCard.tsx"), /<PersonAvatar src=\{item\.patient_avatar\} name=\{patientName\}/);
-  // La recherche couvre aussi le nom du patient (PRO-16 : filtre partagé, insensible aux accents).
-  assert.match(consultations, /matchesQuery\(\[item\.patient_name,/);
 });

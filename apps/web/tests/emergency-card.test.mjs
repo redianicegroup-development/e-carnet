@@ -29,7 +29,8 @@ test("les réglages portent la carte virtuelle (sans QR) et la carte professionn
   assert.match(settings, /downloadEmergencyCardPng\(shown, photo\)/);
   assert.match(settings, /Télécharger en PNG/);
   // « Ma carte virtuelle » ne porte plus qu'un lien : ville, contact et le reste se modifient dans les déclarations du carnet
-  assert.match(settings, /"\/patient\/carnet#carte-urgence"/);
+  // La carte se modifie sur sa page dédiée /patient/carnet/carte (l'ancienne ancre #carte-urgence a disparu : audit A13).
+  assert.match(settings, /"\/patient\/carnet\/carte"/);
   assert.match(settings, /"Modifier ma carte"/);
   assert.doesNotMatch(settings, /city: city|setCity|setContactName|setContactPhone|<input/);
   // Le QR public ne fait plus partie de l’accordéon de la carte : ni renouvellement ni panneau QR local.

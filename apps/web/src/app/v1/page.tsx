@@ -22,7 +22,7 @@ const limitations = [
   "Les données de santé réelles ne sont pas autorisées : le service reste en phase de test avec des données fictives.",
   "L’accès clinique des administrateurs d’établissement est désactivé par défaut ; les modèles d’environnement du dépôt le fixent à false. La décision juridique sur le rôle habilité et le parcours d’ouverture restent à valider.",
   "ETA-13 (plusieurs administrateurs avec rôles propriétaire/gestionnaire) n’est pas implémenté : le code conserve le modèle existant d’administrateur d’établissement.",
-  "La copie hors connexion des lectures d’API est chiffrée, mais la copie séparée de la carte d’urgence ouverte par QR est conservée jusqu’à 24 heures dans IndexedDB sans chiffrement applicatif. Utilisez cette carte uniquement sur un appareil de confiance.",
+  "La copie hors connexion des lectures d’API est chiffrée par une clé de l’appareil ; la copie séparée de la carte d’urgence ouverte par QR l’est par une clé tirée du QR et reste jusqu’à 24 heures dans IndexedDB, sans le jeton. Utilisez cette carte uniquement sur un appareil de confiance.",
   "Le mode faible débit PAT-21 et les essais avec cinq personnes sur de vrais appareils (dont une personne âgée) ne sont pas déclarés comme réalisés.",
   "Le déploiement, la recette staging, la validation indépendante de sécurité et les validations médicales/juridiques ne sont pas établis par la présence du code.",
 ];

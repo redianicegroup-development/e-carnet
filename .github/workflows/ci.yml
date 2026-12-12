@@ -81,8 +81,8 @@ jobs:
       - run: npm run test:e2e --workspace=@ecarnet/web
 
   # UX-03 : axe-core + contrôles du projet (contrastes mesurés, focus, cibles) sur les pages publiques, bloquant.
-  # Les espaces connectés (SPACES=patient,professionnel,etablissement avec les comptes A11Y_*) se lancent en recette :
-  # ils demandent l'API et des comptes de test.
+  # Les espaces connectés (SPACES=patient,professionnel,etablissement avec les comptes A11Y_*) sont audités chaque semaine par
+  # accessibility-spaces.yml, en recette : ils demandent l'API et des comptes de test (audit A14).
   accessibility:
     runs-on: ubuntu-latest
     name: Accessibilité (WCAG 2.2 AA)

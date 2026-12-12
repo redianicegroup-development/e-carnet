@@ -168,7 +168,8 @@ test("PRO-16 : le raccourci « / » ne vole jamais la saisie et n'existe que sur
 });
 
 test("PRO-16 : la barre de recherche est appliquée aux listes autorisées, sans aucune recherche globale de patients", () => {
-  for (const file of ["ProfessionalConsultations", "ProfessionalAgenda", "ProfessionalReferralsClient", "ProfessionalRecentPatients"]) {
+  // 25/11/2026 : ProfessionalConsultations n'a plus de liste de consultations signées, donc plus de barre de recherche (audit A13).
+  for (const file of ["ProfessionalAgenda", "ProfessionalReferralsClient", "ProfessionalRecentPatients"]) {
     const source = read(`src/components/${file}.tsx`);
     assert.match(source, /ListSearchBar/, `${file} utilise la barre partagée`);
   }
@@ -180,11 +181,8 @@ test("PRO-16 : la barre de recherche est appliquée aux listes autorisées, sans
   const walk = (dir) => readdirSync(dir).flatMap((name) => { const full = `${dir}/${name}`; return statSync(full).isDirectory() ? walk(full) : /\.(ts|tsx)$/.test(name) ? [full] : []; });
   const offenders = walk(new URL("src", root).pathname).filter((file) => /patients\/search|patient-search|search-patients|\/patients\/\?q=/.test(readFileSync(file, "utf8")));
   assert.deepEqual(offenders, []);
-  // Le champ de recherche de la liste des consultations garde son raccourci et ses libellés.
-  const consultations = read("src/components/ProfessionalConsultations.tsx");
-  assert.match(consultations, /shortcut/);
-  assert.match(consultations, /Rechercher patient, établissement ou motif/);
-  assert.match(consultations, /Aucune consultation ne correspond à cette recherche ou à ces filtres/);
+  // Le professionnel ne relit plus ses consultations signées après coup : pas de liste, donc pas de recherche, dans « Suivi ».
+  assert.doesNotMatch(read("src/components/ProfessionalConsultations.tsx"), /ListSearchBar|matchesQuery/);
 });
 
 // ---------------------------------------------------------------------------------------------------------------- PAT-20

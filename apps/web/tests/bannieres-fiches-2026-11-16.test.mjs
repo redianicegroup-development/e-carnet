@@ -26,10 +26,14 @@ test("photos et logos sont ronds et ouvrent une fiche en lecture seule", () => {
   assert.doesNotMatch(patientDetail, /allerg|vaccin|diagnos|ordonnance/i, "aucune donnée médicale dans la fiche patient reçu");
 });
 
-test("la bannière n'apparaît que sur les quatre accueils, avec la mention Sponsorisé et sans ciblage", () => {
-  // 05/12/2026 : elle était réservée à l'accueil patient (serveur ET écran) : « En ligne » mais invisible chez les professionnels, établissements et laboratoires.
+test("la bannière est montée une seule fois par la coquille des espaces, jamais sur les pages de santé, avec la mention Sponsorisé et sans ciblage", () => {
+  // Audit A13 : depuis le refactor de la coquille commune, aucun accueil ne monte la bannière lui-même ; SpaceShell la monte pour les quatre espaces
+  // et lib/ad-banner.ts (adAllowedOn + HEALTH_PAGES) l'écarte des pages de santé.
+  assert.match(read("components/shell/SpaceShell.tsx"), /<SpaceBanner space=\{space\} accountId=\{state\.account\.id\} \/>/);
+  assert.match(read("lib/ad-banner.ts"), /HEALTH_PAGES: Record<SpaceId, readonly string\[\]>/);
+  assert.match(read("components/SpaceBanner.tsx"), /adAllowedOn\(space, pathname \?\? ""\)/);
   for (const home of ["PatientHome", "ProfessionalHome", "EstablishmentConsole", "LaboratoryHome"]) {
-    assert.match(read(`components/${home}.tsx`), /<SpaceBanner \/>/, `${home} doit monter la bannière`);
+    assert.doesNotMatch(read(`components/${home}.tsx`), /<SpaceBanner/, `${home} ne monte plus la bannière lui-même`);
   }
   for (const medical of ["PatientCarnet", "PatientConsultations", "PatientHistory", "ProfessionalConsultations", "PatientEmergencyCard", "ProfessionalPatientDetail", "ProfessionalPatients"]) {
     try { assert.doesNotMatch(read(`components/${medical}.tsx`), /SpaceBanner/, `${medical} ne doit jamais afficher de bannière`); } catch (error) { if (error.code === "ENOENT") continue; throw error; }

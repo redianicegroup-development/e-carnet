@@ -1,0 +1,61 @@
+# Audit A14 : accessibilité des espaces connectés (patient, professionnel, établissement), en recette.
+# Le contrôle de la CI (job « accessibility » de ci.yml) ne couvre que les pages publiques ; ici le script parcourt aussi les écrans
+# connectés avec des comptes de test, pour les palettes et le focus masqué. Il tourne chaque lundi et à la demande.
+# Réglage à faire une fois dans GitHub (Settings > Secrets and variables > Actions) :
+#   variable  A11Y_BASE_URL            adresse de la recette (jamais la production), ex. https://recette.exemple.ci
+#   secrets   A11Y_PATIENT, A11Y_PROFESSIONNEL, A11Y_ETABLISSEMENT   au format « courriel:mot de passe », comptes de TEST
+# Sans ces réglages, le travail s'arrête avec un message clair (il n'échoue pas).
+name: Accessibilité des espaces connectés
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spaces:
+    runs-on: ubuntu-latest
+    name: Accessibilité (espaces connectés, recette)
+    env:
+      BASE_URL: ${{ vars.A11Y_BASE_URL }}
+      A11Y_PATIENT: ${{ secrets.A11Y_PATIENT }}
+      A11Y_PROFESSIONNEL: ${{ secrets.A11Y_PROFESSIONNEL }}
+      A11Y_ETABLISSEMENT: ${{ secrets.A11Y_ETABLISSEMENT }}
+    steps:
+      - name: Vérifier la configuration
+        id: config
+        run: |
+          if [ -z "$BASE_URL" ] || [ -z "$A11Y_PATIENT" ] || [ -z "$A11Y_PROFESSIONNEL" ] || [ -z "$A11Y_ETABLISSEMENT" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Audit des espaces connectés ignoré : A11Y_BASE_URL et les trois secrets A11Y_* ne sont pas tous définis."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.config.outputs.run == 'true'
+        run: npm ci
+      - if: steps.config.outputs.run == 'true'
+        run: npm install --no-save --no-package-lock axe-core@4.10.2
+      - if: steps.config.outputs.run == 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Audit axe (espaces connectés, toutes les palettes)
+        if: steps.config.outputs.run == 'true'
+        env:
+          SPACES: patient,professionnel,etablissement
+          A11Y_PALETTES: all
+          REPORT: reports/wcag-2.2-aa-spaces.json
+        run: node ops/accessibility-wcag-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.config.outputs.run == 'true'
+        with:
+          name: rapport-accessibilite-espaces
+          path: reports/wcag-2.2-aa-spaces.json

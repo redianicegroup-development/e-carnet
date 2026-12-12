@@ -76,8 +76,9 @@ test("paramètres : langue, partage et version dans les trois espaces ; la déco
   assert.match(read("src/components/LogoutAllSetting.tsx"), /confirm\(/);
 });
 
-test("historique des consultations : une seule carte dans les trois espaces, qui ne déborde pas à droite", () => {
-  for (const [file, pattern] of [["PatientConsultations", /<ConsultationCard /], ["ProfessionalConsultations", /<ConsultationCard [^>]*showPatient/], ["EstablishmentPatientRecords", /<ConsultationCard [^>]*sealImages=\{false\}/]]) {
+test("historique des consultations : une seule carte dans les espaces qui en ont un (patient, établissement), qui ne déborde pas à droite", () => {
+  // 25/11/2026 : l'espace professionnel n'a plus d'historique (audit A13).
+  for (const [file, pattern] of [["PatientConsultations", /<ConsultationCard /], ["EstablishmentPatientRecords", /<ConsultationCard [^>]*sealImages=\{false\}/]]) {
     assert.match(read(`src/components/${file}.tsx`), pattern, `${file} utilise la carte commune`);
   }
   const css = read("src/components/consultation/consultation-card.css");

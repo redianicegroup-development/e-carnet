@@ -16,11 +16,12 @@ const buildId = (process.env.ECARNET_BUILD_ID || process.env.VERCEL_DEPLOYMENT_I
      le scanner QR et la capture, tout le reste coupé), COOP, HSTS (production seulement : en http local il fixerait
      localhost en https).
    - CSP : d'abord en « Report-Only » (rien n'est bloqué) pour repérer les ressources tierces avant de bloquer.
-     Définir ECARNET_CSP_REPORT_URI pour recevoir les rapports ; ECARNET_CSP_ENFORCE=true bascule la même politique en
-     mode bloquant. Étape suivante prévue : remplacer 'unsafe-inline' par un nonce + 'strict-dynamic' (middleware). */
+     Les rapports arrivent par défaut sur /api/csp-report (une ligne sans donnée personnelle dans le journal Vercel, préfixe « [csp] ») ;
+     ECARNET_CSP_REPORT_URI peut les envoyer ailleurs. ECARNET_CSP_ENFORCE=true bascule la même politique en mode bloquant :
+     à faire après une semaine sans ligne « [csp] » inattendue (audit A10). Étape suivante prévue : remplacer 'unsafe-inline' par un nonce + 'strict-dynamic' (middleware). */
 const hstsSeconds = Number(process.env.ECARNET_HSTS_SECONDS || 31536000);
 const hstsIncludeSubdomains = process.env.ECARNET_HSTS_INCLUDE_SUBDOMAINS === "true";
-const cspReportUri = (process.env.ECARNET_CSP_REPORT_URI || "").trim();
+const cspReportUri = (process.env.ECARNET_CSP_REPORT_URI || "/api/csp-report").trim();
 const cspEnforced = process.env.ECARNET_CSP_ENFORCE === "true";
 
 const contentSecurityPolicy = [

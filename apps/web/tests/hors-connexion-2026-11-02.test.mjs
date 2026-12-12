@@ -90,7 +90,8 @@ test("pruneSnapshot : 7 jours maximum, par profil, et rien de lisible = rien du 
 test("carte d'urgence : une copie périmée est SUPPRIMÉE à la lecture, pas seulement ignorée", async () => {
   const idb = browser();
   const lib = cardLib();
-  idb.seed("ecarnet-public-emergency-v1", "cards", "token", [{ token: "t-vieux", data: { contact_phone: "0102030405" }, cachedAt: iso(-25 * HOUR) }]);
+  await lib.cacheEmergencyCard("t-vieux", { contact_phone: "0102030405" }, NOW - 25 * HOUR); // copie chiffrée (audit A12)
+  assert.equal(idb.rows("ecarnet-public-emergency-v1", "cards").length, 1);
   assert.equal(await lib.readCachedEmergencyCard("t-vieux", NOW), null);
   assert.equal(idb.rows("ecarnet-public-emergency-v1", "cards").length, 0, "la donnée de santé ne doit plus être sur l'appareil");
 });
@@ -98,19 +99,20 @@ test("carte d'urgence : une copie périmée est SUPPRIMÉE à la lecture, pas se
 test("carte d'urgence : copie récente lisible, purge des seules copies périmées, oubli explicite", async () => {
   const idb = browser();
   const lib = cardLib();
-  idb.seed("ecarnet-public-emergency-v1", "cards", "token", [
-    { token: "t-frais", data: { n: 1 }, cachedAt: iso(-2 * HOUR) },
-    { token: "t-vieux-1", data: { n: 2 }, cachedAt: iso(-30 * HOUR) },
-    { token: "t-vieux-2", data: { n: 3 }, cachedAt: iso(-3 * DAY) },
-    { token: "t-sans-date", data: { n: 4 } },
-  ]);
+  await lib.cacheEmergencyCard("t-frais", { n: 1 }, NOW - 2 * HOUR);
+  await lib.cacheEmergencyCard("t-vieux-1", { n: 2 }, NOW - 30 * HOUR);
+  await lib.cacheEmergencyCard("t-vieux-2", { n: 3 }, NOW - 3 * DAY);
+  idb.seed("ecarnet-public-emergency-v1", "cards", "id", [{ id: "sans-date", iv: "AAAA", payload: "AAAA" }]);
   assert.deepEqual((await lib.readCachedEmergencyCard("t-frais", NOW)).data, { n: 1 });
   await lib.purgeExpiredEmergencyCards(NOW);
-  assert.deepEqual(idb.rows("ecarnet-public-emergency-v1", "cards").map((row) => row.token), ["t-frais"], "périmées et sans date : supprimées");
+  assert.equal(idb.rows("ecarnet-public-emergency-v1", "cards").length, 1, "périmées et sans date : supprimées, la copie récente reste");
+  assert.deepEqual((await lib.readCachedEmergencyCard("t-frais", NOW)).data, { n: 1 });
   await lib.forgetEmergencyCard("t-frais");
   assert.equal(idb.rows("ecarnet-public-emergency-v1", "cards").length, 0);
   await lib.cacheEmergencyCard("t-neuf", { n: 5 });
-  assert.equal(idb.rows("ecarnet-public-emergency-v1", "cards")[0].token, "t-neuf");
+  const [stored] = idb.rows("ecarnet-public-emergency-v1", "cards");
+  assert.match(stored.id, /^[0-9a-f]{64}$/, "l'enregistrement est repéré par une empreinte, jamais par le jeton");
+  assert.notEqual(stored.id, "t-neuf");
 });
 
 test("carte d'urgence : un QR désactivé (404) ne montre jamais la copie, même en ligne ; seul un défaut de réseau le permet", () => {

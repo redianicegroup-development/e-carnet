@@ -38,7 +38,7 @@ export function emergencyCardFullName(card: Pick<EmergencyCardView, "first_name"
 }
 
 function Chips({ items, tone }: { items: EmergencyCardItem[]; tone: "allergy" | "treatment" }) {
-  return <ul className={`ecard__chips ecard__chips--${tone}`}>{items.map((item, index) => <li key={`${item.label}-${index}`}>{item.label}</li>)}</ul>;
+  return <ul className={`ecard__chips ecard__chips--${tone} notranslate`} translate="no">{items.map((item, index) => <li key={`${item.label}-${index}`}>{item.label}</li>)}</ul>;
 }
 
 /**
@@ -65,18 +65,18 @@ export function EmergencyCardVisual({ card, qrUrl = "", showQr = true, photo }: 
         <div className="ecard__body">
           <div className="ecard__info">
             <div className="ecard__idline"><span className="ecard__chip" aria-hidden="true" /><p className="ecard__kicker">Titulaire</p></div>
-            <h3 className={`ecard__name${name ? "" : " is-empty"}`}>{name || "Identité non renseignée"}</h3>
+            <h3 className={`ecard__name${name ? "" : " is-empty"}`} translate="no">{name || "Identité non renseignée"}</h3>
             {role && <p className="ecard__role"><Icon name="stethoscope" size={14} />{role}</p>}
             <dl className="ecard__fields">
-              <div className={`ecard__field ecard__field--blood${card.blood_group ? "" : " is-empty"}`}><dt>Groupe sanguin</dt><dd>{card.blood_group || "Non renseigné"}</dd></div>
-              <div className={`ecard__field${card.city ? "" : " is-empty"}`}><dt>Ville</dt><dd>{card.city || "Non renseignée"}</dd></div>
-              <div className={`ecard__field${card.height_cm ? "" : " is-empty"}`}><dt>Taille déclarée</dt><dd>{card.height_cm || "Non renseignée"}</dd></div>
-              <div className={`ecard__field${card.weight_kg ? "" : " is-empty"}`}><dt>Poids déclaré</dt><dd>{card.weight_kg || "Non renseigné"}</dd></div>
-              <div className={`ecard__field ecard__field--wide${card.allergies.length ? "" : " is-empty"}`}><dt>Allergies</dt><dd>{card.allergies.length ? <><Chips items={card.allergies} tone="allergy" />{allergiesDeclaredOn && <small className="ecard__declared">Déclaré le {allergiesDeclaredOn}</small>}</> : "Non renseigné"}</dd></div>
-              {card.treatments.length > 0 && <div className="ecard__field ecard__field--wide"><dt>Traitements</dt><dd><Chips items={card.treatments} tone="treatment" /></dd></div>}
+              <div className={`ecard__field ecard__field--blood${card.blood_group ? "" : " is-empty"}`}><dt>Groupe sanguin</dt><dd translate="no">{card.blood_group || "Non renseigné"}</dd></div>
+              <div className={`ecard__field${card.city ? "" : " is-empty"}`}><dt>Ville</dt><dd translate="no">{card.city || "Non renseignée"}</dd></div>
+              <div className={`ecard__field${card.height_cm ? "" : " is-empty"}`}><dt>Taille déclarée</dt><dd translate="no">{card.height_cm || "Non renseignée"}</dd></div>
+              <div className={`ecard__field${card.weight_kg ? "" : " is-empty"}`}><dt>Poids déclaré</dt><dd translate="no">{card.weight_kg || "Non renseigné"}</dd></div>
+              <div className={`ecard__field ecard__field--wide${card.allergies.length ? "" : " is-empty"}`}><dt>Allergies</dt><dd translate="no">{card.allergies.length ? <><Chips items={card.allergies} tone="allergy" />{allergiesDeclaredOn && <small className="ecard__declared">Déclaré le {allergiesDeclaredOn}</small>}</> : "Non renseigné"}</dd></div>
+              {card.treatments.length > 0 && <div className="ecard__field ecard__field--wide"><dt>Traitements</dt><dd translate="no"><Chips items={card.treatments} tone="treatment" /></dd></div>}
               <div className={`ecard__field ecard__field--wide ecard__field--contact${hasContact ? "" : " is-empty"}`}>
                 <dt>Contact d’urgence</dt>
-                <dd>{hasContact ? <>{card.contact_name && <strong>{card.contact_name}</strong>}{card.contact_phone && <span className="ecard__phone">{card.contact_phone}</span>}</> : "Non renseigné"}</dd>
+                <dd translate="no">{hasContact ? <>{card.contact_name && <strong>{card.contact_name}</strong>}{card.contact_phone && <span className="ecard__phone">{card.contact_phone}</span>}</> : "Non renseigné"}</dd>
               </div>
             </dl>
           </div>

@@ -88,7 +88,9 @@ test("ordre des écrans : tuiles avant « Mes consultations » (patient et profe
   assert.ok(history.indexOf('title="Mes vaccins"') < history.indexOf('title="Mes consultations"'));
   assert.ok(history.indexOf('title="Accès à mes données"') < history.indexOf('title="Mes consultations"'));
   const pro = read("src/components/ProfessionalConsultations.tsx");
-  assert.ok(pro.indexOf('title="Mode invité"') < pro.indexOf("{tiles}") && pro.indexOf("{tiles}") < pro.indexOf('title="Mes consultations" alwaysOpen'));
+  // 25/11/2026 : « Mes consultations » a quitté l'espace professionnel ; la tuile « Mode invité » précède toujours les tuiles de suivi.
+  assert.ok(pro.indexOf('title="Mode invité"') < pro.indexOf("{tiles}"));
+  assert.doesNotMatch(pro, /title="Mes consultations"/);
   const home = read("src/components/PatientHome.tsx");
   assert.ok(home.indexOf("<PatientKpis") < home.indexOf("<SetupCard"));
 });

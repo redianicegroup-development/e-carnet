@@ -22,11 +22,11 @@ export function useLanguageChooser() {
   const [busy, setBusy] = useState(false);
 
   async function choose(code: AppLanguage) {
-    if (code === current || busy) return;
+    if ((code === current && (code === "fr" || hasTranslateConsent())) || busy) return; // un ancien accord (texte sans les données de santé) se redemande ici
     if (code !== "fr" && !hasTranslateConsent()) {
       const ok = await confirm({
         title: "Traduire avec Google Translate ?",
-        message: "Pour afficher l’application en anglais ou en arabe, le texte des pages que vous ouvrez est envoyé à Google Translate, un service de Google, qui le traduit.",
+        message: "Pour afficher l’application en anglais ou en arabe, le texte des pages que vous ouvrez est envoyé à Google Translate, un service de Google situé hors de la Côte d’Ivoire, qui le traduit. Dans votre espace patient, des informations de santé peuvent s’y trouver : les noms, allergies et traitements de la carte d’urgence et du carnet restent en français et ne sont pas envoyés, mais d’autres textes affichés peuvent l’être.",
         note: "Traduction automatique : elle peut contenir des erreurs. Pour un médicament, une dose ou un résultat, fiez-vous toujours au texte français ou demandez à votre médecin. Vous pouvez revenir au français à tout moment.",
         confirmLabel: "Traduire",
         cancelLabel: "Rester en français",

@@ -165,7 +165,7 @@ export function PatientCarnet({ section }: { section?: CarnetSection }) {
             const value = current(field.kind);
             return <li key={field.kind}>
               <span className="carnet-card-fields__name">{field.label}</span>
-              <span className={value ? "carnet-card-fields__value" : "carnet-card-fields__value is-empty"}>{value ? (field.kind === "emergency_contact" ? `${value.label} · ${value.details}` : value.label) : "À renseigner"}</span>
+              <span className={value ? "carnet-card-fields__value" : "carnet-card-fields__value is-empty"} translate="no">{value ? (field.kind === "emergency_contact" ? `${value.label} · ${value.details}` : value.label) : "À renseigner"}</span>
               <button type="button" className="button small" onClick={() => { chooseKind(field.kind); formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{value ? "Modifier" : "Renseigner"}</button>
             </li>;
           })}
@@ -181,8 +181,8 @@ export function PatientCarnet({ section }: { section?: CarnetSection }) {
                 <article className="record declaration" key={item.id}>
                   <div className="declaration__body">
                     <span className="declaration__kind">{({ ...KINDS, surgery: "Intervention chirurgicale", implant: "Implant ou dispositif médical", other_medical: "Autre information médicale" } as Record<string, string>)[item.kind] ?? "Antécédent"}</span>
-                    <strong className="declaration__label">{item.label}</strong>
-                    {item.details && (item.kind === "emergency_contact" ? <p className="declaration__details"><a href={`tel:${item.details.replace(/[^+\d]/g, "")}`}>{item.details}</a></p> : <p className="muted declaration__details">{item.details}</p>)}
+                    <strong className="declaration__label" translate="no">{item.label}</strong>
+                    {item.details && (item.kind === "emergency_contact" ? <p className="declaration__details" translate="no"><a href={`tel:${item.details.replace(/[^+\d]/g, "")}`}>{item.details}</a></p> : <p className="muted declaration__details">{item.details}</p>)}
                   </div>
                   {/* La provenance passe sous le texte et garde toujours sa forme, quelle que soit la longueur de la déclaration. */}
                   <span className="badge declared">{item.provenance.label}</span>

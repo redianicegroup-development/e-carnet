@@ -34,7 +34,7 @@ export function WhoCards() {
             <svg className="lp2-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" /></svg>
           </span>
           <h3>Vous voulez mieux préparer vos rendez-vous</h3>
-          <p>Notez le motif et vos observations au calme, avant la consultation.</p>
+          <p>Retrouvez les préconisations de votre médecin et vos dernières mesures avant de le revoir.</p>
         </article>
       </div>
     </>

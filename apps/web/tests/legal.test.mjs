@@ -71,17 +71,18 @@ test("les configurations de référence et les textes visibles gardent fermé l�
   assert.doesNotMatch(terms, /décision A8/);
 });
 
-test("la confidentialité distingue le cache API chiffré de la copie de carte QR non chiffrée", () => {
+test("la confidentialité distingue le cache API (clé de l'appareil) de la copie de carte QR (clé tirée du QR, sans le jeton)", () => {
   const privacy = read("confidentialite");
   const security = read("securite");
   const help = readFileSync(new URL("../src/components/help/helpContent.ts", import.meta.url), "utf8");
   assert.match(privacy, /Copie hors connexion chiffrée \(IndexedDB\)/);
   assert.match(privacy, /Carte d’urgence ouverte par QR \(IndexedDB, copie séparée\)/);
-  assert.match(privacy, /sans chiffrement applicatif/);
+  assert.match(privacy, /clé dérivée du jeton du QR/);
   assert.match(privacy, /n’est pas gérée par le réglage du cache API/);
   assert.doesNotMatch(privacy, /la seule copie de données est celle, chiffrée/);
-  assert.match(security, /À part, une carte d’urgence ouverte par QR est gardée jusqu’à 24 heures.*sans chiffrement applicatif/);
-  assert.match(help, /copie séparée.*sans chiffrement applicatif/);
+  assert.match(security, /À part, une carte d’urgence ouverte par QR est gardée jusqu’à 24 heures.*chiffrée avec une clé tirée du QR/);
+  assert.match(help, /copie séparée.*chiffrée avec une clé tirée du QR lui-même/);
+  assert.doesNotMatch(`${privacy}${security}${help}${read("v1")}`, /sans chiffrement applicatif/, "audit A12 : plus aucune page ne dit la copie de la carte d'urgence non chiffrée");
 });
 
 test("la page /v1 ne promet ni stabilité de production, ni ETA-13, ni essais PAT-21 déjà réalisés", () => {
@@ -123,7 +124,7 @@ test("chaque usage du stockage navigateur est connu, et déclaré dans la politi
   const walk = (dir) => readdirSync(dir).flatMap((name) => { const full = `${dir}/${name}`; return statSync(full).isDirectory() ? walk(full) : /\.(ts|tsx)$/.test(name) ? [full] : []; });
   const root = new URL("../src", import.meta.url).pathname;
   const offenders = walk(root).filter((file) => /\b(localStorage|sessionStorage|indexedDB)\b/.test(readFileSync(file, "utf8")) && !file.includes("/confidentialite/") && !file.includes("/tests/")).map((file) => file.slice(root.length + 1)).sort();
-  assert.deepEqual(offenders, ["components/ScrollToTopOnNavigate.tsx", "components/public/PublicFooterScrollToTop.tsx", "lib/emergency-card-offline.ts", "lib/language.ts", "lib/offline-cache.ts", "lib/offline-snapshot.ts", "lib/push.ts", "lib/themeStorage.ts"], `usage du stockage navigateur non déclaré : ${offenders.join(", ")}`);
+  assert.deepEqual(offenders, ["components/ScrollToTopOnNavigate.tsx", "components/public/PublicFooterScrollToTop.tsx", "lib/ad-banner.ts", "lib/emergency-card-offline.ts", "lib/language.ts", "lib/offline-cache.ts", "lib/offline-snapshot.ts", "lib/push.ts", "lib/themeStorage.ts"], `usage du stockage navigateur non déclaré : ${offenders.join(", ")}`);
   const privacy = read("confidentialite");
   assert.match(privacy, /copie du thème d’apparence choisi/i);
   assert.match(privacy, /se synchronise lorsque vous utilisez un autre appareil/i);
@@ -134,6 +135,9 @@ test("chaque usage du stockage navigateur est connu, et déclaré dans la politi
   assert.match(privacy, /Google Translate \(traduction automatique, facultative\)/);
   assert.match(privacy, /Copie hors connexion chiffrée \(IndexedDB\)/);
   assert.match(privacy, /Carte d’urgence ouverte par QR \(IndexedDB(?:, copie séparée)?\)/);
+  assert.match(privacy, /Fermeture de la bannière sponsorisée \(sessionStorage\)/, "lib/ad-banner.ts garde un repère par compte : il doit être déclaré (audit A13)");
+  assert.match(privacy, /chiffrée \(AES-GCM\) avec une clé dérivée du jeton[^.]*le jeton lui-même n’est pas enregistré/, "audit A12 : la copie de la carte d'urgence est chiffrée et sans jeton");
+  assert.doesNotMatch(privacy, /sans chiffrement applicatif/, "la copie de la carte d'urgence n'est plus en clair");
   assert.match(privacy, /sessionStorage[^.]*chemin[^.]*10 secondes/i, "le scroll du pied de page public est temporaire et décrit");
   // Le thème (localStorage) ne touche pas aux autres mécanismes ; l’indicateur de défilement (sessionStorage) ne garde qu'un chemin et une date.
   assert.doesNotMatch(readFileSync(`${root}/lib/themeStorage.ts`, "utf8"), /sessionStorage|indexedDB/i);

@@ -6,9 +6,9 @@ import test from "node:test";
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 
-test("l'accueil professionnel a une tuile « Mode invité » avant « Mes consultations » (les tuiles d'abord, 19/11/2026)", () => {
+test("l'accueil professionnel a une tuile « Mode invité » avant les tuiles de suivi (25/11/2026 : plus de « Mes consultations »)", () => {
   const source = read("src/components/ProfessionalConsultations.tsx");
-  assert.match(source, /<CollapsibleSection title="Mode invité" icon="idcard" hint="Patient sans téléphone"><ProfessionalGuestAccess onReady=\{openGuestGrant\} \/><\/CollapsibleSection>\{tiles\}<CollapsibleSection title="Mes consultations" alwaysOpen/);
+  assert.match(source, /\{pilotOpen\("guest_mode"\) && <CollapsibleSection title="Mode invité" icon="idcard" hint="Patient sans téléphone"><ProfessionalGuestAccess onReady=\{openGuestGrant\} \/><\/CollapsibleSection>\}\{tiles\}<\/div>/);
 });
 
 test("le mode invité du professionnel ne laisse jamais le profil seul : comparaison avec la personne présente avant l'accès", () => {

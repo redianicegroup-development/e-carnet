@@ -201,10 +201,11 @@ test("titres en double : une rubrique « solo » masque le titre répété sous 
   const carnet = read("src/components/PatientCarnet.tsx");
   assert.match(section, /solo \? " carnet-accordion__panel--solo" : ""/);
   assert.match(css, /carnet-accordion__panel--solo > \.card > \.section-heading:first-child h2/);
-  // 25/11/2026 : les rubriques du carnet sont des pages ; le titre répété y est masqué de la même façon (carnet-subpage--solo).
-  assert.match(css, /carnet-subpage--solo > \.card > \.section-heading:first-child h2/);
-  for (const title of ["Mes documents", "Rappels de médicaments", "Mes plans de suivi", "Rendez-vous"]) assert.match(carnet, new RegExp(`<TileLink href="[^"]+" title="${title}"`));
-  for (const page of ["documents", "rappels", "suivi", "rendez-vous", "export"]) assert.match(read(`src/app/patient/carnet/${page}/page.tsx`), /<CarnetSubPage [^>]*solo>/, page);
+  // Audit A13 : les rubriques du carnet sont des pages qui rendent <PatientCarnet section="…" /> ; l'ancien composant CarnetSubPage et sa règle CSS
+  // « carnet-subpage--solo » n'existent plus, le masquage du titre répété reste porté par l'accordéon (carnet-accordion__panel--solo).
+  // Les tuiles viennent du tableau CARNET_SECTIONS (une entrée par rubrique), plus de <TileLink> écrits à la main.
+  for (const title of ["Mes documents", "Rappels de médicaments", "Mes plans de suivi", "Rendez-vous"]) assert.match(carnet, new RegExp(`slug: "[a-z-]+", title: "${title}"`));
+  for (const page of ["documents", "rappels", "suivi", "rendez-vous", "export"]) assert.match(read(`src/app/patient/carnet/${page}/page.tsx`), new RegExp(`<PatientCarnet section="${page}" />`), page);
   assert.doesNotMatch(carnet, /Mes vaccins/, "les vaccins sont saisis par les agents de vaccination : ils ne sont plus dans « Ce que je déclare »");
   // Les consultations vivent dans Visites : le carnet ne les répète pas.
   assert.doesNotMatch(carnet, /Mes consultations|PatientConsultations/);

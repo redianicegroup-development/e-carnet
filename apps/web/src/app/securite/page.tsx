@@ -18,7 +18,7 @@ const PRINCIPLES: SecurityPrinciple[] = [
   { icon: "document", title: "Historique conservé", text: "Les demandes, décisions et consultations validées laissent une trace dans le carnet pour garder le fil." },
   { icon: "shield", title: "Compte personnel", text: "Gardez vos identifiants confidentiels et utilisez uniquement votre compte. Les services d’urgence restent indépendants du carnet." },
   { icon: "chart", title: "Suivi mesuré", text: "Avec votre accord seulement, les statistiques du site utilisent des catégories de pages et des clics publics, sans conserver les URL complètes ni les adresses IP." },
-  { icon: "lock", title: "Copie hors connexion", text: "Les lectures de l’API sont conservées en lecture seule dans un cache chiffré sur l’appareil, désactivable dans les paramètres et effacé à la déconnexion. À part, une carte d’urgence ouverte par QR est gardée jusqu’à 24 heures dans IndexedDB sans chiffrement applicatif. La clé du cache chiffré étant sur l’appareil, elle ne protège pas contre l’utilisation d’un navigateur déjà ouvert : privilégiez un appareil de confiance." },
+  { icon: "lock", title: "Copie hors connexion", text: "Les lectures de l’API sont conservées en lecture seule dans un cache chiffré sur l’appareil, désactivable dans les paramètres et effacé à la déconnexion. À part, une carte d’urgence ouverte par QR est gardée jusqu’à 24 heures dans IndexedDB, chiffrée avec une clé tirée du QR lui-même. La clé du cache chiffré étant sur l’appareil, elle ne protège pas contre l’utilisation d’un navigateur déjà ouvert : privilégiez un appareil de confiance." },
 ];
 
 export default function SecurityPage() {

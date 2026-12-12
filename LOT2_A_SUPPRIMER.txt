@@ -1,0 +1,10 @@
+# Fichiers à SUPPRIMER du dépôt après avoir copié le zip du lot 2 (code mort, audit A13 et A25).
+# Depuis la racine du projet :  xargs rm -f < LOT2_A_SUPPRIMER.txt  (après avoir retiré cette ligne de commentaire)
+# Puis, si le dossier est vide :  rmdir apps/web/src/components/data-saver
+apps/web/src/components/PatientBanner.tsx
+apps/web/src/components/data-saver/DataSaverBanner.tsx
+apps/web/src/components/data-saver/DataSaverSettings.tsx
+apps/web/src/components/data-saver/data-saver.css
+apps/web/src/components/data-saver/useDataSaver.ts
+apps/web/src/components/ui/ProfileDetailModal.tsx
+apps/web/src/lib/data-saver.ts

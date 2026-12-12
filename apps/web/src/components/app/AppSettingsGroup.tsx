@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { APP_VERSION, UPDATE_LABELS } from "../../lib/app-info";
-import { languageInfo } from "../../lib/language";
+import { languageInfo, translationAllowedOnPath } from "../../lib/language";
 import { SettingsModal } from "../SettingsModal";
 import { Icon, type IconName } from "../ui/Icon";
 import { AppVersionSettings } from "./AppVersionSettings";
@@ -17,11 +18,12 @@ type Panel = "langue" | "partage" | "version";
 export function AppSettingsGroup() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const language = useStoredLanguage();
+  const languageAvailable = translationAllowedOnPath(usePathname()); // audit A11 : pas de traduction dans les espaces professionnel, établissement, etc.
   const update = useAppUpdate();
   const close = () => setPanel(null);
 
   const rows: Array<{ id: Panel; icon: IconName; title: string; detail: string; aside?: string; asideClass?: string }> = [
-    { id: "langue", icon: "globe", title: "Langue", detail: "Français, English ou العربية (Google Translate).", aside: languageInfo(language).native },
+    ...(languageAvailable ? [{ id: "langue" as const, icon: "globe" as const, title: "Langue", detail: "Français, English ou العربية (Google Translate).", aside: languageInfo(language).native }] : []),
     { id: "partage", icon: "share", title: "Partager l’application", detail: "Envoyer le lien d’installation à vos proches." },
     { id: "version", icon: "refresh", title: "Version de l’application", detail: `Mon E‑Carnet v${APP_VERSION}`, aside: UPDATE_LABELS[update.status], asideClass: update.status === "available" ? " settings-app__aside--alert" : "" },
   ];

@@ -79,10 +79,10 @@ test("« Moi » : en-tête photo, nom, trois repères et barre d'état pour le p
   assert.doesNotMatch(summary, /CardBar|profile-card__bar/);
 });
 
-test("Proches de confiance et profil enfant : une page dédiée, l'Aide y renvoie", () => {
+test("Proches de confiance et carnet enfant : une page dédiée, l'Aide y renvoie", () => {
   const page = read("src/app/proches-et-enfants/page.tsx");
   assert.match(page, /Proche de confiance/);
-  assert.match(page, /Profil enfant/);
+  assert.match(page, /Carnet enfant/, "le vocabulaire est « carnet enfant » (audit A13)");
   assert.match(page, /72 heures/);
   assert.match(page, /représentant légal/);
   const help = read("src/components/help/helpContent.ts");

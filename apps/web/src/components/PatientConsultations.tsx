@@ -54,7 +54,7 @@ export function PatientConsultations() {
         {(filter === "all" || filter === "upcoming") && upcoming.map((item) => (
           <article className="card visit-card" key={`rdv-${item.id}`}>
             <div className="section-heading">
-              <div><span className="eyebrow"><time dateTime={item.starts_at}>{DATE_TIME_FORMAT.format(new Date(item.starts_at))}</time></span><h3>{item.reason || "Rendez-vous"}</h3><p className="muted">{[item.professional_name, item.establishment_name].filter(Boolean).join(" · ") || "Lieu à préciser"}</p></div>
+              <div><span className="eyebrow"><time dateTime={item.starts_at}>{DATE_TIME_FORMAT.format(new Date(item.starts_at))}</time></span><h3 translate="no">{item.reason || "Rendez-vous"}</h3><p className="muted">{[item.professional_name, item.establishment_name].filter(Boolean).join(" · ") || "Lieu à préciser"}</p></div>
               <span className="badge declared">À venir</span>
             </div>
             <dl className="kv"><div><dt>Type</dt><dd>Rendez-vous</dd></div><div><dt>Statut</dt><dd>{item.status_label}</dd></div></dl>
@@ -66,7 +66,7 @@ export function PatientConsultations() {
         {(filter === "all" || filter === "pre") && closed.map((item) => (
           <article className="card visit-card" key={`pre-${item.id}`}>
             <div className="section-heading">
-              <div><span className="eyebrow">{item.closed_at ? `Clôturée le ${new Date(item.closed_at).toLocaleDateString("fr-FR")}` : "Pré-consultation"}</span><h3>{item.reason}</h3><p className="muted">{item.facility_label || "Établissement du médecin"}</p></div>
+              <div><span className="eyebrow">{item.closed_at ? `Clôturée le ${new Date(item.closed_at).toLocaleDateString("fr-FR")}` : "Pré-consultation"}</span><h3 translate="no">{item.reason}</h3><p className="muted">{item.facility_label || "Établissement du médecin"}</p></div>
               <span className="badge measured">Clôturée</span>
             </div>
             <dl className="kv"><div><dt>Type</dt><dd>Pré-consultation</dd></div></dl>

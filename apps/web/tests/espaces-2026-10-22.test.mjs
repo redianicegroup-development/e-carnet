@@ -106,9 +106,9 @@ test("le médecin n'arrive jamais dans l'espace établissement et modifie son pr
   assert.match(read("src/app/professionnel/onboarding/page.tsx"), /retour === "parametres"/);
 });
 
-test("Mes consultations, Vaccinations à confirmer et Mes rattachements sont pliables ; les logos des établissements s'affichent", () => {
-  assert.match(read("src/components/ProfessionalConsultations.tsx"), /<CollapsibleSection title="Mes consultations"/);
-  assert.match(read("src/app/professionnel/consultations/page.tsx"), /<CollapsibleSection title="Vaccinations à confirmer"/);
+test("Mes rattachements est pliable ; l'historique « Mes consultations » et « Vaccinations à confirmer » ont quitté l'espace professionnel (25/11/2026) ; les logos des établissements s'affichent", () => {
+  assert.doesNotMatch(read("src/components/ProfessionalConsultations.tsx"), /<CollapsibleSection title="Mes consultations"/);
+  assert.doesNotMatch(read("src/app/professionnel/consultations/page.tsx"), /Vaccinations à confirmer/);
   const access = read("src/components/ProfessionalAccess.tsx");
   assert.match(access, /<CollapsibleSection title="Mes rattachements"/);
   assert.match(read("src/components/ProfessionalMembershipDetail.tsx"), /<EstablishmentLogo logo=\{membership\.establishment_logo\}/);

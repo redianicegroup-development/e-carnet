@@ -23,12 +23,12 @@ test("patient : cinq onglets dont Moi en dernier ; Moi est un onglet « compte �
   assert.equal(patientMoi.match("/patient/parametres/profil"), true);
 });
 
-test("le 3e onglet de chaque espace est l'onglet principal : Consultations (patient) et Suivi (professionnel) ; aucun autre n'est en évidence", () => {
+test("le 3e onglet de chaque espace est l'onglet principal : Consultations (patient), Suivi (professionnel) et Médecins (établissement) ; aucun autre n'est en évidence", () => {
   const featuredOf = (space, ready) => spaces.visibleTabsFor(space, ready).map((tab, index) => (tab.featured ? `${index}:${tab.id}` : null)).filter(Boolean);
   assert.deepEqual(featuredOf("patient", false), ["2:consultations"]);
   assert.deepEqual(featuredOf("professional", true), ["2:consultations"]);
   assert.deepEqual(featuredOf("professional", false), [], "médecin sans rattachement actif : seulement Accueil et Rattachement, rien en évidence");
-  assert.deepEqual(featuredOf("establishment", true), []);
+  assert.deepEqual(featuredOf("establishment", true), ["2:equipe"], "l'onglet Médecins de l'établissement est lui aussi mis en évidence (audit A13)");
   assert.equal(spaces.SPACES.patient.tabs[2].label, "Consultations");
   assert.equal(spaces.SPACES.professional.tabs[2].label, "Suivi");
 });

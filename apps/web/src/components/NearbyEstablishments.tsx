@@ -12,7 +12,7 @@ import "./nearby-establishments.css";
 
    Confidentialité : la requête au serveur ne contient AUCUNE position (voir `EstablishmentDirectoryView`). Le serveur renvoie les
    partenaires visibles, et c'est ce composant qui calcule les distances sur l'appareil. La position n'est demandée qu'au clic sur
-   « Autour de moi », reste en mémoire de cet écran, et n'est ni envoyée, ni stockée (ni localStorage, ni cookie). */
+   « Autour de moi », reste en mémoire de cet écran, et n'est ni envoyée, ni stockée (ni dans le navigateur, ni dans un cookie). */
 type DirectoryResponse = { items: DirectoryEstablishment[]; truncated: boolean };
 type Load = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; items: DirectoryEstablishment[]; truncated: boolean };
 type Locating = { state: "idle" } | { state: "locating" } | { state: "ready"; position: LatLng } | { state: "unavailable"; message: string };
