@@ -67,7 +67,7 @@ test("le shell lit le pilote de /me et renvoie à l'accueil de l'espace quand la
 test("chaque écran cache ses fonctions fermées avec le niveau de pilote", () => {
   const wiring = [
     ["PatientCarnet.tsx", /pilotOpen\("measurements"\) && <HealthMeasurements/],
-    ["PatientCarnet.tsx", /slug: "vaccins"[^}]*feature: "vaccinations"/],
+    // « Mes vaccins » n'est plus une rubrique du carnet : la fonction se ferme dans l'historique (ligne suivante).
     ["PatientCarnet.tsx", /feature: "medication_reminders"/],
     ["PatientCarnet.tsx", /feature: "follow_up_plans"/],
     ["PatientCarnet.tsx", /feature: "appointments"/],

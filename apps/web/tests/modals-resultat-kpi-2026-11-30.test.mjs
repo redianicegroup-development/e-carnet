@@ -69,7 +69,8 @@ test("Ce que je déclare : des tuiles qui ouvrent chacune leur page, plus de blo
   const carnet = comp("PatientCarnet");
   assert.doesNotMatch(carnet, /<CollapsibleSection/);
   assert.match(carnet, /<TileLink key=\{entry\.slug\} href=\{`\/patient\/carnet\/\$\{entry\.slug\}`\}/);
-  for (const slug of ["carte", "declarations", "documents", "vaccins", "rappels", "suivi", "rendez-vous", "export"]) {
+  // Les vaccins sont saisis par les agents de vaccination : plus de tuile ni de rubrique dans le carnet (décision du propriétaire, lot 3).
+  for (const slug of ["carte", "declarations", "documents", "rappels", "suivi", "rendez-vous", "export"]) {
     assert.ok(existsSync(new URL(`src/app/patient/carnet/${slug}/page.tsx`, root)), slug);
     assert.match(read(`src/app/patient/carnet/${slug}/page.tsx`), new RegExp(`<PatientCarnet section="${slug}" />`));
   }

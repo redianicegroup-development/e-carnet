@@ -1,8 +1,11 @@
 import hashlib
 import hmac
 import json
+import re
+import time
 import uuid
 
+from django.core.cache import cache
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import escape
@@ -11,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.audit.services import record_event
+from apps.identity.throttles import IpScopedThrottle
 from apps.establishments.models import Establishment, EstablishmentAdministrator
 
 from . import services
@@ -229,18 +233,46 @@ class StaffVoidInvoiceView(APIView):
         return ok(overview(invoice.establishment))
 
 
+WEBHOOK_EVENT_ID = re.compile(r"^[A-Za-z0-9._:-]{1,120}$")
+
+
+def webhook_signature(secret: str, timestamp: str, event_id: str, body: bytes) -> str:
+    """HMAC-SHA256 de « horodatage.identifiant. » suivi du corps brut : ni l'heure ni l'identifiant ne peuvent être changés sans casser la signature."""
+    return hmac.new(secret.encode(), f"{timestamp}.{event_id}.".encode() + body, hashlib.sha256).hexdigest()
+
+
 class PaymentWebhookView(APIView):
-    """Point d'entrée du prestataire de paiement (V3). Signature HMAC-SHA256 du corps brut dans X-Signature ; rejouable sans effet."""
+    """Point d'entrée du prestataire de paiement (V3).
+
+    Contrat (audit A16) : en-têtes X-Timestamp (secondes Unix), X-Event-Id (identifiant unique de l'événement) et X-Signature =
+    HMAC-SHA256(secret, "<horodatage>.<identifiant>." + corps brut). Une requête hors de la tolérance (300 s par défaut) est refusée ; un identifiant
+    déjà vu est acquitté sans être rejoué. Fournisseurs : liste fermée (BILLING_WEBHOOK_PROVIDERS). La confirmation reste idempotente en dernier recours."""
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [IpScopedThrottle]
+    throttle_scope = "payment_webhook"
 
     def post(self, request, provider):
         secret = str(conf("BILLING_WEBHOOK_SECRET", ""))
         if not secret:
             return fail("Webhook non configuré.", 503)
-        expected = hmac.new(secret.encode(), request.body, hashlib.sha256).hexdigest()
+        timestamp = request.headers.get("X-Timestamp", "")
+        event_id = request.headers.get("X-Event-Id", "")
+        expected = webhook_signature(secret, timestamp, event_id, request.body)
         if not hmac.compare_digest(request.headers.get("X-Signature", ""), expected):
             return fail("Signature invalide.", 401)
+        tolerance = conf_int("BILLING_WEBHOOK_TOLERANCE_SECONDS", 300)
+        try:
+            skew = abs(time.time() - int(timestamp))
+        except ValueError:
+            return fail("Horodatage invalide.", 401)
+        if skew > tolerance or not WEBHOOK_EVENT_ID.match(event_id):
+            return fail("Horodatage ou identifiant d'événement refusé.", 401)
+        allowed = {item.strip() for item in str(conf("BILLING_WEBHOOK_PROVIDERS", "aggregator")).split(",") if item.strip()}
+        if provider not in allowed:
+            return fail("Prestataire inconnu.", 404)
+        if not cache.add(f"billing:webhook:{provider}:{event_id}", 1, timeout=2 * tolerance + 60):
+            return ok({"replayed": True})  # déjà reçu dans la fenêtre : acquitté sans être rejoué
         try:
             payload = json.loads(request.body)
             invoice = Invoice.objects.filter(number=str(payload.get("invoice_number", ""))).first()

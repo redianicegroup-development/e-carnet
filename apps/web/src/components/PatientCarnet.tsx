@@ -7,7 +7,6 @@ import { apiGet, apiPost } from "../infrastructure/api/client";
 import { PageHeader } from "./ui/PageHeader";
 import type { IconName } from "./ui/Icon";
 import { MedicalDocuments } from "./MedicalDocuments";
-import { Vaccinations } from "./Vaccinations";
 import { HealthMeasurements } from "./HealthMeasurements";
 import { MedicationReminders } from "./MedicationReminders";
 import { FollowUpPlans } from "./FollowUpPlans";
@@ -38,14 +37,13 @@ const CARD_FIELDS: { kind: Kind; label: string }[] = [
 ];
 const isKind = (value: string | null): value is Kind => !!value && value in KINDS;
 
-export type CarnetSection = "carte" | "declarations" | "documents" | "vaccins" | "rappels" | "suivi" | "rendez-vous" | "export";
+export type CarnetSection = "carte" | "declarations" | "documents" | "rappels" | "suivi" | "rendez-vous" | "export";
 type CarnetEntry = { slug: CarnetSection; title: string; icon: IconName; hint: string; feature?: PilotFeature };
 /* Chaque rubrique a sa page : /patient/carnet/<slug>. Les rubriques d'une fonction que le niveau de pilote n'ouvre pas encore disparaissent. */
 const CARNET_SECTIONS: CarnetEntry[] = [
   { slug: "carte", title: "Informations de ma carte virtuelle", icon: "idcard", hint: "Ce que la carte d’urgence affiche : groupe sanguin, ville, contact d’urgence." },
   { slug: "declarations", title: "Déclarations et mesures de santé", icon: "pencil", hint: "Allergies, antécédents, traitements, mesures, et demandes d’attestation à un établissement." },
   { slug: "documents", title: "Mes documents", icon: "document", hint: "Ordonnances, résultats et autres documents de votre carnet." },
-  { slug: "vaccins", title: "Mes vaccins", icon: "drop", hint: "Vaccins déclarés et confirmés par un professionnel.", feature: "vaccinations" },
   { slug: "rappels", title: "Rappels de médicaments", icon: "bell", hint: "Les prises du jour.", feature: "medication_reminders" },
   { slug: "suivi", title: "Mes plans de suivi", icon: "chart", hint: "Les plans prescrits par un médecin.", feature: "follow_up_plans" },
   { slug: "rendez-vous", title: "Rendez-vous", icon: "clock", hint: "Vos rendez-vous à venir.", feature: "appointments" },
@@ -225,7 +223,6 @@ export function PatientCarnet({ section }: { section?: CarnetSection }) {
         {pilotOpen("measurements") && <HealthMeasurements />}
       </>}
       {!closed && section === "documents" && <MedicalDocuments />}
-      {!closed && section === "vaccins" && <Vaccinations />}
       {!closed && section === "rappels" && <MedicationReminders />}
       {!closed && section === "suivi" && <FollowUpPlans />}
       {!closed && section === "rendez-vous" && <PatientAppointments />}

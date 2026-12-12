@@ -94,7 +94,7 @@ export function ProfessionalAccess() {
       </section>
 
       <div className="section-grid">
-      <CollapsibleSection title="Mes rattachements" initiallyOpen icon="building" hint="Établissements">
+      <CollapsibleSection title="Mes rattachements" alwaysOpen icon="building" hint="Établissements">
         {listed.length === 0 ? <p className="empty">Aucun rattachement pour le moment. Saisissez le code remis par votre établissement.</p> : (
           <ProfileGrid label="Mes rattachements">
             {listed.map((membership) => {

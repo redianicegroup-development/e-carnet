@@ -72,7 +72,8 @@ test("onboarding enfant : photo, prénom, nom, date de naissance, carnet ; modal
 test("Proches de confiance : le verrou FOR UPDATE ne porte pas sur une jointure nullable (500 sur PostgreSQL, « service indisponible »)", () => {
   const views = readApi("apps/patients/delegation_views.py");
   assert.doesNotMatch(views, /select_for_update\(\)/, "toujours of=(\"self\",) quand la requête joint patient__user ou delegate");
-  assert.equal((views.match(/select_for_update\(of=\("self",\)\)/g) ?? []).length, 3);
+  // 2 verrous : l'échange du code d'invitation et l'action du patient. Les anciennes vues « jeton dans l'adresse » (3e verrou) ont été supprimées (audit A17).
+  assert.equal((views.match(/select_for_update\(of=\("self",\)\)/g) ?? []).length, 2);
 });
 
 test("devis : le bouton de l'offre Institutionnel ouvre un e-mail prérempli vers l'équipe", () => {

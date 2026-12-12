@@ -1,10 +1,12 @@
 import hashlib
 import hmac
 import json
+import time
 from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -13,6 +15,10 @@ from apps.establishments.models import Establishment, EstablishmentAdministrator
 
 from . import services
 from .models import BillingEvent, Invoice, Payment, Subscription
+from .views import PaymentWebhookView, webhook_signature
+
+# Les tests tournent avec un cache factice ; la détection de rejeu a besoin d'un vrai cache (audit A16).
+REAL_CACHE = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "billing-webhook-tests"}}
 
 User = get_user_model()
 BASE = "/api/v1/billing/"
@@ -148,8 +154,15 @@ class PaymentTests(BillingBase):
     def sign(self, body, secret="s3cret"):
         return hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
 
-    @override_settings(BILLING_WEBHOOK_SECRET="s3cret")
+    def webhook_headers(self, body, *, event_id="evt-1", timestamp=None, secret="s3cret"):
+        """En-têtes du contrat de signature (audit A16) : horodatage et identifiant d'événement font partie de la signature."""
+        stamp = str(int(time.time()) if timestamp is None else timestamp)
+        return {"HTTP_X_TIMESTAMP": stamp, "HTTP_X_EVENT_ID": event_id, "HTTP_X_SIGNATURE": webhook_signature(secret, stamp, event_id, body)}
+
+    @override_settings(BILLING_WEBHOOK_SECRET="s3cret", CACHES=REAL_CACHE)
     def test_webhook_requires_a_valid_signature_and_is_replayable(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
         invoice = self.subscribe()
         body = json.dumps({"invoice_number": invoice.number, "status": "succeeded", "method": "orange_money", "provider_reference": "OM-77", "amount_fcfa": 20000}).encode()
         url = BASE + "webhook/aggregator/"
@@ -157,20 +170,61 @@ class PaymentTests(BillingBase):
         self.assertEqual(self.client.post(url, body, content_type="application/json", HTTP_X_SIGNATURE="deadbeef").status_code, 401)
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, "pending")
-        good = self.client.post(url, body, content_type="application/json", HTTP_X_SIGNATURE=self.sign(body))
+        good = self.client.post(url, body, content_type="application/json", **self.webhook_headers(body))
         self.assertEqual((good.status_code, good.json()["data"]["changed"]), (200, True))
-        replay = self.client.post(url, body, content_type="application/json", HTTP_X_SIGNATURE=self.sign(body))
-        self.assertEqual((replay.status_code, replay.json()["data"]["changed"]), (200, False))
+        # Le même événement rejoué est acquitté sans être traité une seconde fois ; un NOUVEL événement pour la même facture reste sans effet (idempotence).
+        replay = self.client.post(url, body, content_type="application/json", **self.webhook_headers(body))
+        self.assertEqual((replay.status_code, replay.json()["data"].get("replayed")), (200, True))
+        again = self.client.post(url, body, content_type="application/json", **self.webhook_headers(body, event_id="evt-2"))
+        self.assertEqual((again.status_code, again.json()["data"]["changed"]), (200, False))
         self.assertEqual(Payment.objects.filter(status="confirmed").count(), 1)
 
     @override_settings(BILLING_WEBHOOK_SECRET="s3cret")
     def test_webhook_rejects_a_wrong_amount(self):
         invoice = self.subscribe()
         body = json.dumps({"invoice_number": invoice.number, "status": "succeeded", "method": "wave", "provider_reference": "W-1", "amount_fcfa": 100}).encode()
-        response = self.client.post(BASE + "webhook/aggregator/", body, content_type="application/json", HTTP_X_SIGNATURE=self.sign(body))
+        response = self.client.post(BASE + "webhook/aggregator/", body, content_type="application/json", **self.webhook_headers(body, event_id="evt-amount"))
         self.assertEqual(response.status_code, 422)
         invoice.refresh_from_db()
         self.assertEqual(invoice.status, "pending")
+
+    @override_settings(BILLING_WEBHOOK_SECRET="s3cret")
+    def test_webhook_refuses_a_stale_or_unsigned_timestamp_and_the_old_body_only_signature(self):
+        """Audit A16 : une requête interceptée ne se rejoue plus des heures plus tard, et l'ancienne signature (corps seul) ne suffit plus."""
+        invoice = self.subscribe()
+        body = json.dumps({"invoice_number": invoice.number, "status": "succeeded", "method": "wave", "provider_reference": "W-9", "amount_fcfa": 20000}).encode()
+        url = BASE + "webhook/aggregator/"
+        stale = self.client.post(url, body, content_type="application/json", **self.webhook_headers(body, event_id="evt-old", timestamp=int(time.time()) - 3600))
+        future = self.client.post(url, body, content_type="application/json", **self.webhook_headers(body, event_id="evt-future", timestamp=int(time.time()) + 3600))
+        body_only = self.client.post(url, body, content_type="application/json", HTTP_X_SIGNATURE=self.sign(body))
+        self.assertEqual((stale.status_code, future.status_code, body_only.status_code), (401, 401, 401))
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, "pending")
+
+    @override_settings(BILLING_WEBHOOK_SECRET="s3cret")
+    def test_webhook_signature_covers_the_timestamp_and_the_event_id(self):
+        invoice = self.subscribe()
+        body = json.dumps({"invoice_number": invoice.number, "status": "succeeded", "method": "wave", "provider_reference": "W-10", "amount_fcfa": 20000}).encode()
+        headers = self.webhook_headers(body, event_id="evt-a")
+        headers["HTTP_X_EVENT_ID"] = "evt-b"  # identifiant changé après signature
+        self.assertEqual(self.client.post(BASE + "webhook/aggregator/", body, content_type="application/json", **headers).status_code, 401)
+        malformed = self.webhook_headers(body, event_id="événement invalide !")
+        self.assertEqual(self.client.post(BASE + "webhook/aggregator/", body, content_type="application/json", **malformed).status_code, 401)
+
+    @override_settings(BILLING_WEBHOOK_SECRET="s3cret")
+    def test_webhook_provider_is_a_closed_list(self):
+        invoice = self.subscribe()
+        body = json.dumps({"invoice_number": invoice.number, "status": "succeeded", "method": "wave", "provider_reference": "W-11", "amount_fcfa": 20000}).encode()
+        unknown = self.client.post(BASE + "webhook/inconnu/", body, content_type="application/json", **self.webhook_headers(body, event_id="evt-p1"))
+        self.assertEqual(unknown.status_code, 404)
+        with override_settings(BILLING_WEBHOOK_PROVIDERS="aggregator, wave"):
+            allowed = self.client.post(BASE + "webhook/wave/", body, content_type="application/json", **self.webhook_headers(body, event_id="evt-p2"))
+        self.assertEqual(allowed.status_code, 200)
+
+    def test_webhook_has_its_own_rate_limit(self):
+        from django.conf import settings
+        self.assertEqual(PaymentWebhookView.throttle_scope, "payment_webhook")
+        self.assertIn("payment_webhook", settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"])
 
     @override_settings(BILLING_WEBHOOK_SECRET="")
     def test_webhook_is_closed_until_a_secret_is_configured(self):

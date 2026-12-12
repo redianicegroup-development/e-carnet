@@ -54,3 +54,28 @@ class BootstrapAdminCommandTests(TestCase):
         with patch.dict(os.environ, {"DJANGO_ADMIN_EMAIL": EMAIL, "DJANGO_ADMIN_PASSWORD": PASSWORD}), self.assertRaises(CommandError):
             call_command("bootstrap_admin")
         self.assertFalse(User.objects.get(email=EMAIL).is_superuser)
+
+
+@override_settings(AUTH_PASSWORD_VALIDATORS=[])
+class BootstrapAdminLogsTests(TestCase):
+    """Audit A18 : l'adresse du superadmin ne doit jamais apparaître en clair dans les journaux de démarrage lus par l'hébergeur."""
+
+    def run_bootstrap(self):
+        output = StringIO()
+        with patch.dict(os.environ, {"DJANGO_ADMIN_EMAIL": EMAIL, "DJANGO_ADMIN_PASSWORD": PASSWORD}, clear=True):
+            call_command("bootstrap_admin", stdout=output)
+        return output.getvalue()
+
+    def test_creation_never_writes_the_full_address(self):
+        message = self.run_bootstrap()
+        self.assertIn("Superadmin créé", message)
+        self.assertNotIn(EMAIL, message)
+        self.assertIn("i***@example.test", message)
+        self.assertNotIn("vercel.app", message)
+
+    def test_the_restart_message_does_not_repeat_the_address(self):
+        self.run_bootstrap()
+        again = self.run_bootstrap()
+        self.assertIn("existe déjà", again)
+        self.assertNotIn(EMAIL, again)
+        self.assertNotIn("example.test", again)

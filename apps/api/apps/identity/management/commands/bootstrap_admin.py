@@ -7,6 +7,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 
+from apps.identity.masking import mask_email
+
 
 class Command(BaseCommand):
     help = "Crée une fois un superutilisateur à partir de DJANGO_ADMIN_EMAIL et DJANGO_ADMIN_PASSWORD."
@@ -42,7 +44,7 @@ class Command(BaseCommand):
                 existing = User._default_manager.filter(email__iexact=email).first()
                 if existing is not None:
                     if existing.is_staff and existing.is_superuser:
-                        self.stdout.write(self.style.WARNING(f"Un compte superadmin existe déjà pour {email}; aucune modification effectuée."))
+                        self.stdout.write(self.style.WARNING("Un compte superadmin existe déjà pour cette adresse ; aucune modification effectuée."))  # l'adresse n'est jamais écrite : les journaux sont lus par l'hébergeur (audit A18)
                         return
                     raise CommandError(
                         "Cette adresse email appartient déjà à un compte non-superadmin. "
@@ -52,5 +54,5 @@ class Command(BaseCommand):
         except IntegrityError as exc:
             raise CommandError("Un compte concurrent utilise déjà cette adresse ou cet identifiant.") from exc
 
-        self.stdout.write(self.style.SUCCESS(f"Superadmin créé. Identifiant de connexion : {email}"))
-        self.stdout.write("Ouvrez la console Mon E-Carnet côté application : https://e-carnetci.vercel.app/admin/.")
+        self.stdout.write(self.style.SUCCESS(f"Superadmin créé. Identifiant de connexion : {mask_email(email)} (adresse masquée dans les journaux)."))
+        self.stdout.write("Ouvrez la console Mon E-Carnet côté application, à l'adresse d'administration configurée (DJANGO_ADMIN_PATH).")

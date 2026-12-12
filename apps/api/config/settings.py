@@ -72,6 +72,7 @@ REST_FRAMEWORK = {
         "referral_changes": os.environ.get("ECARNET_RATE_REFERRAL_CHANGES", "30/hour"),
         "referral_reads": os.environ.get("ECARNET_RATE_REFERRAL_READS", "60/hour"),
         "monitoring_webhook": os.environ.get("ECARNET_RATE_MONITOR_WEBHOOK", "600/hour"),
+        "payment_webhook": os.environ.get("ECARNET_RATE_PAYMENT_WEBHOOK", "600/hour"),
         "code_redeem": os.environ.get("ECARNET_RATE_CODE", "10/hour"),
         "grant_request": os.environ.get("ECARNET_RATE_GRANT", "60/hour"),
         "appointment_give": os.environ.get("ECARNET_RATE_APPOINTMENT_GIVE", "60/hour"),

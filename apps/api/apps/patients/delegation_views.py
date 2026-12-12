@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -214,58 +214,6 @@ class PatientDelegationActionView(APIView):
         else:
             return Response({"success": False, "message": "Action inconnue."}, status=400)
         return Response({"success": True, "data": delegation_payload(item, include_email=True)})
-
-
-class DelegationInvitationPreviewView(APIView):
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        if not ensure_enabled():
-            return enabled_response()
-        raw_token = str(request.query_params.get("token", "")).strip()
-        item = TrustedContactDelegation.objects.filter(token_hash=TrustedContactDelegation.digest(raw_token)).select_related("patient", "patient__user").first()
-        if not item or item.status != "pending" or item.invitation_expires_at <= timezone.now():
-            return Response({"success": False, "message": "Cette invitation est invalide, expirée ou déjà utilisée."}, status=404)
-        return Response({"success": True, "data": {"id": str(item.id), "invited_email": item.invited_email, "inviter_name": display_name(item.patient.user), "patient_first_name": item.patient.display_first_name(), "relationship_label": item.relationship_label, "scopes": list(item.scopes), "requested_duration_days": item.requested_duration_days, "invitation_expires_at": item.invitation_expires_at.isoformat()}})
-
-
-class DelegationInvitationDecisionView(APIView):
-    permission_classes = [IsAuthenticated]
-    throttle_classes = [IpScopedThrottle]
-    throttle_scope = "trusted_contact_accept"
-
-    @transaction.atomic
-    def post(self, request, action):
-        if not ensure_enabled():
-            return enabled_response()
-        raw_token = str(request.data.get("token", "")).strip()
-        item = TrustedContactDelegation.objects.select_for_update(of=("self",)).filter(token_hash=TrustedContactDelegation.digest(raw_token)).select_related("patient", "patient__user").first()
-        if not item or item.status != "pending" or item.invitation_expires_at <= timezone.now():
-            return Response({"success": False, "message": "Cette invitation est invalide, expirée ou déjà utilisée."}, status=404)
-        if (request.user.email or "").strip().lower() != item.invited_email:
-            return Response({"success": False, "message": "Connectez-vous avec le compte correspondant à l’adresse invitée."}, status=403)
-        if item.patient.user_id == request.user.id:
-            return Response({"success": False, "message": "Vous ne pouvez pas accepter votre propre invitation."}, status=400)
-        if action == "decline":
-            item.status = "declined"
-            item.save(update_fields=("status", "updated_at"))
-            record_event(event_type="delegation.declined", actor=request.user, actor_role="delegate", patient=item.patient, metadata={"delegation_id": str(item.id), "action": "declined"})
-            return Response({"success": True, "data": {"status": item.status}})
-        if action != "accept":
-            return Response({"success": False, "message": "Décision inconnue."}, status=400)
-        if TrustedContactDelegation.objects.filter(patient=item.patient, status="active", expires_at__gt=timezone.now()).count() >= 3:
-            return Response({"success": False, "message": "Le patient a déjà atteint la limite de trois proches actifs."}, status=409)
-        item.delegate = request.user
-        item.status = "active"
-        item.accepted_at = timezone.now()
-        item.expires_at = timezone.now() + timedelta(days=item.requested_duration_days)
-        item.save(update_fields=("delegate", "status", "accepted_at", "expires_at", "updated_at"))
-        record_event(event_type="delegation.accepted", actor=request.user, actor_role="delegate", patient=item.patient, metadata={"delegation_id": str(item.id), "action": "accepted"})
-        notify_patient(item.patient, kind="delegation.accepted", title="Votre proche a accepté", body="Votre invitation comme proche de confiance a été acceptée.", metadata={"delegation_id": str(item.id)}, coalesce_key=f"delegation-accepted:{item.id}")
-        payload = delegation_payload(item)
-        # Même détail que la liste « Carnets de proches » du proche : sert au modal « accès accordé ».
-        payload.update({"patient_first_name": item.patient.display_first_name(), "patient_last_name": item.patient.display_last_name()})
-        return Response({"success": True, "data": payload})
 
 
 class MyDelegationsView(APIView):

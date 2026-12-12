@@ -20,6 +20,7 @@ from rest_framework.permissions import IsAdminUser, IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+from apps.identity.masking import mask_email
 from apps.identity.throttles import IpScopedThrottle
 
 from apps.audit.models import AuditEvent
@@ -85,11 +86,6 @@ ACCOUNT_CONFLICT_MESSAGES = {
 
 def account_conflict_response(conflict):
     return Response({"success": False, "code": conflict.code, "message": ACCOUNT_CONFLICT_MESSAGES.get(conflict.code, "Impossible d’ouvrir l’accès avec cette adresse.")}, status=409)
-
-
-def mask_email(email):
-    local, _, domain = email.partition("@")
-    return f"{local[:1]}***@{domain}" if domain else "***"
 
 
 class EstablishmentListView(APIView):

@@ -3,6 +3,7 @@
 Une image animée (GIF, WebP ou PNG animé) garde son animation : les variantes sont alors des WebP animés (boucle infinie), bien plus légers que le GIF
 d'origine, avec un poids plafonné (900 Ko ordinateur, 450 Ko mobile). Si l'animation ne tient pas dans ce poids même en allégeant (qualité, puis une image sur
 deux), l'image fixe (première image) est publiée et un message le dit clairement à l'administrateur."""
+import threading
 from io import BytesIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -11,8 +12,11 @@ SIZES = {"desktop": (1500, 500), "mobile": (750, 250)}
 MIN_WIDTH, MIN_HEIGHT = 1200, 400
 ANIMATED_MIN_WIDTH, ANIMATED_MIN_HEIGHT = 600, 200  # les GIF publicitaires sont souvent plus petits qu'une photo
 MAX_SOURCE_BYTES = 5 * 1024 * 1024
-MAX_SOURCE_PIXELS = 40_000_000
-MAX_ANIMATED_FRAME_PIXELS = 8_000_000  # par image : on garde un seul cadre en mémoire à la fois, mais il reste décompressé
+# Audit A21 : à 40 Mpx un PNG faisait monter la mémoire de 336 Mo et un GIF de 7,8 Mpx × 400 images en prenait 289 Mo, sur une instance de 512 Mo.
+# 16 Mpx suffisent largement pour une bannière de 1500 × 500 ; 4 Mpx par image animée aussi (par exemple 3000 × 1000).
+MAX_SOURCE_PIXELS = 16_000_000
+MAX_ANIMATED_FRAME_PIXELS = 4_000_000  # par image : on garde un seul cadre en mémoire à la fois, mais il reste décompressé
+PROCESSING_WAIT_SECONDS = 20  # attente maximale du tour quand une autre image est en cours de traitement
 MAX_VARIANT_BYTES = 200 * 1024
 MAX_ANIMATED_BYTES = {"desktop": 900 * 1024, "mobile": 450 * 1024}
 MAX_SOURCE_FRAMES = 400
@@ -127,8 +131,23 @@ def still_frame(data):
         return buffer.getvalue()
 
 
+# Une seule image à la fois par processus : deux envois simultanés ne s'additionnent plus en mémoire (audit A21).
+_PROCESSING_LOCK = threading.Lock()
+
+
 def build_variants(data, focus_x=0.5, focus_y=0.5):
-    """Retourne {"desktop": bytes, "mobile": bytes, "animated": bool, "notice": str}. Lève BannerImageError avec un message clair."""
+    """Retourne {"desktop": bytes, "mobile": bytes, "animated": bool, "notice": str}. Lève BannerImageError avec un message clair.
+
+    Les images sont traitées une par une : si une autre est en cours, on attend son tour (PROCESSING_WAIT_SECONDS au plus)."""
+    if not _PROCESSING_LOCK.acquire(timeout=PROCESSING_WAIT_SECONDS):
+        raise BannerImageError("Un autre envoi d'image est en cours de traitement : réessayez dans un instant.")
+    try:
+        return _build_variants(data, focus_x, focus_y)
+    finally:
+        _PROCESSING_LOCK.release()
+
+
+def _build_variants(data, focus_x=0.5, focus_y=0.5):
     if not data:
         raise BannerImageError("Importez une image.")
     if len(data) > MAX_SOURCE_BYTES:
@@ -140,10 +159,10 @@ def build_variants(data, focus_x=0.5, focus_y=0.5):
         if image.format not in ALLOWED_FORMATS:
             raise BannerImageError("Format non pris en charge : PNG, JPG, WebP ou GIF.")
         if image.width * image.height > MAX_SOURCE_PIXELS:
-            raise BannerImageError("Image trop grande en pixels.")
+            raise BannerImageError("Image trop grande en pixels : 16 millions de pixels au plus (par exemple 5000 × 3000).")
         animated = _is_animated(image)
         if animated and image.width * image.height > MAX_ANIMATED_FRAME_PIXELS:
-            raise BannerImageError("Image animée trop grande en pixels : réduisez-la (8 millions de pixels par image au plus, par exemple 3000 × 1000).")
+            raise BannerImageError("Image animée trop grande en pixels : réduisez-la (4 millions de pixels par image au plus, par exemple 3000 × 1000).")
         image.seek(0)
         image.load()
     except BannerImageError:
