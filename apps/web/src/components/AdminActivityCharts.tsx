@@ -43,8 +43,8 @@ export function AdminActivityCharts({ data }: { data: DailyActivityPoint[] }) {
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 12, right: 16, left: -12, bottom: 4 }}>
             <CartesianGrid vertical={false} stroke={gridColor} strokeDasharray="3 3" />
-            <XAxis dataKey="date" tickFormatter={formatShortDate} tick={{ fill: axisColor, fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
-            <YAxis allowDecimals={false} width={36} tick={{ fill: axisColor, fontSize: 11 }} tickLine={false} axisLine={false} />
+            <XAxis dataKey="date" tickFormatter={formatShortDate} tick={{ fill: axisColor, fontSize: 12 }} tickLine={false} axisLine={false} minTickGap={24} />
+            <YAxis allowDecimals={false} width={36} tick={{ fill: axisColor, fontSize: 12 }} tickLine={false} axisLine={false} />
             <Tooltip labelFormatter={(label) => formatLongDate(String(label))} formatter={(value, name) => [Number(value ?? 0), String(name)]} contentStyle={tooltipStyle} itemStyle={tooltipText} labelStyle={tooltipText} />
             <Line type="monotone" dataKey="new_visitors" name="Nouveaux visiteurs" stroke="var(--chart-1)" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
             <Line type="monotone" dataKey="feedback_submissions" name="Feedback" stroke="var(--chart-2)" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
@@ -63,8 +63,8 @@ export function AdminActivityCharts({ data }: { data: DailyActivityPoint[] }) {
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 12, right: 16, left: -8, bottom: 4 }}>
             <CartesianGrid vertical={false} stroke={gridColor} strokeDasharray="3 3" />
-            <XAxis dataKey="date" tickFormatter={formatShortDate} tick={{ fill: axisColor, fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
-            <YAxis domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} width={32} tick={{ fill: axisColor, fontSize: 11 }} tickLine={false} axisLine={false} />
+            <XAxis dataKey="date" tickFormatter={formatShortDate} tick={{ fill: axisColor, fontSize: 12 }} tickLine={false} axisLine={false} minTickGap={24} />
+            <YAxis domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} width={32} tick={{ fill: axisColor, fontSize: 12 }} tickLine={false} axisLine={false} />
             <Tooltip labelFormatter={(label) => formatLongDate(String(label))} formatter={(value) => [`${Number(value).toFixed(1)} / 5`, "Facilité moyenne"]} contentStyle={tooltipStyle} itemStyle={tooltipText} labelStyle={tooltipText} />
             <Line type="monotone" dataKey="average_rating" name="Facilité moyenne" stroke="var(--chart-1)" strokeWidth={3} dot={{ r: 3, fill: "var(--chart-1)" }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
           </LineChart>

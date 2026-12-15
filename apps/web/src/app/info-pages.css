@@ -86,7 +86,7 @@
 .fg-tone--accent .fg-node { fill: var(--primary); stroke: var(--primary); }
 .fg-tone--ghost .fg-node { fill: transparent; stroke-dasharray: 6 6; }
 .fg-title { fill: currentColor; font-size: 13.5px; font-weight: 800; }
-.fg-sub { fill: currentColor; font-size: 11.5px; font-weight: 500; opacity: .78; }
+.fg-sub { fill: currentColor; font-size: 12px; font-weight: 500; opacity: .78; }
 .fg-tone--accent .fg-sub { opacity: .92; }
 .fg-label { fill: var(--text-muted); font-size: 12px; font-weight: 700; }
 .fg-line, .fg-arrow { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -111,7 +111,7 @@
 
 /* Cookies */
 .fg-chip rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.2; }
-.fg-chip text { fill: var(--text); font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.fg-chip text { fill: var(--text); font-family: var(--font-mono); font-size: 12px; font-weight: 600; }
 .fg-toggle__track { fill: var(--border-strong); transition: fill .25s ease; }
 .fg-toggle__track.is-on { fill: var(--primary); }
 .fg-toggle__knob { fill: var(--surface); stroke: var(--border); }

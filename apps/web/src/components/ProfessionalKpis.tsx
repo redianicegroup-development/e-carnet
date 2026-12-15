@@ -6,6 +6,7 @@ import { listProfessionalConsultations, listProfessionalGrants } from "../applic
 import { compareHint, dayBuckets, monthBuckets, plural, total, weekBuckets } from "../lib/dashboard-stats";
 import { BarsChart, DonutChart } from "./dashboard/charts-lazy";
 import { ChartCard, KpiSection, KpiStat, Segmented } from "./dashboard/SpaceKpis";
+import { usePilotFeature } from "./shell/usePilot";
 
 /* Indicateurs de l'accueil professionnel : quatre chiffres et deux graphiques, comme l'accueil établissement.
    Ils comptent des consultations signées, des accès et des examens attendus : jamais le contenu d'un dossier.
@@ -18,8 +19,9 @@ type Span = "weeks" | "months";
 const SPANS: readonly { value: Span; label: string }[] = [{ value: "weeks", label: "Semaines" }, { value: "months", label: "Mois" }];
 const ENDED = new Set(["expired", "revoked", "refused"]);
 
-async function load(): Promise<Loaded> {
-  const [grants, consultations, pending] = await Promise.allSettled([listProfessionalGrants(), listProfessionalConsultations(), listMyPending()]);
+/* `labOpen` : la fonction laboratoire est ouverte au niveau de pilote en cours. Fermée, on ne la sollicite pas : l'API répondait 404 à chaque chargement (audit A22). */
+async function load(labOpen: boolean): Promise<Loaded> {
+  const [grants, consultations, pending] = await Promise.allSettled([listProfessionalGrants(), listProfessionalConsultations(), labOpen ? listMyPending() : Promise.reject(new Error("laboratory-closed"))]);
   return {
     grants: grants.status === "fulfilled" ? grants.value : null,
     dates: consultations.status === "fulfilled" ? consultations.value.map((item) => item.validated_at) : null,
@@ -31,12 +33,13 @@ async function load(): Promise<Loaded> {
 export function ProfessionalKpis() {
   const [data, setData] = useState<Loaded | null>(null);
   const [span, setSpan] = useState<Span>("weeks");
+  const labOpen = usePilotFeature("laboratory");
 
   useEffect(() => {
     let active = true;
-    load().then((value) => { if (active) setData(value); });
+    load(labOpen).then((value) => { if (active) setData(value); });
     return () => { active = false; };
-  }, []);
+  }, [labOpen]);
 
   const view = useMemo(() => {
     const now = new Date();

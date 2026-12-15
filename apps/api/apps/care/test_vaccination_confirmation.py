@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -16,6 +16,7 @@ VACCINATIONS = "/api/v1/patient/care/vaccinations/"
 DOCUMENTS = "/api/v1/patient/care/documents/"
 
 
+@override_settings(ECARNET_PATIENT_VACCINATION_ENTRY_ENABLED=True)  # la saisie patient est fermée par défaut (13/12/2026) : ici on teste ses règles une fois rouverte
 class PatientVaccinationEvidenceTests(TestCase):
     def setUp(self):
         self.patient_user = User.objects.create_user(username="vaccination-owner", password="local-test-password")
@@ -118,3 +119,40 @@ class ProfessionalVaccinationConfirmationTests(TestCase):
         confirmed = self.client.post(url, {}, format="json")
         self.assertEqual(confirmed.status_code, 200)
         self.assertEqual(confirmed.data["data"]["status"], "confirmed")
+
+
+class PatientVaccinationEntryClosedTests(TestCase):
+    """Décision du 13/12/2026 : les vaccinations sont saisies par les agents de vaccination. Le patient lit son carnet, il n'y écrit plus."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="vaccination-closed", password="local-test-password")
+        self.patient = PatientProfile.objects.create(user=self.user)
+        self.client = APIClient()
+        self.client.force_authenticate(self.user)
+
+    def test_the_entry_is_closed_by_default(self):
+        from django.conf import settings
+        self.assertFalse(settings.ECARNET_PATIENT_VACCINATION_ENTRY_ENABLED)
+
+    def test_a_patient_cannot_create_a_vaccination_and_nothing_is_stored(self):
+        for payload in ({"vaccine_name": "BCG"}, {"vaccine_name": "BCG", "status": "confirmed"}, {}):
+            response = self.client.post(VACCINATIONS, payload, format="json")
+            self.assertEqual(response.status_code, 403, payload)
+            self.assertIn("agents de vaccination", str(response.data))
+        self.assertFalse(Vaccination.objects.filter(patient=self.patient).exists())
+        self.assertFalse(AuditEvent.objects.filter(event_type="vaccination.declared").exists())
+
+    def test_the_refusal_comes_before_any_validation_or_document_lookup(self):
+        import uuid
+        for payload in ({"vaccine_name": "BCG", "document_id": str(uuid.uuid4())}, {"vaccine_name": "x" * 500}, {"dose_number": "pas un nombre"}):
+            self.assertEqual(self.client.post(VACCINATIONS, payload, format="json").status_code, 403, payload)
+
+    def test_the_patient_still_reads_the_vaccinations_already_in_the_carnet(self):
+        Vaccination.objects.create(patient=self.patient, vaccine_name="Fièvre jaune", status="declared")
+        listing = self.client.get(VACCINATIONS)
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual([item["vaccine_name"] for item in listing.data["data"]], ["Fièvre jaune"])
+
+    @override_settings(ECARNET_PATIENT_VACCINATION_ENTRY_ENABLED=True)
+    def test_the_switch_reopens_the_entry(self):
+        self.assertEqual(self.client.post(VACCINATIONS, {"vaccine_name": "BCG"}, format="json").status_code, 201)

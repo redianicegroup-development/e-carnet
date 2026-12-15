@@ -84,7 +84,7 @@ body .kpi__value, body .stat-card .val, body .stat-card > strong { font-family: 
 body .kpi__delta { padding: 2px 8px; border-radius: 999px; background: var(--status-verified-bg); color: var(--status-verified-fg); font-size: var(--fs-xs); font-weight: 700; }
 body .kpi__delta.is-down { background: var(--status-contested-bg); color: var(--status-contested-fg); }
 body .role-chart-plot .recharts-cartesian-grid line { stroke: color-mix(in srgb, var(--text) 12%, transparent); stroke-dasharray: 3 4; }
-body .role-chart-plot .recharts-text { fill: var(--text-muted); font-size: 11px; }
+body .role-chart-plot .recharts-text { fill: var(--text-muted); font-size: 12px; }
 body .chart-tooltip { padding: 6px 10px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: var(--fs-xs); box-shadow: var(--raise-sm); }
 
 /* ---------- Onboarding : couverture du carnet, cartes de choix, barres de progression ---------- */

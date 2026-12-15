@@ -7,6 +7,7 @@ import { describeVitals, emptyVitalsForm, parseVitalsForm, vitalsToForm, VITAL_F
 import { buildObservations, isListed, numberOptions, OBSERVATIONS_MAX, OTHER_MAX, parseObservations, SYMPTOMS } from "../lib/preconsult";
 import "./preconsult-form.css";
 import { Pictogram } from "./ui/Pictogram";
+import { NoTranslate } from "./ui/NoTranslate";
 import { pictogramFor, SYMPTOM_PICTOGRAMS, type PictogramName } from "../lib/pictograms";
 
 type TemplateField = { key: string; label: string; type: "text" | "number" | "choice" | "yes_no"; unit: string; required: boolean; options: string[] };
@@ -171,11 +172,11 @@ export function PatientPreconsultations({ onDraftChange }: { onDraftChange?: (ha
     </section>}
 
     {draft && !editing && <section className="card preconsult-draft" aria-labelledby="preconsult-draft-title">
-      <div className="section-heading"><div><span className="eyebrow">Brouillon en cours</span><h2 id="preconsult-draft-title">{draft.reason || "Sans motif"}</h2></div><span className="badge pending">Brouillon</span></div>
-      {draft.observations && <p className="preconsult-draft__text">{draft.observations}</p>}
-      {draft.template_fields && Object.keys(draft.template_responses ?? {}).length > 0 && <dl className="kv">{Object.entries(draft.template_responses ?? {}).map(([key, value]) => { const field = draft.template_fields?.find((item) => item.key === key); return <div key={key}><dt>{field?.label ?? key}</dt><dd>{typeof value === "boolean" ? (value ? "Oui" : "Non") : String(value ?? "—")}{field?.unit ? ` ${field.unit}` : ""}</dd></div>; })}</dl>}
-      {describeVitals(draft.vitals).length > 0 && <p className="preconsult-draft__vitals"><strong>Constantes :</strong> {describeVitals(draft.vitals).map((line) => `${line.label} ${line.text}`).join(" · ")}</p>}
-      {draft.recorded_with_help && <p className="muted">Rempli avec l’aide de : {draft.recorded_with_help}</p>}
+      <div className="section-heading"><div><span className="eyebrow">Brouillon en cours</span><h2 id="preconsult-draft-title" translate="no">{draft.reason || "Sans motif"}</h2></div><span className="badge pending">Brouillon</span></div>
+      {draft.observations && <p className="preconsult-draft__text" translate="no">{draft.observations}</p>}
+      {draft.template_fields && Object.keys(draft.template_responses ?? {}).length > 0 && <dl className="kv">{Object.entries(draft.template_responses ?? {}).map(([key, value]) => { const field = draft.template_fields?.find((item) => item.key === key); return <div key={key}><dt>{field?.label ?? key}</dt><dd translate="no">{typeof value === "boolean" ? (value ? "Oui" : "Non") : String(value ?? "—")}{field?.unit ? ` ${field.unit}` : ""}</dd></div>; })}</dl>}
+      {describeVitals(draft.vitals).length > 0 && <p className="preconsult-draft__vitals"><strong>Constantes :</strong> <NoTranslate>{describeVitals(draft.vitals).map((line) => `${line.label} ${line.text}`).join(" · ")}</NoTranslate></p>}
+      {draft.recorded_with_help && <p className="muted">Rempli avec l’aide de : <NoTranslate>{draft.recorded_with_help}</NoTranslate></p>}
       <p className="muted">Montrez votre QR temporaire au médecin. Vous pouvez encore modifier ce brouillon.</p>
       <div className="actions"><button type="button" className="button" onClick={startEditing}>Modifier le brouillon</button><Link className="button primary" href="/patient/acces">Ouvrir mon QR d’accès</Link></div>
       <p className="status" role="status" aria-live="polite">{message}</p>

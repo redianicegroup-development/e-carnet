@@ -79,7 +79,7 @@
 .greeting-toast__character { color: var(--primary-text); }
 .greeting-toast__character .wc { width: 74px; height: 74px; }
 .greeting-toast__copy { position: relative; display: grid; gap: 4px; min-width: 0; }
-.greeting-toast__eyebrow { color: var(--primary-text); font-size: .65rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.greeting-toast__eyebrow { color: var(--primary-text); font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .greeting-toast__copy h2 { font-size: clamp(1.1rem, 2.2vw, 1.38rem); line-height: 1.16; }
 .greeting-toast__copy p { color: var(--text-muted); font-size: .83rem; line-height: 1.4; }
 .greeting-toast__spark { position: absolute; width: 20px; height: 20px; fill: none; stroke: var(--brand-3, #f2b632); stroke-width: 2.6; stroke-linecap: round; } /* astérisque jaune du héro */

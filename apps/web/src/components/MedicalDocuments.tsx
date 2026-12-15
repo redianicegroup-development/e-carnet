@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { apiDelete, apiGet, apiUpload } from "../infrastructure/api/client";
+import { NoTranslate } from "./ui/NoTranslate";
 
 export type MedicalDocument = {
   id: string; original_name: string; document_type: string; document_type_label: string;
@@ -116,14 +117,14 @@ export function MedicalDocuments() {
         <label className="field"><span>Type de document</span><select value={kind} onChange={(event) => setKind(event.target.value)}>{TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label className="field"><span>Date du document (facultatif)</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
       </div>
-      {exams.length > 0 && <label className="field"><span>Résultat d’un examen demandé (facultatif)</span><select value={examRequestId} onChange={(event) => setExamRequestId(event.target.value)}><option value="">Ne pas associer</option>{exams.map((exam) => <option key={exam.id} value={exam.id}>{exam.label}</option>)}</select></label>}
+      {exams.length > 0 && <label className="field"><span>Résultat d’un examen demandé (facultatif)</span><select value={examRequestId} onChange={(event) => setExamRequestId(event.target.value)}><option value="">Ne pas associer</option>{exams.map((exam) => <option key={exam.id} value={exam.id} translate="no">{exam.label}</option>)}</select></label>}
       <label className="field"><span>Établissement émetteur (facultatif)</span><input maxLength={180} value={issuer} onChange={(event) => setIssuer(event.target.value)} placeholder="Ex. Clinique…" /></label>
       <button className="button primary" type="submit" disabled={busy}>{busy ? "Import en cours…" : "Ajouter à mon historique"}</button>
       {error && <p className="status error" role="alert">{error}</p>}
       {message && <p className="status success" role="status" aria-live="polite">{message}</p>}
     </form>
     <div className="stack" aria-live="polite">
-      {items === null ? <div className="skeleton" role="status"><span className="sr-only">Chargement…</span><i /></div> : items.length === 0 ? <p className="empty">Aucun document importé pour le moment.</p> : items.map((item) => <article className="record" key={item.id}><div><strong>{item.document_type_label}</strong><p className="muted">{item.original_name} · {readableSize(item.size_bytes)}{item.issuer ? ` · ${item.issuer}` : ""}</p>{item.document_date && <small className="muted">Document du {new Date(item.document_date).toLocaleDateString("fr-FR")}</small>}{item.exam_request_id && <small className="muted">Résultat associé à un examen demandé · non vérifié</small>}</div><div className="button-group"><a className="button small" href={item.download_url} target="_blank" rel="noreferrer">Consulter</a><button className="button small" type="button" onClick={() => remove(item)} disabled={deletingId === item.id}>{deletingId === item.id ? "Suppression…" : "Supprimer"}</button></div></article>)}
+      {items === null ? <div className="skeleton" role="status"><span className="sr-only">Chargement…</span><i /></div> : items.length === 0 ? <p className="empty">Aucun document importé pour le moment.</p> : items.map((item) => <article className="record" key={item.id}><div><strong>{item.document_type_label}</strong><p className="muted"><NoTranslate>{item.original_name}</NoTranslate> · {readableSize(item.size_bytes)}{item.issuer ? <> · <NoTranslate>{item.issuer}</NoTranslate></> : null}</p>{item.document_date && <small className="muted">Document du {new Date(item.document_date).toLocaleDateString("fr-FR")}</small>}{item.exam_request_id && <small className="muted">Résultat associé à un examen demandé · non vérifié</small>}</div><div className="button-group"><a className="button small" href={item.download_url} target="_blank" rel="noreferrer">Consulter</a><button className="button small" type="button" onClick={() => remove(item)} disabled={deletingId === item.id}>{deletingId === item.id ? "Suppression…" : "Supprimer"}</button></div></article>)}
     </div>
   </section>;
 }

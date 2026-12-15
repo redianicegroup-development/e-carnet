@@ -36,5 +36,5 @@
 .billing__quote { display: grid; gap: 10px; }
 .billing__quote p { margin: 0; color: var(--text-muted); font-size: .85rem; font-weight: 600; text-align: center; }
 .billing__quote .billing__cta { width: 100%; box-sizing: border-box; text-decoration: none; }
-.billing__sticker { position: absolute; top: -13px; right: 16px; z-index: 1; padding: 5px 13px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 68%, #000); color: #fff; font-size: .74rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; transform: rotate(4deg); box-shadow: 0 6px 14px -8px rgb(0 0 0 / .5); }
+.billing__sticker { position: absolute; top: -13px; right: 16px; z-index: 1; padding: 5px 13px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 68%, #000); color: #fff; font-size: .75rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; transform: rotate(4deg); box-shadow: 0 6px 14px -8px rgb(0 0 0 / .5); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .billing__offer { transition: transform .18s ease; } .billing__offer:hover { transform: translateY(-3px); } }

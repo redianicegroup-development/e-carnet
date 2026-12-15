@@ -63,6 +63,12 @@ jobs:
         run: python ops/test-monitoring-check.py
       - name: Tester l’envoi d’un événement de monitoring signé
         run: python ops/test-monitoring-event.py
+      - name: Vérifier la syntaxe de l’exercice de restauration
+        run: bash -n ops/prod-restore-drill.sh
+      - name: Tester l’exercice de restauration (garde-fous et comparaison, faux clients PostgreSQL)
+        run: python ops/test-restore-drill.py
+      - name: Tester le calcul du p95 des temps de réponse (journaux Render)
+        run: python ops/test-p95-requetes.py
 
   web:
     runs-on: ubuntu-latest

@@ -341,7 +341,6 @@ export function ProfessionalConsultations({ tiles }: { tiles?: ReactNode } = {})
         requested_exams,
         conclusion: conclusionText,
         care_plan: buildPicked(carePlan.selected, CARE_PLAN_ITEMS, carePlan.other),
-        attestation_svg: "<svg></svg>",
       });
       if (guestPending) { const signedGuestId = guestPending.id; setGuestItems((current) => current.filter((entry) => entry.id !== signedGuestId)); setGuestPending(null); }
       // L'accès s'est fermé de lui-même à la signature (côté serveur) : ce patient quitte la liste des patients connectés.

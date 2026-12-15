@@ -191,8 +191,9 @@ class ClinicalDeclaration(models.Model):
 class PatientEmergencyCard(models.Model):
     """Carte d’urgence facultative, publiée uniquement par QR à la demande du patient.
 
-    `qr_version` est incrémenté à chaque réactivation (audit A02), donc un QR coupé ne peut jamais redevenir valable : l’ancien
-    jeton reste mort et la réactivation en émet un nouveau. Le QR ne contient aucune donnée,
+    Depuis le 13/12/2026 (audit A02) l'API n'active plus le QR : on ne peut que le couper, et un QR coupé ne redevient jamais valable.
+    `qr_version` reste dans le jeton signé (les QR déjà actifs continuent de valoir) ; il servait à émettre un nouveau jeton à
+    chaque réactivation, ce qui n'arrive plus. Le QR ne contient aucune donnée,
     seulement l’identifiant de la carte signé ; ce que le scan affiche est lu en direct dans le carnet, donc toute mise à
     jour est immédiate. La ville et le contact d’urgence sont des déclarations du carnet (`city`, `emergency_contact`) ;
     `city`, `contact_name`, `contact_phone` et `offline_declaration_ids` ci-dessous sont des colonnes héritées, conservées

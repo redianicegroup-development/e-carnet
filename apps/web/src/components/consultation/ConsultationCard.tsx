@@ -7,6 +7,7 @@ import { describeVitals, VITAL_SOURCE_LABELS, type VitalLine, type VitalSource }
 import { ConsultationSealPanel } from "../ConsultationSealPanel";
 import { PrescriptionViewer } from "../prescription/PrescriptionViewer";
 import { Icon } from "../ui/Icon";
+import { NoTranslate } from "../ui/NoTranslate";
 import { PersonAvatar } from "../ui/PersonAvatar";
 import { ConsultationValidation } from "./ConsultationValidation";
 import "./consultation-card.css";
@@ -40,7 +41,7 @@ function VitalsLine({ lines }: { lines: VitalLine[] }) {
       {lines.map((line) => (
         <div key={line.key} title={line.source ? `${line.label} · ${VITAL_SOURCE_LABELS[line.source]}` : line.label}>
           <dt>{SHORT_VITAL_LABELS[line.key] ?? line.label}</dt>
-          <dd>{line.text}</dd>
+          <dd translate="no">{line.text}</dd>
           {line.source && <i className={`consult-vline__src${line.source === "professional" ? " consult-vline__src--pro" : ""}`} aria-hidden="true" />}
         </div>
       ))}
@@ -101,13 +102,13 @@ export function ConsultationCard({ item, index = 0, showPatient = false, pdfHref
 
           <header className="consult-card__title">
             {showPatient && <p className="consult-card__who"><PersonAvatar src={item.patient_avatar} name={patientName} size={32} /><strong>{patientName}</strong></p>}
-            <h3>{item.reason}</h3>
-            <p className="consult-card__where">{item.professional_name} · {item.facility_label}</p>
+            <h3 translate="no">{item.reason}</h3>
+            <p className="consult-card__where" translate="no">{item.professional_name} · {item.facility_label}</p>
             <span className="consult-card__badge"><Icon name="check" size={15} /> {item.provenance.label}</span>
           </header>
 
           {!reportOpen && item.diagnosis && (
-            <section className="consult-row consult-row--dx" aria-label="Diagnostic"><h4>Diagnostic</h4><p className="consult-text">{item.diagnosis}</p></section>
+            <section className="consult-row consult-row--dx" aria-label="Diagnostic"><h4>Diagnostic</h4><p className="consult-text" translate="no">{item.diagnosis}</p></section>
           )}
           {!reportOpen && summary && <p className="consult-card__meta">{summary}</p>}
 
@@ -133,7 +134,7 @@ export function ConsultationCard({ item, index = 0, showPatient = false, pdfHref
               {hasSymptoms && (
                 <section className="consult-row" aria-label="Symptômes">
                   <h4>Symptômes</h4>
-                  <div className="consult-text">
+                  <div className="consult-text" translate="no">
                     {symptoms.selected.length > 0 && <p>{symptoms.selected.join(", ")}</p>}
                     {symptoms.other && <p>{symptoms.selected.length > 0 && <span className="consult-text__label">Autres : </span>}{symptoms.other}</p>}
                   </div>
@@ -141,7 +142,7 @@ export function ConsultationCard({ item, index = 0, showPatient = false, pdfHref
               )}
 
               {FIELDS.map(({ key, label }) => item[key] ? (
-                <section className={`consult-row${key === "diagnosis" ? " consult-row--dx" : ""}`} key={key} aria-label={label}><h4>{label}</h4><p className="consult-text">{item[key]}</p></section>
+                <section className={`consult-row${key === "diagnosis" ? " consult-row--dx" : ""}`} key={key} aria-label={label}><h4>{label}</h4><p className="consult-text" translate="no">{item[key]}</p></section>
               ) : null)}
 
               {drugs > 0 && (
@@ -158,7 +159,7 @@ export function ConsultationCard({ item, index = 0, showPatient = false, pdfHref
                   </div>
                   <ol className="consult-rx">
                     {item.prescription_lines.map((line) => (
-                      <li key={line.id} aria-label={describePrescriptionLine(line)}>
+                      <li key={line.id} aria-label={describePrescriptionLine(line)} translate="no">
                         <strong>{line.dosage ? `${line.drug_name} · ${line.dosage}` : line.drug_name}</strong>
                         <span>{[line.posology, line.duration].filter(Boolean).join(" — ")}</span>
                         {line.instructions && <em>{line.instructions}</em>}
@@ -174,7 +175,7 @@ export function ConsultationCard({ item, index = 0, showPatient = false, pdfHref
                   <ul className="consult-exams">
                     {item.exam_requests.map((exam) => (
                       <li key={exam.id}>
-                        <span className="consult-exams__label">{exam.label}<small>{EXAM_KIND_LABELS[exam.kind]}</small></span>
+                        <span className="consult-exams__label"><NoTranslate>{exam.label}</NoTranslate><small>{EXAM_KIND_LABELS[exam.kind]}</small></span>
                         <span className={exam.status === "result_received" ? "badge verified" : "badge pending"}>{EXAM_STATUS_LABELS[exam.status]}</span>
                       </li>
                     ))}

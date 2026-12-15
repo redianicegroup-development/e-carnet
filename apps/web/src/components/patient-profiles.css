@@ -16,7 +16,7 @@
 .profile-menu__item[aria-checked="true"] { background: color-mix(in srgb, var(--primary) 22%, var(--surface, var(--bg))); }
 .profile-menu__text { display: grid; gap: 1px; min-width: 0; }
 .profile-menu__text strong { overflow-wrap: anywhere; font-weight: 800; line-height: 1.2; }
-.profile-menu__text small { color: color-mix(in srgb, var(--text) 70%, transparent); font-size: .74rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.profile-menu__text small { color: color-mix(in srgb, var(--text) 70%, transparent); font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 
 /* Choix du profil au début d'une consultation ou d'une pré-consultation. */
 .profile-choice { display: grid; gap: 8px; margin: 0 0 14px; padding: 12px 14px; border: 1.5px solid color-mix(in srgb, var(--text) 78%, transparent); border-radius: 22px; background: var(--surface, var(--bg)); }
@@ -25,7 +25,7 @@
 .profile-choice__option { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 1.5px solid color-mix(in srgb, var(--text) 40%, transparent); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .profile-choice__option[aria-pressed="true"] { border-color: var(--text); background: color-mix(in srgb, var(--primary) 30%, var(--surface, var(--bg))); }
 .profile-choice__option:focus-visible { outline: 3px solid var(--focus, #3b8f6f); outline-offset: 3px; }
-.profile-choice__option .profile-menu__avatar { width: 30px; height: 30px; font-size: .7rem; }
+.profile-choice__option .profile-menu__avatar { width: 30px; height: 30px; font-size: .75rem; }
 
 /* Bandeau « Compte enfant » au-dessus des pages du compte patient. */
 .represented-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }

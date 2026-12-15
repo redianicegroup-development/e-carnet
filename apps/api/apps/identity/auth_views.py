@@ -9,6 +9,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import HttpResponse, Http404
 from django.db import transaction
+from .authentication import SessionAuthentication401
 from .recovery import GENERIC_FAILURE, attempt_status, question_for, reset_password_with_answer, spend_password_hash_time, validate_new_password, verify_recovery_answer
 from .throttles import IpScopedThrottle, LoginEmailThrottle, RecoveryEmailThrottle
 from .temporary_password import TEMPORARY_PASSWORD_TTL, mark_temporary_login, temporary_login_is_fresh, temporary_password_expired
@@ -101,6 +102,7 @@ class LogoutAllView(APIView):
 
 
 class CurrentAccountView(APIView):
+    authentication_classes = [SessionAuthentication401]  # 401 hors connexion, comme le thème (audit A22)
     permission_classes = [IsAuthenticated]
     def get(self, request):
         # `pilot` : niveau de pilote et fonctions ouvertes ; les écrans cachent le reste à l'actualisation ou à la prochaine connexion.

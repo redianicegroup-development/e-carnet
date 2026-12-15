@@ -11,9 +11,11 @@ from django.utils import timezone
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from authlib.jose import JsonWebKey, jwt
+from joserfc import jwt
+from joserfc.jwk import KeySet
 from apps.audit.services import record_event
 from .account_state import block_state, lift_expired_suspension, record_login
+from .apple_claims import check_apple_claims
 from .models import AccountContext, AccountProfile, AuthIdentity
 from .temporary_password import has_pending_temporary_password, mark_temporary_login, temporary_password_expired
 from .visitor_tracking import track_auth_response
@@ -39,12 +41,26 @@ def http_json(url, data=None, headers=None):
     request = urllib.request.Request(url, data=encoded if data is not None else None, headers=headers or {})
     with urllib.request.urlopen(request, timeout=15) as response: return json.loads(response.read().decode("utf-8"))
 
-def external_profile(provider, token_payload):
+APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys"
+
+
+def decode_apple_identity(id_token, keys):
+    """Vérifie la signature du jeton d'identité Apple (RS256, clés publiques d'Apple) et ses dates, puis rend ses déclarations.
+
+    joserfc ne contrôle que la signature au décodage ; les dates (exp, nbf) sont validées ici, l'émetteur, le destinataire et le nonce par `check_apple_claims`.
+    Les algorithmes sont limités à RS256 : un jeton signé autrement (« none », HS256 avec une clé publique) est refusé."""
+    token = jwt.decode(id_token, KeySet.import_key_set(keys), algorithms=["RS256"])
+    jwt.JWTClaimsRegistry(leeway=30).validate(token.claims)
+    return token.claims
+
+
+def external_profile(provider, token_payload, client_id="", nonce=""):
     if provider == "apple":
         id_token = token_payload.get("id_token")
         if not id_token: raise ValueError("Apple n'a pas fourni d'identité vérifiable.")
-        with urllib.request.urlopen("https://appleid.apple.com/auth/keys", timeout=10) as response: keys = json.loads(response.read().decode("utf-8"))
-        claims = jwt.decode(id_token, JsonWebKey.import_key_set(keys)); claims.validate()
+        with urllib.request.urlopen(APPLE_KEYS_URL, timeout=10) as response: keys = json.loads(response.read().decode("utf-8"))
+        claims = decode_apple_identity(id_token, keys)
+        check_apple_claims(claims, client_id, nonce)  # émetteur, destinataire, nonce et expiration (audit A20) : la signature seule ne prouve pas que le jeton nous est destiné
         return {"id": claims["sub"], "email": (claims.get("email", "") or "").lower(), "email_verified": str(claims.get("email_verified", "")).lower() == "true", "name": "", "first_name": claims.get("given_name", ""), "last_name": claims.get("family_name", ""), "avatar": ""}
     data = http_json(PROVIDERS[provider]["userinfo"], headers={"Authorization": f"Bearer {token_payload['access_token']}"})
     if provider == "facebook":
@@ -163,7 +179,12 @@ class OAuthStartView(APIView):
             else ""
         )
         request.session["oauth_next"] = request.GET.get("next", "")
-        query = urllib.parse.urlencode({"client_id": client_id, "redirect_uri": callback_url(request, provider), "response_type": "code", "scope": config["scope"], "state": state, **({"response_mode": "form_post"} if provider == "apple" else {})})
+        extra = {}
+        if provider == "apple":
+            nonce = secrets.token_urlsafe(24)  # Apple le recopie dans le jeton d'identité : un jeton rejoué ou émis pour une autre connexion est refusé
+            request.session[f"oauth_nonce_{provider}"] = nonce
+            extra = {"response_mode": "form_post", "nonce": nonce}
+        query = urllib.parse.urlencode({"client_id": client_id, "redirect_uri": callback_url(request, provider), "response_type": "code", "scope": config["scope"], "state": state, **extra})
         return HttpResponseRedirect(f"{config['authorize']}?{query}")
 
 class OAuthCallbackView(APIView):
@@ -173,13 +194,14 @@ class OAuthCallbackView(APIView):
     def _complete(self, request, provider, params):
         if provider not in PROVIDERS or not secrets.compare_digest(request.session.pop(f"oauth_state_{provider}", ""), params.get("state", "")):
             return ui_redirect(provider, status="error", message="Connexion OAuth invalide ou expirée.")
+        nonce = request.session.pop(f"oauth_nonce_{provider}", "")
         stage = "configuration"
         try:
             config, client_id, client_secret = provider_config(provider)
             stage = "token_exchange"
             token = http_json(config["token"], {"code": params.get("code", ""), "client_id": client_id, "client_secret": client_secret, "redirect_uri": callback_url(request, provider), "grant_type": "authorization_code"})
             stage = "profile_verification"
-            profile = external_profile(provider, token)
+            profile = external_profile(provider, token, client_id=client_id, nonce=nonce)
         except Exception:
             logger.exception("OAuth callback failed during %s (provider=%s)", stage, provider)
             return ui_redirect(provider, status="error", message="Impossible de vérifier cette identité OAuth.")

@@ -26,7 +26,7 @@ except ImportError:  # pragma: no cover - dépend de l'environnement
 
 logger = logging.getLogger(__name__)
 
-# Envoi sans bloquer la requête HTTP. Suffisant pour un pilote ; au-delà, voir phase2-celery/.
+# Envoi sans bloquer la requête HTTP. Suffisant pour un pilote ; au-delà, voir docs/phase2-celery/.
 _POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="webpush")
 
 
@@ -122,7 +122,7 @@ def _run_in_pool(user_id, payload: dict) -> None:
 
 def _dispatch(user_id, payload: dict) -> None:
     if getattr(settings, "ECARNET_PUSH_USE_CELERY", False):
-        from .tasks import send_webpush_task  # phase 2 : voir phase2-celery/
+        from .tasks import send_webpush_task  # phase 2 : voir docs/phase2-celery/
 
         send_webpush_task.delay(str(user_id), payload)
         return

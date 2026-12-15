@@ -60,8 +60,8 @@ export function MeasurementTrends({ records, loading = false, error = null }: Me
         <div className="role-chart-plot role-chart-plot--area" role="img" aria-label={`Évolution des mesures : ${summary}. Les points pleins sont mesurés et les points creux déclarés.`}>
           <ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{ top: 12, right: 12, left: -12, bottom: 4 }}>
             <CartesianGrid vertical={false} stroke={chartGrid} strokeDasharray="3 4" />
-            <XAxis dataKey="date" tick={{ fill: chartText, fontSize: 11 }} tickLine={false} axisLine={false} />
-            <YAxis domain={["auto", "auto"]} width={42} tick={{ fill: chartText, fontSize: 11 }} tickLine={false} axisLine={false} />
+            <XAxis dataKey="date" tick={{ fill: chartText, fontSize: 12 }} tickLine={false} axisLine={false} />
+            <YAxis domain={["auto", "auto"]} width={42} tick={{ fill: chartText, fontSize: 12 }} tickLine={false} axisLine={false} />
             <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipText} labelStyle={tooltipText} formatter={(value) => [Number(value ?? 0), visible.unit || "Valeur"]} labelFormatter={(_, payload) => payload?.[0]?.payload ? `${dateDetail(payload[0].payload.measuredAt)} · ${payload[0].payload.sourceLabel}` : ""} />
             <Line type="monotone" dataKey="value" name={visible.label} stroke="var(--chart-1)" strokeWidth={3} dot={<Point />} activeDot={{ r: 6 }} isAnimationActive={false} />
           </LineChart></ResponsiveContainer>

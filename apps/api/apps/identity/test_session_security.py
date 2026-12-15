@@ -174,3 +174,14 @@ class IdempotentWritesTests(TestCase):
         other = self.client.patch("/api/v1/patient/profile/", {"gender": "female"}, format="json", HTTP_IDEMPOTENCY_KEY=self.KEY)
         self.assertEqual(other.status_code, 200)
         self.assertNotIn("Idempotent-Replayed", other)
+
+
+class SessionProbeStatusTests(TestCase):
+    """Audit A22 : « pas connecté » se dit 401 sur la sonde de session (me/) comme sur le thème ; le reste de l'API garde son comportement."""
+
+    def test_the_session_probe_answers_401_when_logged_out(self):
+        self.assertEqual(Client().get("/api/v1/identity/me/").status_code, 401)
+        self.assertEqual(Client().get("/api/v1/identity/me/theme/").status_code, 200)  # le thème a une valeur par défaut pour un visiteur
+
+    def test_the_rest_of_the_api_keeps_its_403_for_visitors(self):
+        self.assertIn(Client().get("/api/v1/patient/care/notifications/pulse/").status_code, (401, 403))

@@ -23,11 +23,11 @@
 .sb__item.is-active { background: var(--text); color: var(--bg); }
 .sb__item .icon { width: 23px; height: 23px; }
 .sb__label, .sb__long { display: none; }
-.sb__badge { position: absolute; top: 1px; right: calc(50% - 23px); display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding-inline: 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .62rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.sb__badge { position: absolute; top: 1px; right: calc(50% - 23px); display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding-inline: 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .75rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 /* Dernier onglet = menu du compte : l'avatar remplace l'icône et le menu se déroule AU-DESSUS de la barre, aligné sur son bord droit.
    Largeur bornée à l'écran, hauteur bornée et défilante si l'écran est bas ; le bord droit de la barre est 5 px (son padding) plus loin que l'onglet. */
 .sb__account-tab { position: relative; }
-.sb__item--account .sb__avatar { flex: 0 0 30px; width: 30px; height: 30px; font-size: .72rem; box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 22%, transparent); }
+.sb__item--account .sb__avatar { flex: 0 0 30px; width: 30px; height: 30px; font-size: .75rem; box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 22%, transparent); }
 .sb__item--account.is-active .sb__avatar { box-shadow: 0 0 0 2px currentColor; }
 .sb__dropdown { position: absolute; z-index: 5; right: -5px; bottom: calc(100% + 18px); box-sizing: border-box; display: grid; gap: 2px; width: min(300px, calc(100vw - 32px)); max-height: min(68dvh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: 14px; border: 1px solid var(--border); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-md); text-align: left; transform-origin: calc(100% - 24px) 100%; animation: sb-dropdown-in .22s cubic-bezier(.2, .9, .25, 1); }
 /* Flou derrière le menu du compte (barre basse mobile) : sous la barre (.sb = 40), au-dessus de la page et de l'en-tête (35). */
@@ -52,7 +52,7 @@ html:has(.sb) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
 .space-mobile-header__brand .brand-mark { width: 32px; height: 32px; }
 .space-mobile-header__brand > span:last-child { display: grid; line-height: 1.1; }
 .space-mobile-header__brand strong { font-size: .98rem; font-weight: 800; }
-.space-mobile-header__brand small { color: var(--text-muted); font-size: .72rem; font-weight: 600; }
+.space-mobile-header__brand small { color: var(--text-muted); font-size: .75rem; font-weight: 600; }
 .space-mobile-header__actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 
 /* Écran sans navigation (onboarding, activation) : bandeau haut avec marque et compte. */
@@ -68,7 +68,7 @@ html:has(.sb) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
 .sb__brand .brand-mark { flex: 0 0 auto; width: 30px; height: 30px; }
 .sb__brand-text { display: grid; min-width: 0; line-height: 1.1; }
 .sb__brand-text strong { font-size: 1.02rem; font-weight: 800; letter-spacing: -.01em; }
-.sb__brand-text small { color: var(--text-muted); font-size: 11px; font-weight: 600; }
+.sb__brand-text small { color: var(--text-muted); font-size: .75rem; font-weight: 600; }
 .sb__toggle { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
 .sb__toggle:hover { background: var(--sb-hover); color: var(--text); }
 .sb__avatar { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: .8rem; font-weight: 800; object-fit: cover; overflow: hidden; }
@@ -76,10 +76,10 @@ html:has(.sb) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
 .sb__account:hover, .sb__account.is-open { background: var(--sb-hover); }
 .sb__account-copy { display: grid; flex: 1; min-width: 0; gap: 1px; }
 .sb__account-copy strong { overflow: hidden; font-size: .88rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.sb__account-copy small { overflow: hidden; color: var(--text-muted); font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+.sb__account-copy small { overflow: hidden; color: var(--text-muted); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
 .sb__account > .icon { flex: 0 0 auto; color: var(--text-muted); transform: rotate(-90deg); transition: transform .15s ease; }
 .sb__account.is-open > .icon { transform: rotate(90deg); }
-.sb__notice { margin: 4px 8px 0; color: var(--danger, #b42318); font-size: .74rem; }
+.sb__notice { margin: 4px 8px 0; color: var(--danger, #b42318); font-size: .75rem; }
 .sb__menu { position: absolute; z-index: 70; right: 0; bottom: calc(100% + 6px); left: 0; display: grid; gap: 2px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-md); }
 .sb__menu-email { margin: 0; padding: 8px 10px 6px; overflow: hidden; color: var(--text-muted); font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
 .sb__menu-sep { height: 1px; margin: 4px 6px; background: var(--border); }
@@ -102,7 +102,7 @@ html:has(.sb) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
 
   .sb__scroll { flex: 1; width: auto; min-height: 0; margin-top: 6px; padding: 0 2px; overflow-y: auto; scrollbar-width: thin; border: 0; border-radius: 0; background: transparent; box-shadow: none; pointer-events: auto; }
   .sb__list { grid-template-columns: 1fr; gap: 2px; max-width: none; margin: 0; }
-  .sb__heading { display: block; padding: 16px 10px 5px; color: var(--text-muted); font-size: .72rem; font-weight: 600; letter-spacing: .02em; }
+  .sb__heading { display: block; padding: 16px 10px 5px; color: var(--text-muted); font-size: .75rem; font-weight: 600; letter-spacing: .02em; }
   .sb__row:first-child .sb__heading { padding-top: 6px; }
   .sb__item { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 36px; margin: 0; padding: 0 10px; border-radius: 8px; background: transparent; color: var(--text); font-size: .92rem; font-weight: 500; letter-spacing: 0; text-align: left; hyphens: none; overflow-wrap: normal; }
   .sb__item .icon { flex: 0 0 20px; width: 20px; height: 20px; color: var(--text-muted); }
@@ -112,7 +112,7 @@ html:has(.sb) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
   .sb__item--account, .sb__row--account { display: none; }
   .sb__long { display: none; }
   .sb__label { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sb__badge { position: static; margin-left: auto; min-width: 20px; height: 20px; padding-inline: 6px; font-size: .72rem; }
+  .sb__badge { position: static; margin-left: auto; min-width: 20px; height: 20px; padding-inline: 6px; font-size: .75rem; }
 
   .sb__foot, .sb.is-bare .sb__foot { position: relative; display: block; padding-top: 8px; border-top: 1px solid var(--sb-line); }
   .sb__tools { position: relative; display: block; padding: 8px 0; border-top: 1px solid var(--sb-line); }
@@ -133,7 +133,7 @@ html:has(.sb) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
   .sb.is-collapsed .sb__heading { height: 1px; margin: 10px 10px; padding: 0; overflow: hidden; background: var(--sb-line); font-size: 0; }
   .sb.is-collapsed .sb__row:first-child .sb__heading { display: none; }
   .sb.is-collapsed .sb__item { justify-content: center; padding: 0; }
-  .sb.is-collapsed .sb__badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding-inline: 4px; font-size: .62rem; }
+  .sb.is-collapsed .sb__badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding-inline: 4px; font-size: .75rem; }
   .sb.is-collapsed .sb__account { justify-content: center; padding: 8px 0; }
   .sb.is-collapsed .sb__tools { display: grid; justify-items: center; }
   .sb.is-collapsed .sb__menu { right: auto; bottom: 0; left: calc(100% + 10px); width: 248px; }

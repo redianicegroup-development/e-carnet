@@ -149,3 +149,21 @@ class SignedConsultationContentTests(TestCase):
         self.assertFalse(ExamRequest.objects.exists())
         self.encounter.refresh_from_db()
         self.assertEqual(self.encounter.status, "draft")
+
+    def test_the_drawn_attestation_is_optional_and_nothing_is_stored_without_it(self):
+        """Audit A25 : le web n'envoie plus de SVG vide ; la signature repose sur le sceau de l'établissement."""
+        payload = {"access_grant_id": str(self.grant.id), "source_encounter_id": str(self.encounter.id), "reason": "Contrôle"}
+        response = self.client.post(SIGN, payload, format="json")
+        self.assertEqual(response.status_code, 201, response.content)
+        consultation = Consultation.objects.get()
+        self.assertEqual(consultation.attestation_svg, "")
+        self.assertEqual(consultation.attestation_svg_hash, "")
+        self.assertIsNotNone(consultation.attestation_signed_at)
+
+    def test_an_attestation_that_is_sent_is_still_checked(self):
+        self.assertEqual(self.sign(attestation_svg="<svg><script>alert(1)</script></svg>").status_code, 400)
+        self.assertEqual(self.sign(attestation_svg="pas du SVG").status_code, 400)
+        self.assertFalse(Consultation.objects.exists())
+        accepted = self.sign()  # l'ancien client, qui envoie encore « <svg></svg> », reste servi
+        self.assertEqual(accepted.status_code, 201, accepted.content)
+        self.assertEqual(len(Consultation.objects.get().attestation_svg_hash), 64)

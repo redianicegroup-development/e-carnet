@@ -28,7 +28,7 @@ strong { font-weight: 700; }
 .skip-link:focus { top: 12px; }
 
 /* ---------- éléments de base ---------- */
-.eyebrow { display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text); background: var(--surface-tint); border-radius: var(--r-pill); padding: 5px 12px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-family: var(--font-mono); font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text); background: var(--surface-tint); border-radius: var(--r-pill); padding: 5px 12px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 18px; box-shadow: var(--shadow-sm); display: grid; gap: 10px; align-content: start; min-width: 0; }
 .card > * { min-width: 0; }
 .card h2 { margin-top: 2px; }
@@ -105,7 +105,7 @@ legend { padding: 0 6px; font-weight: 700; font-size: .85rem; color: var(--text-
 .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
 .tab { flex-shrink: 0; min-height: 40px; padding: 8px 14px; border-radius: var(--r-pill); border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; font-size: .875rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .tab.active, .tab[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-.tab span { font-family: var(--font-mono); font-size: 11px; opacity: .85; }
+.tab span { font-family: var(--font-mono); font-size: .75rem; opacity: .85; }
 .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; display: grid; gap: 4px; align-content: start; }
 .stat-card .val, .stat-card > strong { font-size: 1.9rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
@@ -146,7 +146,7 @@ legend { padding: 0 6px; font-weight: 700; font-size: .85rem; color: var(--text-
 .brand-mark { width: 34px; height: 34px; border-radius: 11px; background: var(--primary); color: var(--on-primary); display: inline-grid; place-items: center; flex-shrink: 0; font-weight: 800; }
 .brand-text { display: grid; line-height: 1.1; min-width: 0; }
 .brand-text strong { font-size: 1rem; letter-spacing: -.01em; }
-.brand-text small { color: var(--text-muted); font-weight: 600; font-size: 11px; }
+.brand-text small { color: var(--text-muted); font-weight: 600; font-size: .75rem; }
 .brand--compact .brand-mark { width: 28px; height: 28px; border-radius: 9px; }
 
 /* ---------- pages hors espace (public, auth, onboarding) ---------- */
@@ -412,7 +412,7 @@ a.setting-item:hover, button.setting-item:hover { border-color: var(--primary); 
 /* Résultats de l’enquête UX et notes étoilées */
 .admin-stars { display: inline-flex; gap: 2px; color: var(--border-strong, #cbd5e1); font-size: 1.2rem; line-height: 1; }
 .admin-stars .is-filled { color: #e5a900; }
-.admin-metric-inline { display: inline !important; margin-left: 3px !important; font-size: .72em !important; color: var(--text-muted) !important; }
+.admin-metric-inline { display: inline !important; margin-left: 3px !important; font-size: .75rem !important; color: var(--text-muted) !important; }
 .admin-inline-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .admin-survey-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .8fr); gap: 28px; align-items: center; padding: 22px; }
 .admin-survey-summary h2 { margin: 6px 0; }
@@ -508,7 +508,7 @@ a.setting-item:hover, button.setting-item:hover { border-color: var(--primary); 
 .help-accordion summary { cursor: pointer; font-weight: 700; }
 .help-accordion details p { margin: 10px 0 0; color: var(--text-muted); line-height: 1.6; }
 .help-accordion summary:focus-visible, .help-quicklinks a:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
-.space-footer a { color: inherit; font-weight: 700; }
+.space-footer a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding-inline: 10px; color: inherit; font-weight: 700; } /* audit A15 : cible tactile de 44 px (le lien « Aide » mesurait 29 × 15 px) */
 @media (max-width: 600px) {
   .feedback-backdrop, .product-survey-backdrop { align-items: end; padding: 0; }
   .feedback-dialog, .product-survey-dialog { width: 100%; max-height: 94vh; max-height: 94dvh; border-radius: 18px 18px 0 0; border-bottom: 0; }

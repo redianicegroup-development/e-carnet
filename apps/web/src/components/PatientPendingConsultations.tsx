@@ -6,6 +6,7 @@ import { ApiError } from "../infrastructure/api/client";
 import { cancelPending, getExamQr, isLabFeatureOff, listPatientPending, renewExamQr, revokeExamQr, type PatientPending } from "../application/lab-results";
 import { useConfirm } from "./modal/ConfirmProvider";
 import { Icon } from "./ui/Icon";
+import { NoTranslate } from "./ui/NoTranslate";
 import "./lab-results.css";
 
 /* PRO-21 — « Mes examens en attente ». Le médecin a demandé un examen et attend le résultat avant de signer sa consultation.
@@ -119,13 +120,13 @@ export function PatientPendingConsultations() {
     {items.map((item) => <article className="record stack" key={item.id}>
       <div>
         <strong>{item.professional_name || "Votre médecin"}</strong> · {item.facility_label}
-        <p className="muted">{item.reason || "Consultation"} — demandée le {dateLabel(item.created_at)}</p>
+        <p className="muted"><NoTranslate>{item.reason || "Consultation"}</NoTranslate> — demandée le {dateLabel(item.created_at)}</p>
         <span className="badge pending">{item.status === "to_resume" ? "Résultats reçus : à reprendre avec votre médecin" : "En attente des résultats"}</span>
       </div>
       <ul className="stack" aria-label="Examens demandés">
         {item.exams.map((exam) => <li key={exam.id}>
-          <strong>{exam.label}</strong> — <span className="muted">{exam.status_label}{exam.status === "abandoned" && exam.abandon_reason ? ` (${exam.abandon_reason})` : ""}</span>
-          {exam.documents.filter((document) => !document.replaced).map((document) => <div key={document.id}><a className="button small" href={`/api/v1/patient/care/documents/${document.id}/download/`} target="_blank" rel="noreferrer">Lire le résultat (PDF)</a> <span className="muted">{document.issuer} · {dateLabel(document.created_at)}</span></div>)}
+          <strong translate="no">{exam.label}</strong> — <span className="muted">{exam.status_label}{exam.status === "abandoned" && exam.abandon_reason ? <> (<NoTranslate>{exam.abandon_reason}</NoTranslate>)</> : null}</span>
+          {exam.documents.filter((document) => !document.replaced).map((document) => <div key={document.id}><a className="button small" href={`/api/v1/patient/care/documents/${document.id}/download/`} target="_blank" rel="noreferrer">Lire le résultat (PDF)</a> <span className="muted"><NoTranslate>{document.issuer}</NoTranslate> · {dateLabel(document.created_at)}</span></div>)}
         </li>)}
       </ul>
       {item.status === "waiting_results" && <ExamQr pending={item} onChanged={() => void load()} />}

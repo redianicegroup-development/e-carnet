@@ -79,6 +79,9 @@ services:
         value: "true"
       - key: DEFAULT_FROM_EMAIL
         sync: false
+      # Audit A19 : l'e-mail de notification des messages de contact part désormais de l'API seulement (sans donnée personnelle). Adresses de l'équipe séparées par des virgules ; sans elles, personne n'est prévenu.
+      - key: ECARNET_CONTACT_NOTIFY_TO
+        sync: false
       - key: ECARNET_QR_TTL_SECONDS
         value: "300"
       - key: ECARNET_SESSION_AGE_SECONDS

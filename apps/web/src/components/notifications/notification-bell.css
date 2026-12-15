@@ -27,7 +27,7 @@
 .notification-bell__item-actions button { padding: 0; border: 0; background: transparent; cursor: pointer; }
 .notification-bell__item-actions button:disabled { opacity: .6; cursor: wait; }
 .notification-bell__all { display: block; padding: 4px 8px 2px; text-align: center; }
-.notification-bell__badge { position: absolute; z-index: 4; top: -3px; right: -5px; display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; border: 2px solid var(--bg); border-radius: 999px; background: var(--danger); color: #fff; font-size: .66rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.notification-bell__badge { position: absolute; z-index: 4; top: -3px; right: -5px; display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; border: 2px solid var(--bg); border-radius: 999px; background: var(--danger); color: #fff; font-size: .75rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .notification-bell[data-unread="true"] .notification-bell__trigger { animation: notification-bell-pulse 2.8s ease-in-out infinite; }
 @keyframes notification-bell-pulse { 0%, 100% { box-shadow: var(--raise-sm, var(--shadow-sm)); } 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 12%, transparent), var(--raise-sm, var(--shadow-sm)); } }
 .notification-bell__panel-head, .notification-bell__status, .notification-bell__item, .notification-bell__all { opacity: 0; transform: translateY(14px); filter: blur(6px); transition: opacity .2s ease, transform .2s ease, filter .2s ease; }
@@ -48,7 +48,7 @@
 .notification-bell__tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--text-muted); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; transition: background .2s ease, color .2s ease, box-shadow .2s ease; }
 .notification-bell__tab[aria-selected="true"] { background: var(--bg); color: var(--primary-text); box-shadow: var(--raise-sm, var(--shadow-sm)); }
 .notification-bell__tab:focus-visible, .notification-bell__bulk:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.notification-bell__tab-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .68rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.notification-bell__tab-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .notification-bell__tab-count.is-muted { background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text-muted); }
 .notification-bell__item-buttons { display: inline-flex; align-items: center; gap: 12px; }
 .notification-bell__item-actions .notification-bell__delete { color: var(--danger); }

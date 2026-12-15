@@ -65,7 +65,8 @@ def validate_consultation(*, professional, data):
     # SA consultation (statut « à reprendre », son identifiant fourni) passe ; ses examens viennent alors de l'attente, pas du client.
     pending = pending_for_signature(encounter=encounter, professional=professional, pending_id=data.get("pending_consultation_id"))
     from .svg_sanitizer import sanitize_svg
-    attestation = sanitize_svg(data["attestation_svg"].strip())
+    legacy_attestation = (data.get("attestation_svg") or "").strip()  # audit A25 : facultatif ; s'il est fourni, il est toujours contrôlé
+    attestation = sanitize_svg(legacy_attestation) if legacy_attestation else ""
     signed_at = timezone.now()
     reason = data.get("reason", "").strip() or encounter.reason
     if not reason:
@@ -94,7 +95,7 @@ def validate_consultation(*, professional, data):
         conclusion=data.get("conclusion", "").strip(),
         care_plan=data.get("care_plan", "").strip(),
         attestation_svg=attestation,
-        attestation_svg_hash=sha256(attestation.encode("utf-8")).hexdigest(),
+        attestation_svg_hash=sha256(attestation.encode("utf-8")).hexdigest() if attestation else "",
         attestation_signed_at=signed_at,
         signature_asset_id=professional.signature_cloudinary_public_id,
         stamp_asset_id=professional.stamp_cloudinary_public_id,

@@ -411,6 +411,8 @@ class PendingConsultationFlowTests(TestCase):
         pending = PendingConsultation.objects.get()
         self.deposit(pending, pending.exams.get())
         grant = self.doctor_client.post(GRANTS, {"qr_token": create_patient_qr_token(patient=self.patient), "scope": ["preconsultation"]}, format="json").data["data"]
+        self.assertIn("documents", grant["scope"], "les documents sont toujours proposés par le QR (REQUIRED_SCOPES)")
+        AccessGrant.objects.filter(pk=grant["id"]).update(scope=["preconsultation"])  # autorisation sans le périmètre « documents »
         data = self.doctor_client.get(f"{GRANTS}{grant['id']}/pending-consultation/").data["data"]
         self.assertFalse(data["documents_allowed"])
         self.assertEqual(data["exams"][0]["documents"], [])
@@ -483,8 +485,10 @@ class LaboratoryHasNoClinicalAccessTests(TestCase):
     def test_the_clinical_read_of_the_establishment_is_closed_to_a_laboratory_even_when_enabled(self):
         patient = PatientProfile.objects.create(user=User.objects.create_user(username="lab-noaccess-patient", password="local-test-password"))
         for path in (f"/api/v1/establishments/{self.lab.id}/patients/", f"/api/v1/establishments/{self.lab.id}/patients/{patient.id}/openings/", f"/api/v1/establishments/{self.lab.id}/patient-records/"):
-            response = self.client.post(path) if path.endswith("/openings/") else self.client.get(path)
-            self.assertIn(response.status_code, (403, 404), path)
+            response = self.client.post(path, {"reason_category": "urgence"}, format="json") if path.endswith("/openings/") else self.client.get(path)  # corps valide : sinon la validation (400) répond avant le contrôle d'accès
+            # /patient-records/ est une réponse d'arrêt (410) pour les anciennes PWA : fermée à tous, elle ne livre aucun dossier.
+            self.assertIn(response.status_code, (403, 404, 410) if path.endswith("/patient-records/") else (403, 404), path)
+            self.assertNotIn("data", response.json() if response.content else {}, path)
 
     def test_a_laboratory_has_no_professional_profile_so_every_clinical_route_refuses_it(self):
         for path in ("/api/v1/patient/care/professional/consultations/", "/api/v1/patient/care/professional/access-grants/", "/api/v1/patient/care/professional/recent-patients/"):

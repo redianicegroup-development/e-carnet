@@ -54,8 +54,8 @@ function Trend({ title, description, color, data, label }: { title: string; desc
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 12, right: 16, left: -12, bottom: 4 }}>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
-          <XAxis dataKey="date" tickFormatter={shortDay} tick={{ fill: "var(--chart-text)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
-          <YAxis allowDecimals={false} width={36} tick={{ fill: "var(--chart-text)", fontSize: 11 }} tickLine={false} axisLine={false} />
+          <XAxis dataKey="date" tickFormatter={shortDay} tick={{ fill: "var(--chart-text)", fontSize: 12 }} tickLine={false} axisLine={false} minTickGap={24} />
+          <YAxis allowDecimals={false} width={36} tick={{ fill: "var(--chart-text)", fontSize: 12 }} tickLine={false} axisLine={false} />
           <Tooltip labelFormatter={(value) => longDay(String(value))} formatter={(value) => [Number(value ?? 0), label]} contentStyle={tooltipStyle} itemStyle={tooltipText} labelStyle={tooltipText} />
           <Line type="monotone" dataKey="count" name={label} stroke={color} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
         </LineChart>

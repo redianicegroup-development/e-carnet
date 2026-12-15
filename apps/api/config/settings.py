@@ -111,6 +111,10 @@ ECARNET_REPRESENTATION_LEGAL_AGE = int(_legal_age) if _legal_age.isdigit() else 
 # `ECARNET_TRUSTED_CONTACTS_ENABLED=false` les éteint sans toucher au code.
 ECARNET_TRUSTED_CONTACTS_ENABLED = os.environ.get("ECARNET_TRUSTED_CONTACTS_ENABLED", "true").lower() == "true"
 ECARNET_REFERRALS_ENABLED = os.environ.get("ECARNET_REFERRALS_ENABLED", "false").lower() == "true"
+# Saisie des vaccins par le patient : FERMÉE par défaut depuis le 13/12/2026 (audit, lot 5). Les vaccinations seront saisies par les agents de
+# vaccination ; leur parcours reste à définir (informations à recueillir auprès d'eux). Le patient continue de lire son carnet de vaccination
+# et un professionnel de confirmer. Le bouton est caché côté écran par NEXT_PUBLIC_ECARNET_PATIENT_VACCINATION_ENTRY (même valeur).
+ECARNET_PATIENT_VACCINATION_ENTRY_ENABLED = os.environ.get("ECARNET_PATIENT_VACCINATION_ENTRY_ENABLED", "false").lower() == "true"
 # ACS-13 — accès d'urgence « bris de glace » : lecture de la seule fiche d'urgence, sans consentement préalable, motivée, tracée,
 # revue sous 72 h. DÉSACTIVÉ par défaut : aucune activation en production sans les trois décisions écrites (avis juridique,
 # définition de l'urgence et de qui l'invoque, validation du comité). Voir docs/IMPLEMENTATION-ACS-13-BRIS-DE-GLACE.md.
@@ -240,7 +244,12 @@ if RUNNING_TESTS:
 elif DEBUG:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "ecarnet-local"}}
 else:
-    CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "ecarnet_cache"}}
+    # Base de données par défaut ; Redis seulement si ECARNET_REDIS_URL est défini (audit A04, phase 2 : voir config/cache_settings.py).
+    from .cache_settings import production_cache
+
+    CACHES, _redis_session_engine = production_cache(os.environ)
+    if _redis_session_engine:
+        SESSION_ENGINE = _redis_session_engine
 
 # Journaux : sans cette configuration, Django n'écrit AUCUNE trace d'erreur quand DEBUG est faux (la seule sortie est la ligne d'accès de gunicorn :
 # « POST … 500 4.39 »), et une erreur 500 en production reste inexplicable. Les erreurs de requête (avec leur trace complète) et tous les

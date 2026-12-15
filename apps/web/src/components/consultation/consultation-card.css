@@ -19,7 +19,7 @@ body .card.consult-card {
 .consult-card > * { min-width: 0; }
 
 /* En-tête « Dates | Visites » : double filet, comme les deux traits bleus du carnet. */
-.consult-card__head { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); border-bottom: 4px double var(--cr-line); color: var(--primary-text); font-size: .66rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; line-height: 1; }
+.consult-card__head { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); border-bottom: 4px double var(--cr-line); color: var(--primary-text); font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; line-height: 1; }
 .consult-card__head span { padding: 11px 2px 8px; text-align: center; }
 .consult-card__head span + span { padding-inline-start: 14px; text-align: start; border-inline-start: 2px solid var(--cr-line); }
 
@@ -29,7 +29,7 @@ body .card.consult-card {
 .consult-card__date { display: grid; align-content: start; justify-items: center; gap: 3px; padding: 14px 2px; border-inline-end: 2px solid var(--cr-line); background: var(--tone-cream); text-align: center; line-height: 1.15; min-width: 0; }
 .consult-card--alt .consult-card__date { background: var(--status-verified-bg); }
 .consult-card__date strong { font-size: .84rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.consult-card__date span { font-size: .68rem; color: color-mix(in srgb, var(--text) 80%, transparent); font-variant-numeric: tabular-nums; }
+.consult-card__date span { font-size: .75rem; color: color-mix(in srgb, var(--text) 80%, transparent); font-variant-numeric: tabular-nums; }
 .consult-card__date svg { margin-top: 6px; color: var(--status-verified-fg); }
 
 .consult-card__main { display: grid; align-content: start; padding: 0 12px 16px; min-width: 0; }
@@ -38,7 +38,7 @@ body .card.consult-card {
 /* Ligne des constantes : tout sur une ligne qui passe à la ligne (pds 61 kg · TA 12/8 · T° 37,4), la pastille dit qui a relevé. */
 .consult-vline { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 12px 0 10px; border-bottom: 1.5px dotted var(--cr-rule); }
 .consult-vline > div { display: inline-flex; align-items: baseline; gap: 5px; min-width: 0; }
-.consult-vline dt { font-size: .74rem; font-weight: 600; color: var(--text-muted); }
+.consult-vline dt { font-size: .75rem; font-weight: 600; color: var(--text-muted); }
 .consult-vline dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .consult-vline__src { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--primary); align-self: center; }
 .consult-vline__src--pro { background: var(--primary); }
@@ -61,7 +61,7 @@ body .card.consult-card {
 /* Lignes du compte rendu : libellé en marge, texte à côté, filet pointillé dessous (les lignes du carnet). */
 .consult-report { display: grid; margin-top: 12px; border-top: 1.5px dotted var(--cr-rule); }
 .consult-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 12px; padding: 10px 0; border-bottom: 1.5px dotted var(--cr-rule); min-width: 0; }
-.consult-row h4 { margin: 0; padding-top: 2px; font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.consult-row h4 { margin: 0; padding-top: 2px; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
 .consult-row--dx h4 { color: var(--primary-text); }
 .consult-row--dx .consult-text { font-size: 1.02rem; font-weight: 700; }
 .consult-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
@@ -74,13 +74,13 @@ body .card.consult-card {
 .consult-rx-block { display: grid; gap: 4px; margin: 12px 0 4px; padding: 12px 12px 4px; border-radius: 16px; background: var(--tone-cream); border: 1.5px dashed color-mix(in srgb, var(--brand-3) 72%, var(--text)); min-width: 0; }
 .consult-rx-block__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .consult-rx-block__mark { font: italic 700 1.55rem/1 Georgia, "Times New Roman", serif; color: var(--primary-text); }
-.consult-rx-block h4 { margin: 0; flex: 1 1 auto; font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.consult-rx-block h4 { margin: 0; flex: 1 1 auto; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
 .consult-rx-block__actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 .consult-rx-block__actions .button { flex: 1 1 140px; justify-content: center; }
 .consult-rx { display: grid; margin: 0; padding: 0; list-style: none; counter-reset: rx; }
 .consult-rx li { position: relative; display: grid; gap: 2px; padding: 10px 0 10px 32px; border-top: 1.5px dotted var(--cr-rule); counter-increment: rx; min-width: 0; overflow-wrap: anywhere; }
 .consult-rx li:first-child { border-top: 0; }
-.consult-rx li::before { content: counter(rx); position: absolute; inset-inline-start: 0; top: 10px; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--primary); border-radius: 50%; background: var(--surface); color: var(--primary-text); font-size: .72rem; font-weight: 800; }
+.consult-rx li::before { content: counter(rx); position: absolute; inset-inline-start: 0; top: 10px; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--primary); border-radius: 50%; background: var(--surface); color: var(--primary-text); font-size: .75rem; font-weight: 800; }
 .consult-rx em { color: var(--text-muted); font-size: .85rem; }
 
 /* Examens demandés */
@@ -106,7 +106,7 @@ body .card.consult-card {
 .consult-valid__mark img { display: block; max-width: 100%; max-height: 84px; width: auto; height: auto; object-fit: contain; }
 .consult-valid__mark--signature img { max-height: 70px; }
 .consult-valid__seal { display: block; max-width: 100%; height: auto; color: var(--status-measured-fg); }
-.consult-valid__slot figcaption { font-size: .72rem; font-weight: 700; line-height: 1.25; text-align: center; color: var(--text-muted); }
+.consult-valid__slot figcaption { font-size: .75rem; font-weight: 700; line-height: 1.25; text-align: center; color: var(--text-muted); }
 .consult-valid__flag, .consult-valid__missing { font-size: .78rem; line-height: 1.3; text-align: center; color: #45515c; }
 .consult-valid__mark--identity { gap: 2px; min-height: 88px; font-size: .76rem; line-height: 1.3; text-align: center; color: #1d2b27; overflow-wrap: anywhere; }
 .consult-valid__mark--identity strong { font-size: .84rem; }
@@ -114,9 +114,9 @@ body .card.consult-card {
 /* Page assez large (colonne principale d'un écran d'ordinateur ou de tablette) : libellés en marge, cachet et signature côte à côte. */
 @container consult (min-width: 520px) {
   body .card.consult-card { --rail: 100px; }
-  .consult-card__head { font-size: .7rem; }
+  .consult-card__head { font-size: .75rem; }
   .consult-card__date strong { font-size: .96rem; }
-  .consult-card__date span { font-size: .74rem; }
+  .consult-card__date span { font-size: .75rem; }
   .consult-card__main { padding: 0 20px 20px; }
   .consult-card__title h3 { font-size: 1.2rem; }
   .consult-card__actions .button { flex: 0 1 auto; }

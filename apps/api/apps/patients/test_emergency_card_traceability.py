@@ -63,22 +63,38 @@ class EmergencyCardTraceabilityTests(TestCase):
                 response = self.public_read()
         self.assertEqual(response.status_code, 200)
 
-    def test_a_cut_qr_never_becomes_valid_again_and_reactivation_issues_a_new_token(self):
+    def test_a_cut_qr_never_becomes_valid_again_and_the_api_no_longer_activates_it(self):
         first = token_of(PatientEmergencyCard.objects.get(pk=self.card.pk))
         self.assertEqual(self.owner.patch(CARD_URL, {"qr_enabled": False}, format="json").status_code, 200)
         self.assertEqual(self.public_read(token=first).status_code, 404)
+        # Décision du 13/12/2026 : l'API refuse l'activation, y compris pour rallumer un QR coupé.
         reactivated = self.owner.patch(CARD_URL, {"qr_enabled": True}, format="json")
-        self.assertEqual(reactivated.status_code, 200)
-        second = reactivated.data["data"]["qr_token"]
-        self.assertTrue(second)
-        self.assertNotEqual(second, first)
+        self.assertEqual(reactivated.status_code, 400)
+        self.assertIn("ne peut plus être activé", str(reactivated.data))
+        card = PatientEmergencyCard.objects.get(pk=self.card.pk)
+        self.assertFalse(card.qr_enabled)
+        self.assertEqual(card.qr_version, 1, "aucun nouveau jeton n'est émis")
+        self.assertEqual(self.owner.get(CARD_URL).data["data"]["qr_token"], "")
         self.assertEqual(self.public_read(token=first).status_code, 404)
-        self.assertEqual(self.public_read(token=second).status_code, 200)
 
-    def test_saving_an_already_active_qr_keeps_the_same_token(self):
+    def test_asking_to_activate_is_refused_even_on_an_active_qr_and_changes_nothing(self):
         current = self.owner.get(CARD_URL).data["data"]["qr_token"]
-        again = self.owner.patch(CARD_URL, {"qr_enabled": True}, format="json").data["data"]["qr_token"]
-        self.assertEqual(current, again)
+        self.assertTrue(current)
+        self.assertEqual(self.owner.patch(CARD_URL, {"qr_enabled": True}, format="json").status_code, 400)
+        self.assertEqual(self.owner.get(CARD_URL).data["data"]["qr_token"], current)
+        self.assertEqual(self.public_read(token=current).status_code, 200)
+
+    def test_a_card_that_never_had_a_qr_cannot_get_one_through_the_api(self):
+        other = User.objects.create_user(username="qr-never-active", password="password")
+        client = APIClient()
+        client.force_authenticate(other)
+        self.assertFalse(client.get(CARD_URL).data["data"]["qr_enabled"])
+        self.assertEqual(client.patch(CARD_URL, {"qr_enabled": True}, format="json").status_code, 400)
+        data = client.get(CARD_URL).data["data"]
+        self.assertFalse(data["qr_enabled"])
+        self.assertEqual(data["qr_token"], "")
+        # Couper un QR déjà coupé reste permis (idempotent).
+        self.assertEqual(client.patch(CARD_URL, {"qr_enabled": False}, format="json").status_code, 200)
 
 
 class GunicornLogMaskingTests(TestCase):

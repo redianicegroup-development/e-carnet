@@ -1,7 +1,6 @@
 from datetime import date
 import re
 
-from django.db.models import F
 from rest_framework import serializers
 from .models import ClinicalDeclaration, PatientEmergencyCard, PatientProfile
 from .allergy_rules import ALLERGY_NEGATION_MESSAGE, is_allergy_state, looks_like_allergy_negation
@@ -79,20 +78,21 @@ class ClinicalDeclarationSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class PatientEmergencyCardSerializer(serializers.ModelSerializer):
-    """Seul réglage restant de la carte : activer ou couper le QR. Tout le reste vient du carnet.
+QR_ACTIVATION_CLOSED = "Le QR d’urgence ne peut plus être activé. Seule sa désactivation est possible."
 
-    Réactiver un QR coupé incrémente sa version : l'ancien jeton (une photo, une copie, une ligne de journal) ne
-    redevient jamais valable, la réactivation en émet un nouveau (audit A02)."""
+
+class PatientEmergencyCardSerializer(serializers.ModelSerializer):
+    """Seul réglage restant de la carte : couper le QR. Tout le reste vient du carnet.
+
+    L'activation n'existe plus (audit A02, décision du 13/12/2026) : l'interface ne la propose plus, l'API la refuse aussi. Un QR déjà
+    actif reste valable jusqu'à ce que son titulaire le coupe, et un QR coupé ne redevient jamais valable : il n'y a donc plus de
+    réactivation ni de nouveau jeton à émettre. `qr_version` reste dans le jeton signé pour que les QR déjà imprimés continuent de valoir."""
 
     class Meta:
         model = PatientEmergencyCard
         fields = ("qr_enabled",)
 
-    def update(self, instance, validated_data):
-        reactivated = validated_data.get("qr_enabled") is True and not instance.qr_enabled
-        instance = super().update(instance, validated_data)
-        if reactivated:
-            PatientEmergencyCard.objects.filter(pk=instance.pk).update(qr_version=F("qr_version") + 1)
-            instance.refresh_from_db(fields=("qr_version",))
-        return instance
+    def validate_qr_enabled(self, value):
+        if value:
+            raise serializers.ValidationError(QR_ACTIVATION_CLOSED)
+        return value

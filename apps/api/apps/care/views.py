@@ -385,6 +385,9 @@ class ProfessionalMedicalDocumentDownloadView(APIView):
         return response
 
 
+PATIENT_VACCINATION_ENTRY_CLOSED = "La saisie des vaccins est réservée aux agents de vaccination. Elle n’est pas ouverte aux patients."
+
+
 class PatientVaccinationListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -393,6 +396,10 @@ class PatientVaccinationListCreateView(APIView):
         return Response({"success": True, "data": VaccinationSerializer(items, many=True).data})
 
     def post(self, request):
+        # Décision du 13/12/2026 : les vaccinations sont saisies par les agents de vaccination, pas par le patient. Cacher le bouton ne suffit
+        # pas : l'écriture est refusée ici, avant toute validation, tant que l'interrupteur n'est pas ouvert.
+        if not getattr(settings, "ECARNET_PATIENT_VACCINATION_ENTRY_ENABLED", False):
+            raise PermissionDenied(PATIENT_VACCINATION_ENTRY_CLOSED)
         serializer = VaccinationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         patient = profile_for(request.user, request)

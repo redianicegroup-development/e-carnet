@@ -39,7 +39,7 @@ class AccountActionRequestTests(TestCase):
         self.assertTrue(User.objects.filter(pk=self.user.pk).exists(), "le compte n'est pas supprimé")
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_active, "effet immédiat, sans validation de l'équipe")
-        self.assertEqual(login.get("/api/v1/identity/me/").status_code, 403, "la session en cours est fermée")
+        self.assertEqual(login.get("/api/v1/identity/me/").status_code, 401, "la session en cours est fermée")
         item = AccountActionRequest.objects.get()
         self.assertGreater(item.suspended_until, timezone.now() + timedelta(days=13))
 

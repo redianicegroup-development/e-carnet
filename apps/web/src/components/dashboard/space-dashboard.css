@@ -29,7 +29,7 @@ body .space-donut { display: grid; grid-template-columns: minmax(120px, 160px) m
 body .space-donut__plot { position: relative; height: 160px; min-width: 0; }
 body .space-donut__total { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
 body .space-donut__total strong { font-family: var(--font-heading, inherit); font-size: 1.7rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-body .space-donut__total small { margin-top: 2px; color: var(--text-muted); font-size: .7rem; font-weight: 600; }
+body .space-donut__total small { margin-top: 2px; color: var(--text-muted); font-size: .75rem; font-weight: 600; }
 body .space-donut__legend { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 body .space-donut__legend li { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .88rem; font-weight: 600; }
 body .space-donut__legend li span:nth-child(2) { flex: 1 1 auto; min-width: 0; }

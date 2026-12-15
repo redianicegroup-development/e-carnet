@@ -9,7 +9,7 @@ import { CHART_COLORS, chartGrid, chartText, tooltipStyle, tooltipText } from ".
 /* Graphiques Recharts des accueils. Ce fichier n'est téléchargé qu'au moment de les afficher (voir charts-lazy.tsx).
    Chaque graphique a un résumé lisible par un lecteur d'écran (role="img" + aria-label) ; les couleurs sont celles du thème (--chart-1 à --chart-4). */
 
-const axisTick = { fill: chartText, fontSize: 11 };
+const axisTick = { fill: chartText, fontSize: 12 };
 const summaryOf = (data: readonly Bucket[]) => data.map((item) => `${item.title} : ${item.count}`).join(", ");
 
 /** Barres : un nombre par jour, semaine ou mois. */

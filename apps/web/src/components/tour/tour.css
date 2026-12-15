@@ -16,7 +16,7 @@ body .tour__card { position: absolute; z-index: 1; width: min(384px, calc(100vw 
 body .tour__card[data-ready="true"] { visibility: visible; }
 body .tour__head { display: flex; align-items: center; gap: 12px; }
 body .tour__badge { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 14%, var(--bg)); color: var(--primary-text); box-shadow: var(--press-sm); }
-body .tour__tag { flex: 1; min-width: 0; color: var(--primary-text); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+body .tour__tag { flex: 1; min-width: 0; color: var(--primary-text); font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 body .tour__close { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; transition: box-shadow .18s ease, color .18s ease; }
 body .tour__close:hover { color: var(--text); box-shadow: var(--press-sm); }
 body .tour__close:focus-visible, body .tour__card .button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }

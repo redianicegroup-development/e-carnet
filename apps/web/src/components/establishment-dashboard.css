@@ -54,7 +54,7 @@ body .edash-stat--featured .edash-stat__chip { background: rgb(255 255 255 / .18
 body .edash-week { grid-column: 1 / -1; }
 body .edash-week__bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; height: 190px; padding-top: 6px; }
 body .edash-week__col { display: grid; grid-template-rows: 18px minmax(0, 1fr) 18px; justify-items: center; align-items: end; gap: 6px; min-width: 0; }
-body .edash-week__count { color: var(--text-muted); font-size: .72rem; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
+body .edash-week__count { color: var(--text-muted); font-size: .75rem; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
 body .edash-week__bar { width: min(100%, 44px); min-height: 28px; border: 1.5px solid var(--edash-hatch); border-radius: 999px; background: repeating-linear-gradient(135deg, var(--edash-hatch) 0 1.5px, transparent 1.5px 6px); transition: height .4s ease; }
 body .edash-week__bar.has-data { border-color: transparent; background: var(--edash-dark); }
 body .edash-week__bar.has-data.is-today { background: color-mix(in srgb, var(--primary) 70%, var(--surface)); }
@@ -75,9 +75,9 @@ body .edash-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: 
 body .edash-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; }
 body .edash-list__main { display: grid; gap: 1px; min-width: 0; }
 body .edash-list__main strong { overflow: hidden; font-size: .9rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-body .edash-list__main small { overflow: hidden; color: var(--text-muted); font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+body .edash-list__main small { overflow: hidden; color: var(--text-muted); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
 body .edash-list .avatar { flex: none; border-radius: 50%; object-fit: cover; }
-body .edash-badge { padding: 3px 10px; border: 1px solid transparent; border-radius: 999px; font-size: .7rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+body .edash-badge { padding: 3px 10px; border: 1px solid transparent; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
 body .edash-badge--active { background: var(--status-verified-bg, var(--edash-soft)); color: var(--status-verified-fg, var(--edash-dark)); }
 body .edash-badge--pending { background: var(--status-declared-bg, #fff3d6); color: var(--status-declared-fg, #8a6100); }
 body .edash-badge--refused, body .edash-badge--suspended { background: var(--status-contested-bg, #fbeae8); color: var(--status-contested-fg, #a32d2d); }

@@ -252,6 +252,7 @@ class EstablishmentPatientRecordsTests(TestCase):
         self.assertEqual(event.actor_id, self.admin.id)
         self.assertEqual(event.metadata, {"action": "self_access_refused"})
 
+    @override_settings(ECARNET_RECORD_OPENING_TTL_MINUTES=30)  # par défaut une ouverture n'expire pas (0 = jusqu'à clôture du motif) : l'expiration est un réglage optionnel
     def test_record_requires_same_user_current_admin_unexpired_opening_and_active_establishment(self):
         patient = self.patient("patient-protected-record")
         self.encounter(patient, self.establishment)

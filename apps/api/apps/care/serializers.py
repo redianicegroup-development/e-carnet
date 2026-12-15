@@ -556,7 +556,8 @@ class ProfessionalConsultationCreateSerializer(serializers.Serializer):
     pending_consultation_id = serializers.UUIDField(required=False)
     # Mode invité (médecin sans téléphone) : confirmation d'une consultation écrite sur le téléphone du patient.
     guest_consultation_id = serializers.UUIDField(required=False)
-    attestation_svg = serializers.CharField(max_length=20000, trim_whitespace=True)
+    # Audit A25 : la signature dessinée a été remplacée par le sceau de l'établissement. Le champ reste accepté (anciens clients) mais n'est plus exigé.
+    attestation_svg = serializers.CharField(max_length=20000, trim_whitespace=True, required=False, allow_blank=True)
 
 
 class PendingConsultationCreateSerializer(serializers.Serializer):

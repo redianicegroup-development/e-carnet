@@ -54,6 +54,7 @@ class MedicalDocumentTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/patient/care/documents/").data["data"], [])
         self.assertEqual(self.client.get(f"/api/v1/patient/care/documents/{document_id}/download/").status_code, 404)
 
+    @override_settings(ECARNET_PATIENT_VACCINATION_ENTRY_ENABLED=True)  # saisie patient fermée par défaut depuis le 13/12/2026
     def test_patient_can_add_vaccination_without_false_non_effectue_status(self):
         response = self.client.post("/api/v1/patient/care/vaccinations/", {"vaccine_name": "BCG", "dose_number": 1, "administered_on": "2026-01-10"}, format="json")
         self.assertEqual(response.status_code, 201)

@@ -128,25 +128,11 @@ export function ContactSection({ privacyHref }: { privacyHref: string }) {
     setStatus("sending");
     try {
       const payload = contactPayload(current, decoy.current?.value ?? "");
+      // Un seul chemin (audit A19) : l'API enregistre le message, limite le débit et prévient l'équipe sans donnée personnelle.
       await apiPost<{ id: string }>("/api/v1/identity/contact/", payload);
-      let emailWarning = "";
-      try {
-        const emailResponse = await fetch("/api/contact", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-          cache: "no-store",
-        });
-        if (!emailResponse.ok) {
-          const result = await emailResponse.json().catch(() => null) as { error?: string } | null;
-          emailWarning = result?.error || "L’e-mail de notification n’a pas pu être envoyé.";
-        }
-      } catch {
-        emailWarning = "Le message est enregistré, mais l’e-mail de notification n’a pas pu être envoyé.";
-      }
       setFields(EMPTY_CONTACT);
       setTouched({});
-      setFailure(emailWarning);
+      setFailure("");
       setStatus("sent");
     } catch (error) {
       setStatus("idle");

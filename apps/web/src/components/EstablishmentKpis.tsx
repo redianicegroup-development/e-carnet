@@ -109,8 +109,8 @@ export function EstablishmentKpis({ memberships, activeJoinCodeCount = 0, showCa
                     <linearGradient id={`${gradientId}-b`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-2)" stopOpacity={0.45} /><stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0} /></linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke={chartGrid} strokeDasharray="3 4" />
-                  <XAxis dataKey="label" tick={{ fill: chartText, fontSize: 11 }} tickLine={false} axisLine={false} />
-                  <YAxis allowDecimals={false} width={28} tick={{ fill: chartText, fontSize: 11 }} tickLine={false} axisLine={false} />
+                  <XAxis dataKey="label" tick={{ fill: chartText, fontSize: 12 }} tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} width={28} tick={{ fill: chartText, fontSize: 12 }} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipText} labelStyle={tooltipText} />
                   <Area type="monotone" dataKey="demandes" name="Demandes reçues" stroke="var(--chart-1)" strokeWidth={3} fill={`url(#${gradientId}-a)`} isAnimationActive={false} />
                   <Area type="monotone" dataKey="confirmes" name="Rattachements confirmés" stroke="var(--chart-2)" strokeWidth={2.5} strokeDasharray="6 5" fill={`url(#${gradientId}-b)`} isAnimationActive={false} />
@@ -154,8 +154,8 @@ export function EstablishmentKpis({ memberships, activeJoinCodeCount = 0, showCa
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={stats.statuses} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}>
                   <CartesianGrid vertical={false} stroke={chartGrid} strokeDasharray="3 4" />
-                  <XAxis dataKey="label" tick={{ fill: chartText, fontSize: 11 }} tickLine={false} axisLine={false} />
-                  <YAxis allowDecimals={false} width={28} tick={{ fill: chartText, fontSize: 11 }} tickLine={false} axisLine={false} />
+                  <XAxis dataKey="label" tick={{ fill: chartText, fontSize: 12 }} tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} width={28} tick={{ fill: chartText, fontSize: 12 }} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipText} labelStyle={tooltipText} formatter={(value) => [Number(value ?? 0), "Médecins"]} />
                   <Bar dataKey="value" name="Médecins" radius={[8, 8, 0, 0]} isAnimationActive={false}>
                     {stats.statuses.map((item, index) => <Cell key={item.label} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}

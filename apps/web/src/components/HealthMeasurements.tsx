@@ -6,6 +6,7 @@ import { apiGet, apiPost } from "../infrastructure/api/client";
 import { describeVitals, VITAL_SOURCE_LABELS, type ConsultationVitals } from "../lib/vitals";
 import { PATIENT_MEASUREMENT_TYPES, type HealthMeasurementRecord, type PatientMeasurementKind } from "../lib/measurement-types";
 import { Pictogram } from "./ui/Pictogram";
+import { NoTranslate } from "./ui/NoTranslate";
 import { MEASUREMENT_PICTOGRAMS, pictogramFor, type PictogramName } from "../lib/pictograms";
 
 // Les courbes (bibliothèque de graphiques) ne sont téléchargées qu'au moment de les afficher.
@@ -89,7 +90,7 @@ export function HealthMeasurements() {
     <p className="status" role="status" aria-live="polite">{message}</p>
     <MeasurementTrends records={trendRecords} loading={items === null} error={items !== null && items.length === 0 && message && /indisponible/i.test(message) ? message : null} />
     <div className="stack" aria-live="polite" aria-label="Historique unifié des constantes">
-      {items === null ? <div className="skeleton" role="status"><span className="sr-only">Chargement…</span><i /></div> : history.length === 0 ? <p className="empty">Aucune constante renseignée pour le moment.</p> : history.map((item) => <article className="record" key={item.id}><div><strong>{item.kind_label}</strong><p className="muted">{item.value}{item.unit ? ` ${item.unit}` : ""} · {formatDate(item.measured_at)}</p><small className="muted">{item.source_label}{item.note ? ` · ${item.note}` : ""}</small></div></article>)}
+      {items === null ? <div className="skeleton" role="status"><span className="sr-only">Chargement…</span><i /></div> : history.length === 0 ? <p className="empty">Aucune constante renseignée pour le moment.</p> : history.map((item) => <article className="record" key={item.id}><div><strong>{item.kind_label}</strong><p className="muted"><NoTranslate>{item.value}{item.unit ? ` ${item.unit}` : ""}</NoTranslate> · {formatDate(item.measured_at)}</p><small className="muted">{item.source_label}{item.note ? <> · <NoTranslate>{item.note}</NoTranslate></> : null}</small></div></article>)}
     </div>
   </section>;
 }

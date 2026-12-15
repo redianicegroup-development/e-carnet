@@ -7,9 +7,16 @@ from apps.care.models import CareEncounter, PreConsultationRevision
 from apps.audit.models import AuditEvent
 from apps.establishments.models import Establishment, EstablishmentRecordOpening
 from apps.identity.models import AccountContext
-from .models import ClinicalDeclaration, PatientProfile, PatientRepresentation, RepresentationTransferRequest
+from .models import ClinicalDeclaration, PatientEmergencyCard, PatientProfile, PatientRepresentation, RepresentationTransferRequest
 
 User = get_user_model()
+
+
+def enable_qr(user):
+    """Pose un QR actif directement en base : l'API n'active plus le QR (audit A02, 13/12/2026), mais des QR activés avant le retrait existent encore."""
+    profile, _ = PatientProfile.objects.get_or_create(user=user)
+    card, _ = PatientEmergencyCard.objects.get_or_create(patient=profile)
+    PatientEmergencyCard.objects.filter(pk=card.pk).update(qr_enabled=True)
 
 
 class PatientOwnedDataTests(TestCase):
@@ -122,7 +129,7 @@ class PatientOwnedDataTests(TestCase):
         self.assertEqual(list(active.filter(kind="height").values_list("label", flat=True)), ["173"])
         card = self.client.get("/api/v1/patient/emergency-card/").data["data"]
         self.assertEqual((card["height_cm"], card["weight_kg"]), ("173 cm", "68.2 kg"))
-        self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": True}, format="json")
+        enable_qr(self.a)
         token = self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"]
         self.client.force_authenticate(None)
         public = self.client.get(f"/api/v1/patient/emergency-card/qr/{token}/").data["data"]
@@ -152,7 +159,7 @@ class PatientOwnedDataTests(TestCase):
         owner = PatientProfile.objects.get(user=self.a)
         for kind, label in (("surgery", "Intervention fictive"), ("implant", "Implant fictif"), ("other_medical", "Information fictive"), ("antecedent", "Antécédent fictif")):
             ClinicalDeclaration.objects.create(patient=owner, kind=kind, label=label)
-        self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": True}, format="json")
+        enable_qr(self.a)
         token = self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"]
         self.client.force_authenticate(None)
         public = self.client.get(f"/api/v1/patient/emergency-card/qr/{token}/").data["data"]
@@ -160,14 +167,14 @@ class PatientOwnedDataTests(TestCase):
         self.assertNotIn("Implant fictif", str(public))
         self.assertNotIn("Intervention fictive", str(public))
 
-    def test_emergency_qr_reads_the_carnet_live_and_a_reactivation_issues_a_new_token(self):
+    def test_emergency_qr_reads_the_carnet_live_and_can_only_be_cut_never_reactivated(self):
         self.client.force_authenticate(self.a)
         self.declare("blood_group", "AB+")
         self.declare("allergy", "Pénicilline", "Réaction cutanée")
         self.declare("treatment", "Traitement fictif", "1 fois par jour")
         self.declare("city", "Abidjan")
         self.declare("emergency_contact", "Contact fictif", "+225 00 00 00 00")
-        self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": True}, format="json")
+        enable_qr(self.a)
         first_token = self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"]
         self.assertTrue(first_token)
 
@@ -204,19 +211,16 @@ class PatientOwnedDataTests(TestCase):
         self.assertEqual(self.client.post("/api/v1/patient/emergency-card/", {}, format="json").status_code, 405)
         self.assertEqual(self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"], first_token)
 
-        # Couper le QR le rend muet ; le rallumer émet un NOUVEAU QR, l'ancien ne redevient jamais valable (audit A02).
+        # Couper le QR le rend muet pour toujours : l'API n'active plus le QR (audit A02, 13/12/2026), donc plus de nouveau jeton.
         self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": False}, format="json")
         self.assertEqual(self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"], "")
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get(f"/api/v1/patient/emergency-card/qr/{first_token}/").status_code, 404)
         self.client.force_authenticate(self.a)
-        self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": True}, format="json")
-        second_token = self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"]
-        self.assertTrue(second_token)
-        self.assertNotEqual(second_token, first_token)
+        self.assertEqual(self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": True}, format="json").status_code, 400)
+        self.assertEqual(self.client.get("/api/v1/patient/emergency-card/").data["data"]["qr_token"], "")
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get(f"/api/v1/patient/emergency-card/qr/{first_token}/").status_code, 404)
-        self.assertEqual(self.client.get(f"/api/v1/patient/emergency-card/qr/{second_token}/").status_code, 200)
         self.assertFalse(AuditEvent.objects.filter(event_type="patient.emergency_card.qr_rotated").exists())
 
     def test_city_and_emergency_contact_are_carnet_declarations_with_one_active_value(self):
@@ -251,7 +255,8 @@ class PatientOwnedDataTests(TestCase):
         self.client.force_authenticate(self.a)
         for payload in ({"city": "Abidjan"}, {"contact_name": "X"}, {"contact_phone": "+225 07 00 00 00 00"}, {"offline_declaration_ids": []}):
             self.assertEqual(self.client.patch("/api/v1/patient/emergency-card/", payload, format="json").status_code, 400, payload)
-        self.assertEqual(self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": True}, format="json").status_code, 200)
+        self.assertEqual(self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": False}, format="json").status_code, 200)
+        self.assertEqual(self.client.patch("/api/v1/patient/emergency-card/", {"qr_enabled": True}, format="json").status_code, 400)
         data = self.client.get("/api/v1/patient/emergency-card/").data["data"]
         self.assertNotIn("offline_options", data)
         self.assertNotIn("offline_declaration_ids", data)
