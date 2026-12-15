@@ -430,7 +430,7 @@ export function NotificationBell({ placement = "sidebar", scope = "patient" }: N
             const isMarking = marking.has(notification.id);
             const isRemoving = removing.has(notification.id);
             return <li className={`gm__item notification-bell__item${notification.read_at ? " is-read" : " is-unread"}`} style={step()} key={notification.id}>
-              <div className="notification-bell__item-copy"><strong>{notification.title}</strong>{notification.body && <p>{notification.body}</p>}<time dateTime={notification.created_at}>{formatDate(notification.created_at)}</time></div>
+              <div className="notification-bell__item-copy"><strong translate="no">{notification.title}</strong>{notification.body && <p translate="no">{notification.body}</p>}<time dateTime={notification.created_at}>{formatDate(notification.created_at)}</time></div>
               <div className="notification-bell__item-actions">
                 <a href={context.href}>{context.label}</a>
                 <span className="notification-bell__item-buttons">

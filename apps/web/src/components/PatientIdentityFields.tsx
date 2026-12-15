@@ -112,10 +112,10 @@ export function PatientIdentityFields({ form, update, issuedAt, showProfession =
       <strong>Carnet individuel de santé</strong>
       <span>Délivré le <time dateTime={issuedAt.toISOString()}>{DELIVERY_DATE.format(issuedAt)}</time></span>
     </div>
-    <label className="field"><span>Ville</span><input required autoComplete="address-level2" maxLength={120} value={form.city} onChange={event => update("city", event.target.value)} /></label>
-    <label className="field"><span>Adresse ou BP (facultatif)</span><input autoComplete="street-address" maxLength={240} value={form.address} onChange={event => update("address", event.target.value)} /></label>
-    {showProfession && <label className="field"><span>Profession (facultatif)</span><input maxLength={120} value={form.profession} onChange={event => update("profession", event.target.value)} /></label>}
-    <label className="field"><span>Téléphone</span><input required type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={event => update("phone", event.target.value)} /></label>
+    <label className="field"><span>Ville</span><input required translate="no" autoComplete="address-level2" maxLength={120} value={form.city} onChange={event => update("city", event.target.value)} /></label>
+    <label className="field"><span>Adresse ou BP (facultatif)</span><input translate="no" autoComplete="street-address" maxLength={240} value={form.address} onChange={event => update("address", event.target.value)} /></label>
+    {showProfession && <label className="field"><span>Profession (facultatif)</span><input translate="no" maxLength={120} value={form.profession} onChange={event => update("profession", event.target.value)} /></label>}
+    <label className="field"><span>Téléphone</span><input required type="tel" translate="no" inputMode="tel" autoComplete="tel" value={form.phone} onChange={event => update("phone", event.target.value)} /></label>
     <fieldset className="onboarding-age-gender">
       {showBirthDate ? <legend>Âge et genre (la date de naissance est obligatoire)</legend> : <legend>Genre (facultatif)</legend>}
       {showBirthDate && <>
@@ -125,8 +125,8 @@ export function PatientIdentityFields({ form, update, issuedAt, showProfession =
       <label className="field"><span>Genre</span><select value={form.gender} onChange={event => update("gender", event.target.value)}><option value="">Non précisé</option>{GENDER_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
     </fieldset>
     <h2>Couverture (facultative)</h2>
-    <label className="field"><span>Organisme</span><input value={form.coverage_provider} onChange={event => update("coverage_provider", event.target.value)} /></label>
-    <label className="field"><span>Numéro</span><input value={form.coverage_number} onChange={event => update("coverage_number", event.target.value)} /></label>
+    <label className="field"><span>Organisme</span><input translate="no" value={form.coverage_provider} onChange={event => update("coverage_provider", event.target.value)} /></label>
+    <label className="field"><span>Numéro</span><input translate="no" value={form.coverage_number} onChange={event => update("coverage_number", event.target.value)} /></label>
     <label className="field"><span>Date d’expiration</span><input type="date" value={form.coverage_expiry} onChange={event => update("coverage_expiry", event.target.value)} /></label>
   </>;
 }

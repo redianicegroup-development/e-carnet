@@ -11,6 +11,7 @@ import { checkPrescriptionLines } from "../lib/prescription-check";
 import { ChipPicker, FormSection, VitalsPicker } from "./consultation/ConsultationParts";
 import { PrescriptionPicker, type LineDraft } from "./consultation/OrderPickers";
 import { PersonAvatar } from "./ui/PersonAvatar";
+import { NoTranslate } from "./ui/NoTranslate";
 import "./guest-access.css";
 
 /* Mode invité côté patient : le médecin n'a pas son téléphone, il écrit la consultation sur celui du patient.
@@ -128,7 +129,7 @@ export function PatientGuestProfessional({ onClose, onSaved }: { onClose: () => 
           <p className="muted">Est-ce bien le médecin qui se trouve devant vous ?</p>
           <div className="guest-access__compare">
             <PersonAvatar src={found.professional.photo_url} name={doctorName} size={72} />
-            <div><strong>{doctorName}</strong><small className="muted">{found.professional.establishment_name}</small>{!found.professional.photo_url && <small className="muted">Aucune photo enregistrée : demandez-lui une pièce d’identité.</small>}</div>
+            <div><strong translate="no">{doctorName}</strong><small className="muted" translate="no">{found.professional.establishment_name}</small>{!found.professional.photo_url && <small className="muted">Aucune photo enregistrée : demandez-lui une pièce d’identité.</small>}</div>
           </div>
           <div className="guest-access__actions">
             <button className="button primary" type="button" disabled={busy} onClick={() => void confirm()}>{busy ? "Ouverture…" : "C’est bien ce médecin"}</button>
@@ -140,7 +141,7 @@ export function PatientGuestProfessional({ onClose, onSaved }: { onClose: () => 
 
       {step === "write" && session && (
         <form className="guest-access preconsult-form" onSubmit={save} noValidate>
-          <p className="notice" role="status">Consultation écrite par {session.professional_name}. Session ouverte jusqu’à {TIME.format(new Date(session.expires_at))}.</p>
+          <p className="notice" role="status">Consultation écrite par <NoTranslate>{session.professional_name}</NoTranslate>. Session ouverte jusqu’à {TIME.format(new Date(session.expires_at))}.</p>
           <FormSection num={1} title="Quel est le motif de la consultation ?"><label className="field"><span>Motif</span><input maxLength={240} value={reason} onChange={(event) => setReason(event.target.value)} /></label></FormSection>
           <FormSection num={2} title="Quels symptômes ou maux le patient ressent-il ?" hint="Cochez ce qui correspond (facultatif).">
             <ChipPicker label="Symptômes les plus fréquents" options={SYMPTOMS} pictograms={SYMPTOM_PICTOGRAMS} selected={symptoms.selected} other={symptoms.other} onSelected={(selected) => setSymptoms({ ...symptoms, selected })} onOther={(other) => setSymptoms({ ...symptoms, other })} otherLabel="Autre symptôme, depuis quand, intensité (facultatif)" otherPlaceholder="Si le symptôme n’est pas dans la liste, écrivez-le ici." maxOther={OTHER_MAX} rows={3} />
@@ -160,7 +161,7 @@ export function PatientGuestProfessional({ onClose, onSaved }: { onClose: () => 
       {step === "done" && session && (
         <div className="guest-access">
           <p className="notice" role="status">Consultation enregistrée, en attente de confirmation.</p>
-          <p className="muted">{session.professional_name} doit la relire et la signer depuis son téléphone. Vous la verrez dans votre carnet dès qu’il l’aura confirmée. Cette session est fermée : ce téléphone n’a plus d’accès médecin.</p>
+          <p className="muted"><NoTranslate>{session.professional_name}</NoTranslate> doit la relire et la signer depuis son téléphone. Vous la verrez dans votre carnet dès qu’il l’aura confirmée. Cette session est fermée : ce téléphone n’a plus d’accès médecin.</p>
           <button className="button primary" type="button" onClick={onClose}>Terminer</button>
         </div>
       )}

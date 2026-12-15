@@ -1,5 +1,7 @@
 """Pilotes de lancement : niveau choisi dans la console, fonctions fermées par le serveur, liste envoyée aux écrans."""
 from types import SimpleNamespace
+from unittest import mock
+from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -9,7 +11,8 @@ from apps.audit.models import AuditEvent
 from apps.patients.models import PatientProfile
 from apps.patients.views import _forget_closed_pilot_profiles
 from .models import PlatformPilot
-from .pilot import FEATURES, RULES, current_level, feature_allowed, feature_enabled
+from . import pilot as pilot_module
+from .pilot import FEATURES, OPEN, RULES, UNCLASSIFIED, UNKNOWN, clear_pilot_cache, current_level, feature_allowed, feature_enabled, unruled_verdict
 
 User = get_user_model()
 PILOT = "/api/v1/identity/admin/pilot/"
@@ -139,3 +142,82 @@ class PilotCatalogueTests(TestCase):
     def test_unknown_feature_is_an_error(self):
         with self.assertRaises(KeyError):
             feature_allowed("unknown")
+
+
+class PilotClosedByDefaultTests(TestCase):
+    """Audit A23 : une adresse que personne n'a classée est refusée à tous les niveaux, au lieu de s'ouvrir toute seule."""
+
+    PROFILE = "/api/v1/patient/profile/"
+    READ = "/api/v1/patient/care/notifications/{}/read/"
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="closed-default", password="local-test-password")
+        PatientProfile.objects.create(user=self.user)
+        self.client = APIClient()
+        self.client.force_authenticate(self.user)
+        clear_pilot_cache()
+        self.addCleanup(clear_pilot_cache)
+
+    def without_declaration(self, *routes):
+        """Simule une route que personne n'a classée : on la retire des déclarations « toujours ouvertes »."""
+        return mock.patch.multiple(
+            pilot_module,
+            _OPEN_STATIC=frozenset(pilot_module._OPEN_STATIC - set(routes)),
+            ALWAYS_OPEN_ROUTES=frozenset(pilot_module.ALWAYS_OPEN_ROUTES - set(routes)),
+        )
+
+    def test_a_declared_route_stays_open_at_every_level(self):
+        for level in (1, 2, 3):
+            with self.subTest(level=level), self.settings(ECARNET_PILOT_LEVEL=level):
+                clear_pilot_cache()
+                response = self.client.get(self.PROFILE)
+                self.assertNotEqual(response.json().get("code"), "feature_locked", response.content)
+
+    def test_an_unclassified_route_is_refused_at_every_level_even_in_pilot_3(self):
+        for level in (1, 2, 3):
+            with self.subTest(level=level), self.settings(ECARNET_PILOT_LEVEL=level), self.without_declaration(self.PROFILE):
+                clear_pilot_cache()
+                response = self.client.get(self.PROFILE)
+                self.assertEqual(response.status_code, 404)
+                body = response.json()
+                self.assertEqual((body["code"], body["feature"]), ("feature_locked", "unclassified"))
+
+    def test_an_unclassified_route_with_a_parameter_is_refused_too(self):
+        path = self.READ.format(uuid4())
+        with self.settings(ECARNET_PILOT_LEVEL=3):
+            clear_pilot_cache()
+            self.assertNotEqual(self.client.post(path, {}, format="json").json().get("code"), "feature_locked")
+            with self.without_declaration(self.READ):
+                response = self.client.post(path, {}, format="json")
+                self.assertEqual((response.status_code, response.json()["feature"]), (404, "unclassified"))
+
+    def test_an_unclassified_write_is_refused_as_well(self):
+        with self.without_declaration(self.PROFILE):
+            response = self.client.patch(self.PROFILE, {"first_name": "A"}, format="json")
+            self.assertEqual((response.status_code, response.json()["code"]), (404, "feature_locked"))
+
+    def test_a_new_route_that_looks_like_an_open_one_is_not_open(self):
+        """`establishments/<id>/` est déclarée ouverte : une nouvelle `establishments/nouveaute/` lui ressemble par la forme mais n'est pas classée."""
+        real = unruled_verdict(f"/api/v1/establishments/{uuid4()}/")
+        self.assertEqual(real, OPEN)
+        with mock.patch.object(pilot_module, "resolve", return_value=SimpleNamespace(route="api/v1/establishments/nouveaute/")):
+            self.assertEqual(unruled_verdict("/api/v1/establishments/nouveaute/"), UNCLASSIFIED)
+
+    def test_unknown_addresses_keep_the_ordinary_404(self):
+        self.assertEqual(unruled_verdict("/api/v1/ne-existe-pas/"), UNKNOWN)
+        response = self.client.get("/api/v1/ne-existe-pas/")
+        self.assertEqual(response.status_code, 404)
+        self.assertNotIn(b"feature_locked", response.content)
+
+    def test_open_families_and_static_routes_cost_no_url_resolution(self):
+        with mock.patch.object(pilot_module, "resolve", side_effect=AssertionError("résolution inutile")):
+            self.assertEqual(unruled_verdict("/api/v1/identity/me/"), OPEN)  # famille entière
+            self.assertEqual(unruled_verdict("/api/v1/patient/care/notifications/pulse/"), OPEN)  # route sans paramètre
+
+    def test_a_ruled_route_is_still_decided_by_its_rule(self):
+        with self.settings(ECARNET_PILOT_LEVEL=1):
+            clear_pilot_cache()
+            self.assertEqual(self.client.get("/api/v1/patient/care/vaccinations/").json()["locked"], "vaccinations")
+        with self.settings(ECARNET_PILOT_LEVEL=2):
+            clear_pilot_cache()
+            self.assertNotIn("locked", self.client.get("/api/v1/patient/care/vaccinations/").json())

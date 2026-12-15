@@ -5,6 +5,7 @@ import Link from "next/link";
 import { apiGet } from "../infrastructure/api/client";
 import type { SpaceAccount } from "./shell/SpaceShell";
 import { DossierCard, DossierRows, type DossierRow, type DossierTile } from "./DossierCard";
+import { NoTranslate } from "./ui/NoTranslate";
 import { emergencyCardProfessionLabel } from "./emergency-card/EmergencyCardVisual";
 import { useOwnProfession } from "./emergency-card/useEmergencyCard";
 import { ageLabel } from "../lib/age";
@@ -42,22 +43,22 @@ export function PatientHomeIdentity({ account }: { account: SpaceAccount }) {
   const declared = (declarations ?? []).filter((item) => item.kind !== "city");
   const role = emergencyCardProfessionLabel(profession);
   const identityRows: DossierRow[] = [
-    { label: "Âge", value: age || "Non renseigné" },
-    { label: "Genre déclaré", value: profile?.gender ? GENDERS[profile.gender] ?? profile.gender : "Non renseigné" },
-    { label: "Ville", value: city || "Non renseignée" },
-    ...(profile?.phone ? [{ label: "Téléphone", value: profile.phone }] : []),
-    ...(profile?.address ? [{ label: "Adresse", value: profile.address, wide: true }] : []),
+    { label: "Âge", value: age ? <NoTranslate>{age}</NoTranslate> : "Non renseigné" },
+    { label: "Genre déclaré", value: profile?.gender ? <NoTranslate>{GENDERS[profile.gender] ?? profile.gender}</NoTranslate> : "Non renseigné" },
+    { label: "Ville", value: city ? <NoTranslate>{city}</NoTranslate> : "Non renseignée" },
+    ...(profile?.phone ? [{ label: "Téléphone", value: <NoTranslate>{profile.phone}</NoTranslate> }] : []),
+    ...(profile?.address ? [{ label: "Adresse", value: <NoTranslate>{profile.address}</NoTranslate>, wide: true }] : []),
   ];
   const coverageRows: DossierRow[] = [
-    ...(profile?.coverage_provider ? [{ label: "Organisme", value: profile.coverage_provider }] : []),
-    ...(profile?.coverage_number ? [{ label: "Numéro", value: profile.coverage_number }] : []),
+    ...(profile?.coverage_provider ? [{ label: "Organisme", value: <NoTranslate>{profile.coverage_provider}</NoTranslate> }] : []),
+    ...(profile?.coverage_number ? [{ label: "Numéro", value: <NoTranslate>{profile.coverage_number}</NoTranslate> }] : []),
     ...(profile?.coverage_expiry ? [{ label: "Expiration", value: new Date(`${profile.coverage_expiry.slice(0, 10)}T00:00:00`).toLocaleDateString("fr-FR") }] : []),
   ];
   const declaredRows: DossierRow[] = declared.map((item) => ({
     label: KIND_LABELS[item.kind] ?? item.kind,
     value: <>
-      <span>{item.label}{item.kind === "height" ? " cm" : item.kind === "weight" ? " kg" : ""}</span>
-      {item.details && <small className="dossier__details">{item.details}</small>}
+      <span translate="no">{item.label}{item.kind === "height" ? " cm" : item.kind === "weight" ? " kg" : ""}</span>
+      {item.details && <small className="dossier__details" translate="no">{item.details}</small>}
       <span className="badge declared">{item.provenance?.label ?? "Déclaré par vous"}</span>
     </>,
   }));

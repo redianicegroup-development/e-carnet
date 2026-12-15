@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiGet } from "../infrastructure/api/client";
 import { displayName, useSpaceAccount } from "./shell/SpaceShell";
 import { Icon, type IconName } from "./ui/Icon";
+import { NoTranslate } from "./ui/NoTranslate";
 import { PatientHomeIdentity } from "./PatientHomeIdentity";
 import { PatientKpis } from "./PatientKpis";
 import { usePilotOpen } from "./shell/usePilot";
@@ -85,7 +86,7 @@ export function PatientHome() {
     <div className="stack-lg">
       {account && (
         <header className="home-hero">
-          <p className="muted">Bonjour, {account.first_name || displayName(account)}</p>
+          <p className="muted">Bonjour, <NoTranslate>{account.first_name || displayName(account)}</NoTranslate></p>
           <h1 className="hero-title">Votre carnet,<em>toujours avec vous</em></h1>
           <div className="button-row">
             <Link className="button" href="/patient/carnet"><Icon name="document" size={18} /> Mon carnet</Link>

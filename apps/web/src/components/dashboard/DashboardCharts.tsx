@@ -96,12 +96,12 @@ export function MeasurementLine({ records }: { records: MeasurementSeriesInput[]
       {series.length > 1 && (
         <label className="space-chart__field">
           <span className="sr-only">Type de mesure</span>
-          <select value={selected.key} onChange={(event) => setSelectedKey(event.target.value)}>
+          <select translate="no" value={selected.key} onChange={(event) => setSelectedKey(event.target.value)}>
             {series.map((item) => <option key={item.key} value={item.key}>{item.label}{item.unit ? ` (${item.unit})` : ""}</option>)}
           </select>
         </label>
       )}
-      <div className="space-chart__plot" role="img" aria-label={`${selected.label}, ${data.length} valeur${data.length > 1 ? "s" : ""} : ${data.map((point) => `${point.date} ${point.value}${unit}`).join(", ")}`}>
+      <div className="space-chart__plot" translate="no" role="img" aria-label={`${selected.label}, ${data.length} valeur${data.length > 1 ? "s" : ""} : ${data.map((point) => `${point.date} ${point.value}${unit}`).join(", ")}`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={chartGrid} strokeDasharray="3 4" />

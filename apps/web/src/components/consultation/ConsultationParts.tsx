@@ -34,7 +34,7 @@ export function ChipPicker({ label, options, selected, other, onSelected, onOthe
       <div className="symptom-grid" role="group" aria-label={label}>
         {options.map((item) => (
           <label key={item} className={`symptom-chip${selected.includes(item) ? " is-on" : ""}`}>
-            <input type="checkbox" checked={selected.includes(item)} onChange={() => toggle(item)} />{pictograms && pictogramFor(pictograms, item) ? <Pictogram name={pictogramFor(pictograms, item) as PictogramName} size={18} decorative /> : null}<span>{item}</span>
+            <input type="checkbox" checked={selected.includes(item)} onChange={() => toggle(item)} />{pictograms && pictogramFor(pictograms, item) ? <Pictogram name={pictogramFor(pictograms, item) as PictogramName} size={18} decorative /> : null}<span translate="no">{item}</span>
           </label>
         ))}
       </div>
@@ -52,7 +52,7 @@ export function VitalsPicker({ value, onChange }: { value: VitalsForm; onChange:
         <label className="field" key={field.key}>
           <span>{field.label}{field.unit ? ` (${field.unit})` : ""}</span>
           {isListed(field.key)
-            ? <select value={value[field.key]} onChange={(event) => set(field.key, event.target.value)}><option value="">—</option>{numberOptions(field.key, value[field.key]).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+            ? <select value={value[field.key]} translate="no" onChange={(event) => set(field.key, event.target.value)}><option value="">—</option>{numberOptions(field.key, value[field.key]).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
             : <input type={field.freeText ? "text" : "number"} inputMode={field.freeText ? "text" : "decimal"} autoComplete="off" maxLength={field.freeText ? 24 : undefined} step={field.freeText ? undefined : field.step} min={field.freeText ? undefined : field.min} max={field.freeText ? undefined : field.max} value={value[field.key]} onChange={(event) => set(field.key, event.target.value)} placeholder={field.placeholder} />}
         </label>
       ))}
@@ -73,7 +73,7 @@ export function PickOrOther({ label, value, options, groups, onChange, maxLength
     <div className={`pick-or-other${wide ? " order-line__wide" : ""}`}>
       <label className="field">
         <span>{label}</span>
-        <select value={isOther ? OTHER_VALUE : value} onChange={(event) => {
+        <select value={isOther ? OTHER_VALUE : value} translate="no" onChange={(event) => {
           const next = event.target.value;
           if (next === OTHER_VALUE) { setForcedOther(true); onChange(""); } else { setForcedOther(false); onChange(next); }
         }}>

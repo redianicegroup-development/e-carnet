@@ -76,7 +76,7 @@ export function ExamPicker({ exams, onChange }: { exams: ExamDraft[]; onChange: 
         <div className="order-line order-line--exam" key={index}>
           <div className="order-line__fields">
             <label className="field"><span>Type</span>
-              <select value={exam.kind} onChange={(event) => { const kind = event.target.value as ExamKind; update(index, { kind, label: EXAM_CHOICES[exam.kind].includes(exam.label) ? "" : exam.label }); }}>
+              <select translate="no" value={exam.kind} onChange={(event) => { const kind = event.target.value as ExamKind; update(index, { kind, label: EXAM_CHOICES[exam.kind].includes(exam.label) ? "" : exam.label }); }}>
                 {(Object.keys(EXAM_KIND_LABELS) as ExamKind[]).map((kind) => <option key={kind} value={kind}>{EXAM_KIND_LABELS[kind]}</option>)}
               </select>
             </label>

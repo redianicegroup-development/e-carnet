@@ -64,13 +64,13 @@ export function ConsultationSealPanel({ item, id, images = true }: { item: Consu
         <path d="M21 33l8 8 15-17" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <dl className="kv">
-        <div><dt>Validée par</dt><dd>{item.professional_name}</dd></div>
-        <div><dt>Établissement</dt><dd>{item.facility_label}</dd></div>
+        <div><dt>Validée par</dt><dd translate="no">{item.professional_name}</dd></div>
+        <div><dt>Établissement</dt><dd translate="no">{item.facility_label}</dd></div>
         <div><dt>Le</dt><dd><time dateTime={item.validated_at}>{SEAL_DATE.format(new Date(item.validated_at))}</time></dd></div>
         <div><dt>Provenance</dt><dd>{item.provenance.label}</dd></div>
         {item.access_mode && <div><dt>Mode d’accès</dt><dd>{ACCESS_MODE_LABELS[item.access_mode] ?? item.access_mode}</dd></div>}
         {item.drafted_at && <div><dt>Rédigée le</dt><dd>{SEAL_DATE.format(new Date(item.drafted_at))}</dd></div>}
-        <div><dt>Référence</dt><dd><code>{reference}</code></dd></div>
+        <div><dt>Référence</dt><dd><code translate="no">{reference}</code></dd></div>
       </dl>
       {images && <SealImages item={item} />}
       <p className="muted">Le sceau rappelle qui a validé cette consultation, où et quand. Seules les consultations validées figurent dans votre carnet.</p>

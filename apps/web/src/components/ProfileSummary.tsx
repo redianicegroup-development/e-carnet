@@ -18,7 +18,7 @@ export function ProfileSummary({ avatar, eyebrow, eyebrowAction, name, stats, ch
         <div className="profile-card__id">
           {eyebrowAction ? <div className="profile-card__tag"><span className="eyebrow">{eyebrow}</span>{eyebrowAction}</div> : <span className="eyebrow">{eyebrow}</span>}
           <h2>{name}</h2>
-          {stats.length > 0 && <dl className="profile-card__stats">{stats.map((stat) => <div key={stat.label}><dd>{stat.value || "—"}</dd><dt>{stat.label}</dt></div>)}</dl>}
+          {stats.length > 0 && <dl className="profile-card__stats">{stats.map((stat) => <div key={stat.label}><dd translate="no">{stat.value || "—"}</dd><dt>{stat.label}</dt></div>)}</dl>}
         </div>
       </div>
       {children}

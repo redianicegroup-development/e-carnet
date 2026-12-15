@@ -14,7 +14,7 @@ export function AgendaEntries({ entries }: { entries: AgendaEntry[] }) {
         <li className="agenda-row" key={entry.key}>
           <time className="agenda-time">{entry.time}</time>
           <span className={`orb orb--sm ${TONE[entry.kind]}`.trim()} aria-hidden="true"><Icon name={ICON[entry.kind]} size={18} /></span>
-          <span className="agenda-body"><strong>{entry.title}</strong>{entry.detail ? <span className="muted">{entry.detail}</span> : null}</span>
+          <span className="agenda-body"><strong translate="no">{entry.title}</strong>{entry.detail ? <span className="muted" translate="no">{entry.detail}</span> : null}</span>
           {entry.badge ? <span className="badge">{entry.badge}</span> : null}
         </li>
       ))}

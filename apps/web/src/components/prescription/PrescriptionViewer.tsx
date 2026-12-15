@@ -81,7 +81,7 @@ export function PrescriptionViewer({ sheetHref, pdfHref = null }: { sheetHref: s
           </div>
         )}
         {state.status === "ready" && (
-          <div className="rx-print" data-format={format}>
+          <div className="rx-print" data-format={format} translate="no">
             <PrescriptionSheet
               data={state.data}
               format={format}

@@ -4,8 +4,10 @@ Pilote 1 — la consultation de bout en bout (carnet, pré-consultation, QR, con
 Pilote 2 — ajoute le suivi au quotidien et la famille (vaccins, rendez-vous, enfants, proches, rappels, mesures, export…).
 Pilote 3 — toute l'application (labo, adressages, bris de glace, ouverture de dossier, facturation…).
 
-Trois garanties :
+Quatre garanties :
 - le serveur refuse lui-même une fonction fermée (`PilotFeatureMiddleware`) : cacher un bouton ne suffirait pas ;
+- le verrou est FERMÉ PAR DÉFAUT (audit A23) : une adresse de l'API qui n'a ni règle dans `RULES` ni mention dans `pilot_open_routes.py` est refusée
+  (404 « feature_locked »), quel que soit le niveau. Une route oubliée ne s'ouvre donc plus toute seule ; le test `test_pilot_coverage.py` la signale en CI ;
 - les interrupteurs légaux des settings gardent le dernier mot : une fonction n'est ouverte que si le pilote l'autorise ET que son
   interrupteur est allumé (`feature_enabled`) ;
 - rien n'est supprimé : en remontant le niveau, les données réapparaissent.
@@ -22,6 +24,9 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.db import DatabaseError
 from django.http import JsonResponse
+from django.urls import Resolver404, resolve
+
+from .pilot_open_routes import ALWAYS_OPEN_FAMILIES, ALWAYS_OPEN_ROUTES
 
 LEVELS = (1, 2, 3)
 
@@ -236,6 +241,29 @@ RULES: tuple[Rule, ...] = (
 )
 
 LOCKED_MESSAGE = "Cette fonction n’est pas encore ouverte sur Mon E-Carnet."
+UNCLASSIFIED_FEATURE = "unclassified"  # clé renvoyée pour une adresse que personne n'a classée (fermée par défaut)
+
+# Les adresses déclarées « toujours ouvertes » (pilot_open_routes.py), une par route ; `{}` remplace un paramètre de l'adresse.
+_OPEN_FAMILIES = tuple(ALWAYS_OPEN_FAMILIES)
+_OPEN_STATIC = frozenset(route for route in ALWAYS_OPEN_ROUTES if "{}" not in route)  # sans paramètre : une simple comparaison de texte
+
+OPEN, UNCLASSIFIED, UNKNOWN = "open", "unclassified", "unknown"
+
+
+def unruled_verdict(path: str) -> str:
+    """Pour une adresse que AUCUNE règle de `RULES` ne couvre : déclarée « toujours ouverte », non classée, ou inexistante.
+
+    Les routes à paramètre sont reconnues par leur gabarit réel (celui que Django résout), pas par la forme du texte : une nouvelle route
+    `establishments/nouveauté/` ne devient pas « ouverte » parce qu'elle ressemble à `establishments/{}/`. C'est le même gabarit que celui
+    du test de couverture, donc la CI et le serveur décident pareil. Sans accès à la base."""
+    if path.startswith(_OPEN_FAMILIES) or path in _OPEN_STATIC:
+        return OPEN
+    try:
+        match = resolve(path)
+    except Resolver404:
+        return UNKNOWN
+    template = re.sub(r"<[^>]+>", "{}", "/" + match.route)
+    return OPEN if template in ALWAYS_OPEN_ROUTES else UNCLASSIFIED
 
 
 def locked_response(rule: Rule, method: str):
@@ -247,11 +275,18 @@ def locked_response(rule: Rule, method: str):
     return JsonResponse({"success": False, "code": "feature_locked", "feature": rule.feature, "message": LOCKED_MESSAGE}, status=404)
 
 
+def unclassified_response():
+    return JsonResponse({"success": False, "code": "feature_locked", "feature": UNCLASSIFIED_FEATURE, "message": LOCKED_MESSAGE}, status=404)
+
+
 class PilotFeatureMiddleware:
     """Ferme côté serveur les adresses des fonctions que le niveau de pilote n'ouvre pas.
 
+    Fermé par défaut (audit A23) : une adresse existante qui n'a aucune règle et qui n'est pas déclarée « toujours ouverte »
+    est refusée à tous les niveaux, jusqu'à ce que quelqu'un la classe (règle dans `RULES` ou mention dans `pilot_open_routes.py`).
+
     Le niveau n'est lu (une requête courte, gardée quelques secondes en mémoire) que pour les adresses du catalogue :
-    les autres requêtes ne paient rien."""
+    les adresses toujours ouvertes ne paient qu'une comparaison de texte."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -260,9 +295,11 @@ class PilotFeatureMiddleware:
         path = request.path_info
         if path.startswith("/api/v1/"):
             level = None
+            matched = False
             for rule in RULES:
                 if not rule.pattern.match(path):
                     continue
+                matched = True
                 if level is None:
                     level = current_level()
                 if feature_allowed(rule.feature, level):
@@ -270,4 +307,6 @@ class PilotFeatureMiddleware:
                 response = locked_response(rule, request.method)
                 if response is not None:
                     return response
+            if not matched and unruled_verdict(path) == UNCLASSIFIED:
+                return unclassified_response()  # une adresse inexistante garde le 404 ordinaire de Django
         return self.get_response(request)

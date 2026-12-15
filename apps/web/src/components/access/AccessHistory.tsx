@@ -16,7 +16,7 @@ export function AccessWho({ name, avatar, logo, facility, subtitle, size = 52 }:
   return (
     <span className="access-who">
       <span className="access-who__photo"><PersonAvatar src={avatar} name={name} size={size} /><EstablishmentLogo logo={logo} name={facility} size={Math.round(size * 0.42)} /></span>
-      <span className="access-who__text"><strong>{name}</strong><span className="muted">{subtitle ? `${subtitle} · ` : ""}{facility}</span></span>
+      <span className="access-who__text"><strong translate="no">{name}</strong><span className="muted" translate="no">{subtitle ? `${subtitle} · ` : ""}{facility}</span></span>
     </span>
   );
 }

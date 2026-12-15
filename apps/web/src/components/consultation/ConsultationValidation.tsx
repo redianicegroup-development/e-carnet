@@ -75,8 +75,8 @@ export function ConsultationValidation({ item, images = true }: Props) {
   return (
     <footer className="consult-valid" aria-label="Validation de la consultation">
       <p className="consult-valid__text">
-        Validée et signée électroniquement dans Mon E‑Carnet par <strong>{item.professional_name}</strong>, le <time dateTime={item.validated_at}>{FULL_DATE.format(date)}</time>
-        {" · "}réf. <code>{consultationReference(item.id)}</code>.
+        Validée et signée électroniquement dans Mon E‑Carnet par <strong translate="no">{item.professional_name}</strong>, le <time dateTime={item.validated_at}>{FULL_DATE.format(date)}</time>
+        {" · "}réf. <code translate="no">{consultationReference(item.id)}</code>.
       </p>
       <div className="consult-valid__slots">
         {/* Cachet de l'établissement : le scan déposé dans « Informations administratives » (figé à la validation) ; à défaut, le cachet électronique. */}
@@ -122,9 +122,9 @@ export function ConsultationValidation({ item, images = true }: Props) {
           <figure className="consult-valid__slot consult-valid__slot--pro">
             <div className="consult-valid__marks">
               <div className="consult-valid__mark consult-valid__mark--identity">
-                <strong>{item.professional_name}</strong>
-                {identity && <span>{identity}</span>}
-                {signatory?.order_number && <span>N° d’ordre : {signatory.order_number}</span>}
+                <strong translate="no">{item.professional_name}</strong>
+                {identity && <span translate="no">{identity}</span>}
+                {signatory?.order_number && <span>N° d’ordre : <span translate="no">{signatory.order_number}</span></span>}
               </div>
             </div>
             <figcaption>Signataire</figcaption>

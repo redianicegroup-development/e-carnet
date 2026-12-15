@@ -64,15 +64,15 @@ export function PatientHealthSettingsClient() {
     <form className="settings-form" onSubmit={save}>
       <p className="muted">Ces renseignements restent déclaratifs. Ils ne sont pas présentés comme vérifiés par un professionnel.</p>
       <div className="settings-form-grid">
-        <label className="field"><span>Téléphone</span><input autoComplete="tel" value={form.phone} onChange={(event) => update("phone", event.target.value)} disabled={loading || saving} /></label>
+        <label className="field"><span>Téléphone</span><input autoComplete="tel" translate="no" value={form.phone} onChange={(event) => update("phone", event.target.value)} disabled={loading || saving} /></label>
         <label className="field"><span>Date de naissance</span><input type="date" value={form.birth_date} onChange={(event) => update("birth_date", event.target.value)} disabled={loading || saving} /></label>
         <label className="field"><span>Genre (facultatif)</span><select value={form.gender} onChange={(event) => update("gender", event.target.value)} disabled={loading || saving}><option value="">Non renseigné</option><option value="female">Femme</option><option value="male">Homme</option><option value="other">Autre</option><option value="prefer_not_to_say">Préfère ne pas préciser</option></select></label>
-        <label className="field settings-form-grid__wide"><span>Adresse</span><input autoComplete="street-address" value={form.address} onChange={(event) => update("address", event.target.value)} disabled={loading || saving} /></label>
+        <label className="field settings-form-grid__wide"><span>Adresse</span><input autoComplete="street-address" translate="no" value={form.address} onChange={(event) => update("address", event.target.value)} disabled={loading || saving} /></label>
       </div>
       <h3>Couverture santé <span className="muted">(facultatif)</span></h3>
       <div className="settings-form-grid">
-        <label className="field"><span>Organisme</span><input value={form.coverage_provider} onChange={(event) => update("coverage_provider", event.target.value)} disabled={loading || saving} /></label>
-        <label className="field"><span>Numéro de couverture</span><input value={form.coverage_number} onChange={(event) => update("coverage_number", event.target.value)} disabled={loading || saving} /></label>
+        <label className="field"><span>Organisme</span><input translate="no" value={form.coverage_provider} onChange={(event) => update("coverage_provider", event.target.value)} disabled={loading || saving} /></label>
+        <label className="field"><span>Numéro de couverture</span><input translate="no" value={form.coverage_number} onChange={(event) => update("coverage_number", event.target.value)} disabled={loading || saving} /></label>
         <label className="field"><span>Date d’expiration</span><input type="date" value={form.coverage_expiry} onChange={(event) => update("coverage_expiry", event.target.value)} disabled={loading || saving} /></label>
       </div>
       <div className="actions"><button className="button primary" type="submit" disabled={loading || saving}>{saving ? "Enregistrement…" : "Enregistrer mes informations"}</button></div>

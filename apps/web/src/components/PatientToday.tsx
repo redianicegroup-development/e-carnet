@@ -33,7 +33,7 @@ export function PatientToday() {
       {next && nextDate && (
         <Link className="next-consultation" href="/patient/agenda">
           <span className="next-consultation__date" aria-hidden="true"><strong>{nextDate.getDate()}</strong><small>{MONTH.format(nextDate)}</small></span>
-          <span className="next-consultation__body"><small>Prochaine consultation</small><strong>{next.reason || "Rendez-vous"}</strong><span className="muted">{[next.professional_name, next.establishment_name].filter(Boolean).join(" · ")}</span></span>
+          <span className="next-consultation__body"><small>Prochaine consultation</small><strong translate="no">{next.reason || "Rendez-vous"}</strong><span className="muted" translate="no">{[next.professional_name, next.establishment_name].filter(Boolean).join(" · ")}</span></span>
           <Icon name="chevron" size={18} />
         </Link>
       )}

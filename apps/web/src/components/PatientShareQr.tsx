@@ -7,6 +7,7 @@ import { useDialogBehavior } from "./modal/useDialogBehavior";
 import { useNewNotifications } from "./notifications/notification-events";
 import { usePatientAccessQr } from "./shell/SpaceShell";
 import { Icon } from "./ui/Icon";
+import { NoTranslate } from "./ui/NoTranslate";
 import "./modal/modal.css";
 
 /* « Partager en QR » (accueil patient) : chaque clic génère un NOUVEAU QR temporaire de 5 minutes, celui de l'étape 2 de « Consultations »
@@ -65,7 +66,7 @@ export function PatientShareQrButton() {
               <h2 id="share-qr-title">Partager en QR</h2>
               <p className="modal-message">Montrez ce QR au professionnel : dès qu’il le scanne, il accède à votre carnet pendant 2 h (lecture seule), sans autre validation. Un seul professionnel peut être connecté à la fois, et vous pouvez mettre fin à son accès dans l’historique. Chaque clic sur « Partager en QR » en génère un nouveau.</p>
             </div>
-            {connected ? <p className="share-qr-connected" role="status"><Icon name="check" size={18} /> <span><strong>Accès ouvert.</strong> {connected}</span></p> : busy && !qr ? <p className="muted" role="status">Génération du QR…</p> : error ? <p className="status" role="alert">{error}</p> : qr ? <ActiveAccessQr token={qr.token} expiresAt={qr.expiresAt} busy={busy} onRenew={() => void generate()} /> : null}
+            {connected ? <p className="share-qr-connected" role="status"><Icon name="check" size={18} /> <span><strong>Accès ouvert.</strong> <NoTranslate>{connected}</NoTranslate></span></p> : busy && !qr ? <p className="muted" role="status">Génération du QR…</p> : error ? <p className="status" role="alert">{error}</p> : qr ? <ActiveAccessQr token={qr.token} expiresAt={qr.expiresAt} busy={busy} onRenew={() => void generate()} /> : null}
             <div className="modal-actions">
               {error && <button type="button" className="button primary" onClick={() => void generate()} disabled={busy}>Réessayer</button>}
               <button type="button" className="button" onClick={() => setOpen(false)}>Fermer</button>
