@@ -74,7 +74,7 @@ function MemberProfile({ member, busy, onRevoke }: { member: Membership; busy: b
   return <Profile
     variant="photo"
     size={64}
-    name={member.professional_name || "Médecin"}
+    name={member.professional_name || "Professionnel"}
     avatar={(size) => <MemberAvatar member={member} size={size} />}
     rows={rows}
     actions={[{ label: "Révoquer", tone: "danger", disabled: busy, onClick: ({ close }) => { close(); onRevoke(); } }]}
@@ -97,7 +97,7 @@ function PendingProfile({ member, busy, onDecide }: { member: Membership; busy: 
   return <Profile
     variant="tile"
     size={64}
-    name={member.professional_name || "Médecin"}
+    name={member.professional_name || "Professionnel"}
     label="En attente"
     status={{ label: "En attente de rattachement", tone: "warn" }}
     avatar={(size) => <MemberAvatar member={member} size={size} />}

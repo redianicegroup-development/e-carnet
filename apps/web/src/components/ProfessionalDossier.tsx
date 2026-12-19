@@ -26,7 +26,7 @@ export function ProfessionalDossier({ account, profile }: { account: SpaceAccoun
   const signature = useSealImage("signature", Boolean(credentials?.signature_uploaded));
   const active = profile?.memberships.find((item) => item.establishment_id === profile.active_establishment && item.status === "active");
   const profileRows: DossierRow[] = [
-    { label: "Profession", value: profile?.professional_title || "À renseigner" },
+    { label: "Profession", value: profile?.professional_title || "Non renseignée" },
     { label: "Spécialité", value: profile?.specialty || "À renseigner" },
     { label: "E-mail de connexion", value: account.email, wide: true },
   ];

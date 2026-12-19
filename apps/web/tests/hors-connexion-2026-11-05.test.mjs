@@ -361,3 +361,20 @@ test("sécurité : le service worker ne garde jamais de réponse d'API ; la copi
   assert.doesNotMatch(cacheSource, /exportKey|importKey|localStorage|sessionStorage|Math\.random/);
   assert.match(cacheSource, /crypto\.getRandomValues\(new Uint8Array\(12\)\)/, "vecteur d'initialisation aléatoire");
 });
+
+/* ---------- audit N9 : le nettoyage suit la date reçue, jamais l'horloge réelle ---------- */
+test("copie chiffrée : le nettoyage en tâche de fond utilise la date transmise (les tests ne dépendent plus de l'horloge réelle)", async () => {
+  freshBrowser();
+  const realNow = Date.now;
+  // Horloge réelle très postérieure à la date de l'écriture : avant la correction, le nettoyage jugeait l'entrée (valable 7 jours) périmée et la supprimait.
+  Date.now = () => NOW + 400 * DAY;
+  try {
+    const path = "/api/v1/patient/declarations/";
+    const body = json([{ id: "d9" }]);
+    assert.equal(await cache.rememberResponse(path, body, NOW), true);
+    await tick(80); // laisse le nettoyage de fond s'exécuter
+    assert.deepEqual(await cache.recallResponse(path, NOW + HOUR), { text: body, savedAt: NOW });
+  } finally {
+    Date.now = realNow;
+  }
+});

@@ -38,16 +38,10 @@ export function useSpecialtyChoice() {
 export type SpecialtyChoice = ReturnType<typeof useSpecialtyChoice>;
 export const SPECIALTY_REQUIRED_MESSAGE = "Choisissez une spécialité ou saisissez votre rôle dans « Autre ».";
 
-/** Profession (médecin) et spécialité déclarée. À mettre dans un <form>. */
+/** Spécialité ou rôle déclaré (non vérifié). À mettre dans un <form>.
+ *  Audit N7 : aucune profession n'est affichée ni enregistrée d'office ; seule la déclaration de la personne compte. */
 export function SpecialtyFields({ choice, disabled = false }: { choice: SpecialtyChoice; disabled?: boolean }) {
   return <>
-    <label className="field">
-      <span>Profession</span>
-      <select value="Médecin" disabled aria-label="Profession">
-        <option value="Médecin">Médecin</option>
-      </select>
-    </label>
-
     <label className="field">
       <span>Spécialité / rôle déclaré</span>
       <select required value={choice.selected} onChange={(event) => choice.setSelected(event.target.value)} disabled={!choice.specialties || disabled}>

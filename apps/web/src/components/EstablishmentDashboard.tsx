@@ -142,7 +142,7 @@ export function EstablishmentDashboard({ establishmentName, memberships, activeJ
           {stats.requests.length === 0 ? <p className="edash-card__note">Les demandes des médecins apparaîtront ici.</p> : <ul className="edash-list">
             {stats.requests.map((item) => <li key={item.id}>
               <Avatar member={item} size={34} />
-              <span className="edash-list__main"><strong>{item.professional_name || "Médecin"}</strong><small>{time(item.requested_at) !== null ? `Demande du ${dateOnly.format(new Date(item.requested_at as string))}` : "Date non renseignée"}</small></span>
+              <span className="edash-list__main"><strong>{item.professional_name || "Professionnel"}</strong><small>{time(item.requested_at) !== null ? `Demande du ${dateOnly.format(new Date(item.requested_at as string))}` : "Date non renseignée"}</small></span>
               <span className={`edash-badge edash-badge--${item.status}`}>{STATUS_TEXT[item.status] ?? item.status}</span>
             </li>)}
           </ul>}
@@ -153,7 +153,7 @@ export function EstablishmentDashboard({ establishmentName, memberships, activeJ
           {stats.active.length === 0 ? <p className="edash-card__note">Aucun médecin rattaché pour le moment. Créez un code et remettez-le à vos médecins.</p> : <ul className="edash-list">
             {stats.active.slice(0, 4).map((item) => <li key={item.id}>
               <Avatar member={item} size={38} />
-              <span className="edash-list__main"><strong>{item.professional_name || "Médecin"}</strong><small>{[item.professional_title, item.professional_specialty].filter(Boolean).join(" · ") || "Spécialité non renseignée"}</small></span>
+              <span className="edash-list__main"><strong>{item.professional_name || "Professionnel"}</strong><small>{[item.professional_title, item.professional_specialty].filter(Boolean).join(" · ") || "Spécialité non renseignée"}</small></span>
               <span className="edash-badge edash-badge--active">Actif</span>
             </li>)}
           </ul>}

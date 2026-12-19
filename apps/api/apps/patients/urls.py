@@ -35,8 +35,9 @@ urlpatterns = [
     path("representations/<uuid:pk>/avatar/", PatientRepresentationAvatarView.as_view()),
     path("representations/<uuid:pk>/delete/", PatientRepresentationDeleteView.as_view()),
     path("representations/transfers/", RepresentationTransferRequestView.as_view()),
-    path("representations/transfers/review/", RepresentationTransferReviewView.as_view()),
-    path("representations/transfers/<uuid:pk>/review/", RepresentationTransferReviewView.as_view()),
+    # Audit N5 : la liste à relire (GET, sans pk) et la décision (PATCH, avec pk) partagent une vue ; chaque route n'accepte que sa méthode.
+    path("representations/transfers/review/", RepresentationTransferReviewView.as_view(http_method_names=["get", "head", "options"])),
+    path("representations/transfers/<uuid:pk>/review/", RepresentationTransferReviewView.as_view(http_method_names=["patch", "options"])),
     path("delegations/", PatientDelegationListCreateView.as_view()),
     path("delegations/redeem/", DelegationJoinCodeRedeemView.as_view()),
     path("delegations/mine/", MyDelegationsView.as_view()),

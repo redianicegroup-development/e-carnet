@@ -135,7 +135,7 @@ export function PatientAttestations() {
                 <div className="attest-row"><strong>{share.establishment_name}</strong><span className={`badge ${BADGE[share.status]}`}>{share.status_label}</span></div>
                 {share.status === "pending" && <p className="muted">En attente d’un professionnel de l’établissement. Elle sera attestée après votre première consultation sur place.</p>}
                 {share.status === "info_requested" && <p>Le professionnel demande : {share.info_message}</p>}
-                {share.attestation && <p>Attestée par {share.attestation.professional_name}, {share.attestation.professional_title}, le {formatWhen(share.attestation.attested_at)}.</p>}
+                {share.attestation && <p>Attestée par {[share.attestation.professional_name, share.attestation.professional_title].filter(Boolean).join(", ")}, le {formatWhen(share.attestation.attested_at)}.</p>}
                 {share.error_reported_at && <p className="muted">Erreur signalée : {share.error_message}</p>}
                 <div className="attest-actions">
                   <button type="button" className="button" disabled={busy} onClick={() => void withdraw(share)}>Retirer le partage</button>

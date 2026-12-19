@@ -140,6 +140,13 @@ export const COOKIES = [
     attributes: "Lisible par le script de l’application (non HttpOnly) ; Secure hors DEBUG ; SameSite=None par défaut hors DEBUG et Lax par défaut en DEBUG ; valeurs configurables par l’environnement",
   },
   {
+    name: "ecarnet_device",
+    essential: true,
+    purpose: "Reconnaître un appareil où la connexion a déjà réussi, pour qu’une personne qui s’y connecte ne soit pas gênée par des tentatives répétées d’un tiers sur son adresse e-mail. Il ne remplace jamais le mot de passe.",
+    duration: "90 jours, renouvelés à chaque connexion réussie ; invalidé par « Se déconnecter de tous les appareils » et par un changement de mot de passe",
+    attributes: "HttpOnly ; Secure hors DEBUG (ou sur requête HTTPS) ; SameSite=None si Secure, sinon Lax ; valeur signée par le serveur, sans donnée de santé",
+  },
+  {
     name: "ecarnet_analytics_consent",
     essential: true,
     purpose: "Mémoriser votre choix concernant la mesure d’audience facultative.",

@@ -195,6 +195,11 @@ SESSION_COOKIE_SAMESITE = os.environ.get("SESSION_COOKIE_SAMESITE", "None" if no
 CSRF_COOKIE_SAMESITE = os.environ.get("CSRF_COOKIE_SAMESITE", "None" if not DEBUG else "Lax")
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+# Verrou de connexion (audit N4) : seuls les échecs comptent. « 8/15m » = 8 échecs en 15 minutes pour un même couple (adresse, IP) ;
+# « 30/1h » = 30 échecs en 1 heure pour une même adresse, ignoré par les appareils déjà reconnus. « legacy » rétablit l'ancien compteur.
+ECARNET_LOGIN_LIMITER = os.environ.get("ECARNET_LOGIN_LIMITER", "failures")
+ECARNET_RATE_LOGIN_FAIL_PAIR = os.environ.get("ECARNET_RATE_LOGIN_FAIL_PAIR", "8/15m")
+ECARNET_RATE_LOGIN_FAIL_EMAIL = os.environ.get("ECARNET_RATE_LOGIN_FAIL_EMAIL", "30/1h")
 # SEC-04 : session glissante (renouvelée à chaque requête), 7 jours sans activité au lieu de 30. Les comptes professionnels,
 # établissement et staff sont en plus déconnectés après ECARNET_PRIVILEGED_IDLE_SECONDS d'inactivité (0 = désactivé).
 SESSION_COOKIE_AGE = int(os.environ.get("ECARNET_SESSION_AGE_SECONDS", str(60 * 60 * 24 * 7)))

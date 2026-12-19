@@ -366,6 +366,8 @@ export function SpaceShell({ space, children }: { space: SpaceId; children: Reac
 
   return (
     <div className={`space space--${space}${bare ? " space--bare" : ""}${navCollapsed && !bare ? " space--nav-collapsed" : ""}`}>
+      {/* Audit N10 (WCAG 2.4.1) : saut direct au contenu avant la navigation latérale, pour le clavier et les lecteurs d'écran. */}
+      <a className="skip-link" href="#contenu">Aller au contenu</a>
       <ScrollToTopOnNavigate />
       <AppSidebar
         ariaLabel={`Navigation de l’${config.label.toLowerCase()}`}
@@ -381,7 +383,7 @@ export function SpaceShell({ space, children }: { space: SpaceId; children: Reac
         bare={bare}
       />
 
-      <main className="space-main" id="contenu">
+      <main className="space-main" id="contenu" tabIndex={-1}>
         {!bare && (
           <header className="space-mobile-header">
             <Link className="space-mobile-header__brand" href={config.home} aria-label={`Mon E-Carnet, accueil ${config.label.toLowerCase()}`}>

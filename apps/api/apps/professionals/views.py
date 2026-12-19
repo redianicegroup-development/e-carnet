@@ -163,21 +163,20 @@ class ProfessionalOnboardingView(APIView):
 
     @transaction.atomic
     def patch(self, request):
-        profile, _ = ProfessionalProfile.objects.get_or_create(user=request.user, defaults={"professional_title": "Médecin"})
+        # Audit N7 : aucun titre n'est attribué d'office. Personne ne l'a déclaré ni validé à l'inscription ;
+        # il reste vide (affiché « non renseigné ») et un titre déjà enregistré n'est jamais réécrit.
+        profile, _ = ProfessionalProfile.objects.get_or_create(user=request.user, defaults={"professional_title": ""})
         serializer = ProfessionalOnboardingSerializer(profile, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         specialty_name = serializer.validated_data.get("specialty", "").strip()
         if not specialty_name:
             return Response({"success": False, "message": "Choisissez ou indiquez une spécialité déclarée."}, status=400)
-        if specialty_name:
-            normalized = " ".join(specialty_name.split()).casefold()
-            specialty, _ = ProfessionalSpecialty.objects.get_or_create(
-                normalized_name=normalized,
-                defaults={"name": " ".join(specialty_name.split()), "created_by": request.user},
-            )
-            serializer.save(professional_title="Médecin", specialty=specialty.name)
-        else:
-            serializer.save(professional_title="Médecin")
+        normalized = " ".join(specialty_name.split()).casefold()
+        specialty, _ = ProfessionalSpecialty.objects.get_or_create(
+            normalized_name=normalized,
+            defaults={"name": " ".join(specialty_name.split()), "created_by": request.user},
+        )
+        serializer.save(specialty=specialty.name)
         context, _ = AccountContext.objects.get_or_create(user=request.user, role="professional")
         context.is_active = True
         context.onboarding_completed = True

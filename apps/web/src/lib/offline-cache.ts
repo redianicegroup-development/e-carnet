@@ -239,7 +239,7 @@ export async function rememberResponse(path: string, text: string, now: number =
     const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: encoder.encode(id) }, handle.keys.aes, plain);
     const row: EntryRow = { id, group: await groupId(handle.keys, cacheGroup(path)), area, iv: toBase64(iv), ct: toBase64(new Uint8Array(ct)), savedAt: now, expiresAt: now + cacheTtlMs(path) };
     const stored = await transact(handle, [CACHE_ENTRY_STORE], (tx) => { tx.objectStore(CACHE_ENTRY_STORE).put(row); });
-    if (stored && now - lastTrimAt > TRIM_EVERY_MS) { lastTrimAt = now; void trimOfflineCache(handle); }
+    if (stored && now - lastTrimAt > TRIM_EVERY_MS) { lastTrimAt = now; void trimOfflineCache(handle, now); } // audit N9 : la date reçue, pas l'horloge réelle
     return stored;
   } catch { return false; }
 }

@@ -11,6 +11,7 @@ from django.http import HttpResponse, Http404
 from django.db import transaction
 from .authentication import SessionAuthentication401
 from .recovery import GENERIC_FAILURE, attempt_status, question_for, reset_password_with_answer, spend_password_hash_time, validate_new_password, verify_recovery_answer
+from . import login_limiter
 from .throttles import IpScopedThrottle, LoginEmailThrottle, RecoveryEmailThrottle
 from .temporary_password import TEMPORARY_PASSWORD_TTL, mark_temporary_login, temporary_login_is_fresh, temporary_password_expired
 from rest_framework import status
@@ -44,13 +45,24 @@ class RegisterView(APIView):
 
 
 class LoginView(APIView):
-    throttle_classes = [IpScopedThrottle, LoginEmailThrottle]
+    throttle_classes = [IpScopedThrottle]
     throttle_scope = "auth_login"
     permission_classes = [AllowAny]
+
+    def get_throttles(self):
+        throttles = super().get_throttles()
+        if not login_limiter.limiter_enabled():
+            # Réglage de repli ECARNET_LOGIN_LIMITER=legacy : l'ancien compteur par adresse, qui compte toutes les requêtes.
+            throttles.append(LoginEmailThrottle())
+        return throttles
+
     def post(self, request):
         serializer = LoginSerializer(data=request.data); serializer.is_valid(raise_exception=True)
-        matches = get_user_model().objects.filter(email__iexact=serializer.validated_data["email"])
+        email = serializer.validated_data["email"]
+        matches = get_user_model().objects.filter(email__iexact=email)
         candidate = matches.first() if matches.count() == 1 else None
+        # Audit N4 : verrou par échecs (couple adresse + IP, puis adresse seule pour les appareils non reconnus), contrôlé avant le mot de passe.
+        login_limiter.check(request, email, candidate)
         # Une suspension arrivée à échéance se lève ici, juste avant la vérification du mot de passe.
         if candidate is not None and not candidate.is_active:
             lift_expired_suspension(candidate)
@@ -75,6 +87,7 @@ class LoginView(APIView):
             record_login(user, "failure")
             return track_auth_response(request, response, "login_failure")
         if not user:
+            login_limiter.record_failure(request, email)  # adresse inconnue comprise : même comptage, même durée, aucun oracle
             record_login(candidate, "failure")
             response = Response({"success": False, "code": "invalid_credentials", "message": "Email ou mot de passe incorrect. Avec un mot de passe temporaire, recopiez-le exactement : tirets, majuscules et minuscules compris."}, status=400)
             return track_auth_response(request, response, "login_failure")
@@ -82,6 +95,7 @@ class LoginView(APIView):
         record_login(user, "success")
         mark_temporary_login(request, getattr(user, "account_profile", None))
         response = Response({"success": True, "data": account_payload(user)})
+        login_limiter.record_success(request, response, user, email)
         return track_auth_response(request, response, "login_success")
 
 
@@ -97,6 +111,7 @@ class LogoutAllView(APIView):
     def post(self, request):
         from .session_control import end_all_sessions
         closed = end_all_sessions(request.user)
+        login_limiter.revoke_devices(request.user)  # les appareils « reconnus » du verrou de connexion ne le sont plus
         logout(request)
         return Response({"success": True, "data": {"closed": closed}})
 

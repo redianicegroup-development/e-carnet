@@ -101,7 +101,7 @@ export function ProfessionalSettingsClient() {
       <ProfileSummary
         avatar={<div className="avatar avatar--large" aria-hidden="true">{account?.avatar_url ? <img src={account.avatar_url} alt="" /> : initials(fullName)}</div>}
         eyebrow="Espace professionnel" name={fullName}
-        stats={[{ label: "Profession", value: profile?.professional_title || "À renseigner" }, { label: "Spécialité", value: profile?.specialty || "À renseigner" }]}
+        stats={[{ label: "Profession", value: profile?.professional_title || "Non renseignée" }, { label: "Spécialité", value: profile?.specialty || "À renseigner" }]}
       >
         <p className="notice" role="status" aria-live="polite">{loading ? "Chargement…" : message}</p>
       </ProfileSummary>

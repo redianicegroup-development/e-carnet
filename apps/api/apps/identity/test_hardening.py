@@ -41,13 +41,15 @@ class ThrottlingTests(TestCase):
         self.assertEqual(statuses[0], 400)
         self.assertEqual(statuses[-1], 429)
 
-    def test_login_is_limited_per_targeted_email_even_from_many_ips(self):
+    def test_login_is_limited_per_targeted_email_for_unrecognised_devices_even_from_many_ips(self):
+        # Audit N4 : le plafond par adresse ne compte plus que les échecs et passe de 8 par heure à 30 (voir test_login_limiter.py).
         statuses = []
-        for index in range(10):
-            statuses.append(self.client.post("/api/v1/identity/login/", {"email": "victim@example.test", "password": "wrong-password"}, format="json", REMOTE_ADDR=f"10.0.0.{index + 1}").status_code)
-        self.assertIn(429, statuses)
+        for index in range(32):
+            statuses.append(self.client.post("/api/v1/identity/login/", {"email": "victim@example.test", "password": "wrong-password"}, format="json", REMOTE_ADDR=f"10.0.{index // 200}.{index % 200 + 1}").status_code)
         self.assertEqual(statuses[0], 400)
-        other = self.client.post("/api/v1/identity/login/", {"email": "someone-else@example.test", "password": "wrong-password"}, format="json", REMOTE_ADDR="10.0.0.99")
+        self.assertNotIn(429, statuses[:30])
+        self.assertEqual(statuses[30:], [429, 429])
+        other = self.client.post("/api/v1/identity/login/", {"email": "someone-else@example.test", "password": "wrong-password"}, format="json", REMOTE_ADDR="10.0.9.99")
         self.assertEqual(other.status_code, 400)
 
     def test_registration_is_limited(self):
