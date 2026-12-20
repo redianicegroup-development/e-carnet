@@ -10,15 +10,18 @@ import { KpiSection, KpiStat } from "./dashboard/SpaceKpis";
 import "./ad-banner.css";
 
 type State = "scheduled" | "live" | "ended" | "withdrawn";
-type Banner = { id: string; starts_at: string; ends_at: string; state: State; impressions: number; clicks: number; animated?: boolean; mobile_url: string };
+type Banner = { id: string; starts_at: string; ends_at: string; state: State; impressions: number; clicks: number; animated?: boolean; desktop_url: string; mobile_url: string };
 type Published = { overlaps: number; animated?: boolean; notice?: string };
 type Listing = { ads_enabled: boolean; items: Banner[] };
 
 const ACCEPTED = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const MAX_BYTES = 5 * 1024 * 1024;
-/* Une image fixe doit faire 1200 × 400 px au moins ; un GIF animé (souvent plus petit) 600 × 200 px. Même règle que le serveur (images.py). */
-const MIN_STILL = { w: 1200, h: 400 };
-const MIN_ANIMATED = { w: 600, h: 200 };
+/* Image ordinateur (7:1) : une image fixe doit faire 1400 × 200 px au moins ; un GIF animé (souvent plus petit) 700 × 100 px. Même règle que le serveur (images.py).
+   Image mobile (3:1, facultative) : 600 × 200 px au moins, 450 × 150 px pour un GIF animé. */
+const MIN_STILL = { w: 1400, h: 200 };
+const MIN_ANIMATED = { w: 700, h: 100 };
+const MIN_MOBILE = { w: 600, h: 200 };
+const MIN_MOBILE_ANIMATED = { w: 450, h: 150 };
 const STATE_LABEL: Record<State, string> = { scheduled: "Programmée", live: "En ligne", ended: "Terminée", withdrawn: "Retirée" };
 const STATE_BADGE: Record<State, string> = { scheduled: "declared", live: "verified", ended: "measured", withdrawn: "contested" };
 
@@ -28,10 +31,10 @@ function localInput(date: Date) {
 
 /* Vignette d'une bannière de la liste. L'image vient de la route d'aperçu de la console ; si elle ne charge pas (réseau, bannière supprimée),
    on affiche un repli lisible plutôt que l'icône d'image cassée avec son texte alternatif. */
-function BannerThumb({ src }: { src: string }) {
+function BannerThumb({ src, wide }: { src: string; wide?: boolean }) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className="ad-frame ad-frame--thumb">
+    <div className={wide ? "ad-frame ad-frame--thumb ad-frame--wide" : "ad-frame ad-frame--thumb"}>
       {failed
         ? <span className="ad-frame__fallback" role="img" aria-label="Aperçu indisponible">Aperçu indisponible</span>
         : <img src={src} alt="Bannière sponsorisée" loading="lazy" onError={() => setFailed(true)} />}
@@ -39,7 +42,8 @@ function BannerThumb({ src }: { src: string }) {
   );
 }
 
-/* Console → Bannières : une image, deux aperçus (ordinateur, mobile), une période, « Publier ». Format 3:1, 1500 × 500 px conseillé. */
+/* Console → Bannières : une image ordinateur (bandeau fin 7:1, 2100 × 300 px conseillé), une image mobile facultative (3:1, 750 × 250 px), deux aperçus, une période, « Publier ».
+   Sans image mobile, la version mobile est tirée de l'image ordinateur. */
 export function AdminBannersClient() {
   const confirm = useConfirm();
   const outcome = useOutcome();
@@ -52,6 +56,10 @@ export function AdminBannersClient() {
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [mobileFile, setMobileFile] = useState<File | null>(null);
+  const [mobilePreview, setMobilePreview] = useState("");
+  const [mobileNatural, setMobileNatural] = useState<{ w: number; h: number } | null>(null);
+  const mobileInput = useRef<HTMLInputElement>(null);
   const [start, setStart] = useState(() => localInput(new Date()));
   const [end, setEnd] = useState(() => localInput(new Date(Date.now() + 30 * 86400000)));
   const [fx, setFx] = useState(50);
@@ -64,6 +72,7 @@ export function AdminBannersClient() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement initial depuis l’API.
   useEffect(() => { void load(); }, [load]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  useEffect(() => () => { if (mobilePreview) URL.revokeObjectURL(mobilePreview); }, [mobilePreview]);
 
   function pick(next: File | null) {
     if (next && !ACCEPTED.includes(next.type)) { setError("Format non accepté : choisissez une image PNG, JPG, WebP ou GIF."); return; }
@@ -74,15 +83,27 @@ export function AdminBannersClient() {
     setPreview(next ? URL.createObjectURL(next) : "");
     if (!next && input.current) input.current.value = "";
   }
+  function pickMobile(next: File | null) {
+    if (next && !ACCEPTED.includes(next.type)) { setError("Format non accepté : choisissez une image PNG, JPG, WebP ou GIF."); return; }
+    if (next && next.size > MAX_BYTES) { setError("Image trop lourde : 5 Mo au plus."); return; }
+    setError("");
+    if (mobilePreview) URL.revokeObjectURL(mobilePreview);
+    setMobileFile(next); setMobileNatural(null);
+    setMobilePreview(next ? URL.createObjectURL(next) : "");
+    if (!next && mobileInput.current) mobileInput.current.value = "";
+  }
   function drop(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault(); setDragging(false);
     pick(event.dataTransfer.files?.[0] ?? null);
   }
 
-  const ratioOk = natural ? Math.abs(natural.w / natural.h - 3) < 0.03 : true;
+  const ratioOk = natural ? Math.abs(natural.w / natural.h - 7) < 0.1 : true;
   const isGif = file?.type === "image/gif";
   const minimum = isGif ? MIN_ANIMATED : MIN_STILL;
   const tooSmall = natural ? natural.w < minimum.w || natural.h < minimum.h : false;
+  const mobileMinimum = mobileFile?.type === "image/gif" ? MIN_MOBILE_ANIMATED : MIN_MOBILE;
+  const mobileTooSmall = mobileNatural ? mobileNatural.w < mobileMinimum.w || mobileNatural.h < mobileMinimum.h : false;
+  const mobileRatioOk = mobileNatural ? Math.abs(mobileNatural.w / mobileNatural.h - 3) < 0.03 : true;
   const position = `${fx}% ${fy}%`;
 
   async function publish(event: FormEvent) {
@@ -90,16 +111,17 @@ export function AdminBannersClient() {
     if (!file) { setError("Importez l’image de la bannière."); return; }
     const form = new FormData();
     form.append("image", file);
+    if (mobileFile) form.append("image_mobile", mobileFile);
     form.append("starts_at", new Date(start).toISOString()); form.append("ends_at", new Date(end).toISOString());
     form.append("focus_x", String(fx / 100)); form.append("focus_y", String(fy / 100));
     setBusy(true); setError(""); setMessage("");
     try {
       const created = await apiUpload<Published>("/api/v1/advertising/admin/banners/", form);
-      pick(null);
+      pick(null); pickMobile(null);
       await load();
       const together = created.overlaps > 0 ? `${created.overlaps} autre${created.overlaps > 1 ? "s" : ""} bannière${created.overlaps > 1 ? "s sont" : " est"} programmée${created.overlaps > 1 ? "s" : ""} à la même période : elles défilent ensemble, toutes les 4 secondes (8 au plus).` : "";
       void outcome.success({ title: created.notice ? "Bannière publiée en image fixe" : "Bannière publiée", message: "Elle s’affichera sur l’accueil des espaces patient, professionnel, établissement et laboratoire, sur la période choisie.", note: [created.notice, together].filter(Boolean).join(" ") || undefined });
-    } catch (caught) { void outcome.failure(caught, { title: "Bannière non publiée", fallback: "La publication a échoué. Votre image est conservée : vérifiez le format (3:1, 1200 × 400 px au minimum ; 600 × 200 px pour un GIF animé) puis réessayez." }); }
+    } catch (caught) { void outcome.failure(caught, { title: "Bannière non publiée", fallback: "La publication a échoué. Votre image est conservée : vérifiez le format (7:1, 1400 × 200 px au minimum ; 700 × 100 px pour un GIF animé) puis réessayez." }); }
     finally { setBusy(false); }
   }
 
@@ -119,7 +141,7 @@ export function AdminBannersClient() {
       </KpiSection>
       <section className="card stack">
         <h2>Nouvelle bannière</h2>
-        <p className="muted">Une seule image suffit : les versions ordinateur et mobile sont générées automatiquement. Minimum 1200 × 400 px.</p>
+        <p className="muted">Une seule image suffit : la version ordinateur (bandeau fin 7:1) et la version mobile (3:1) sont générées automatiquement. Minimum 1400 × 200 px. Pour maîtriser la version mobile, ajoutez une image mobile.</p>
         {listing && !listing.ads_enabled && <p className="notice" role="note">La diffusion est <strong>éteinte</strong> sur ce serveur (réglage <code>ADS_ENABLED</code>). Vous pouvez préparer des bannières : elles ne s’afficheront qu’une fois la diffusion allumée par l’hébergeur.</p>}
         <form className="ad-form" onSubmit={publish}>
           <label
@@ -130,23 +152,34 @@ export function AdminBannersClient() {
             <span className="ad-drop__icon" aria-hidden="true"><Icon name="folder" size={26} /></span>
             {file
               ? <span className="ad-drop__text"><strong>{file.name}</strong><small>{(file.size / 1024 / 1024).toFixed(2)} Mo · touchez ou déposez une autre image pour remplacer</small></span>
-              : <span className="ad-drop__text"><strong>{dragging ? "Relâchez pour déposer l’image" : "Déposez l’image ici ou touchez pour la choisir"}</strong><small>3:1 · 1500 × 500 px conseillé · PNG, JPG, WebP ou GIF animé · 5 Mo au plus</small></span>}
+              : <span className="ad-drop__text"><strong>{dragging ? "Relâchez pour déposer l’image" : "Déposez l’image ordinateur ici ou touchez pour la choisir"}</strong><small>7:1 · 2100 × 300 px conseillé · PNG, JPG, WebP ou GIF animé · 5 Mo au plus</small></span>}
           </label>
           {file && <button className="button small ad-drop__clear" type="button" onClick={() => pick(null)}>Retirer l’image</button>}
-          {isGif && <p className="muted">GIF animé : l’animation est conservée (convertie en WebP animé, 900 Ko au plus sur ordinateur et 450 Ko sur mobile). Idéal : 1500 × 500 px ; 600 × 200 px au minimum.</p>}
+          <label className="ad-drop" data-filled={mobileFile ? "true" : undefined}>
+            <input ref={mobileInput} className="ad-drop__input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => pickMobile(event.target.files?.[0] ?? null)} />
+            <span className="ad-drop__icon" aria-hidden="true"><Icon name="folder" size={26} /></span>
+            {mobileFile
+              ? <span className="ad-drop__text"><strong>{mobileFile.name}</strong><small>{(mobileFile.size / 1024 / 1024).toFixed(2)} Mo · touchez pour remplacer l’image mobile</small></span>
+              : <span className="ad-drop__text"><strong>Image mobile (facultative)</strong><small>3:1 · 750 × 250 px conseillé · sinon la version mobile est tirée de l’image ordinateur</small></span>}
+          </label>
+          {mobileFile && <button className="button small ad-drop__clear" type="button" onClick={() => pickMobile(null)}>Retirer l’image mobile</button>}
+          {isGif && <p className="muted">GIF animé : l’animation est conservée (convertie en WebP animé, 900 Ko au plus sur ordinateur et 450 Ko sur mobile). Idéal : 2100 × 300 px ; 700 × 100 px au minimum.</p>}
           {preview && (
             <>
               {tooSmall && <p className="notice" role="alert">Image trop petite : {minimum.w} × {minimum.h} px au minimum.</p>}
-              {!ratioOk && (
+              {mobileTooSmall && <p className="notice" role="alert">Image mobile trop petite : {mobileMinimum.w} × {mobileMinimum.h} px au minimum.</p>}
+              {mobileFile && !mobileRatioOk && <p className="notice">L’image mobile n’est pas en 3:1, elle sera recadrée au centre.</p>}
+              {(!ratioOk || !mobileFile) && (
                 <div className="stack">
-                  <p className="notice">Cette image n’est pas en 3:1, elle sera recadrée. Réglez le cadrage.</p>
+                  {!ratioOk && <p className="notice">Cette image n’est pas en 7:1, la version ordinateur sera recadrée. Réglez le cadrage.</p>}
+                  {!mobileFile && <p className="muted">Sans image mobile, la version mobile reprend une partie de cette image : réglez le cadrage ou ajoutez une image mobile.</p>}
                   <label className="field">Cadrage horizontal<input type="range" min={0} max={100} value={fx} onChange={(event) => setFx(Number(event.target.value))} /></label>
                   <label className="field">Cadrage vertical<input type="range" min={0} max={100} value={fy} onChange={(event) => setFy(Number(event.target.value))} /></label>
                 </div>
               )}
               <div className="ad-previews">
-                <figure><div className="ad-frame"><img src={preview} alt="" style={{ objectPosition: position }} onLoad={(event) => setNatural({ w: event.currentTarget.naturalWidth, h: event.currentTarget.naturalHeight })} /></div><figcaption className="muted">Aperçu ordinateur</figcaption></figure>
-                <figure><div className="ad-frame ad-frame--mobile"><img src={preview} alt="" style={{ objectPosition: position }} /></div><figcaption className="muted">Aperçu mobile</figcaption></figure>
+                <figure><div className="ad-frame ad-frame--desktop"><img src={preview} alt="" style={{ objectPosition: position }} onLoad={(event) => setNatural({ w: event.currentTarget.naturalWidth, h: event.currentTarget.naturalHeight })} /></div><figcaption className="muted">Aperçu ordinateur</figcaption></figure>
+                <figure><div className="ad-frame ad-frame--mobile"><img src={mobilePreview || preview} alt="" style={{ objectPosition: mobileFile ? "50% 50%" : position }} onLoad={mobileFile ? (event) => setMobileNatural({ w: event.currentTarget.naturalWidth, h: event.currentTarget.naturalHeight }) : undefined} /></div><figcaption className="muted">Aperçu mobile</figcaption></figure>
               </div>
             </>
           )}
@@ -169,6 +202,7 @@ export function AdminBannersClient() {
         <ul className="ad-list">
           {listing?.items.map((item) => (
             <li key={item.id} className="card">
+              <BannerThumb src={item.desktop_url} wide />
               <BannerThumb src={item.mobile_url} />
               <div><span className={`badge ${STATE_BADGE[item.state]}`}>{STATE_LABEL[item.state]}</span>{item.animated && <> <span className="badge declared">Animée</span></>}</div>
               <p className="muted">Du {formatWhen(item.starts_at)} au {formatWhen(item.ends_at)}. {item.impressions} affichages, {item.clicks} clics.</p>

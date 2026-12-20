@@ -45,12 +45,13 @@ test("la bannière est montée une seule fois par la coquille des espaces, jamai
   assert.match(banner, /usePilotFeature\("ads"\)/, "la bannière reste branchée sur le pilote (fonction « ads », ouverte dès le pilote 1)");
 });
 
-test("la console n'a plus de texte alternatif ni de lien : l'image suffit, avec une vraie zone de dépôt et le format 3:1", () => {
+test("la console n'a plus de texte alternatif ni de lien : l'image suffit, avec une vraie zone de dépôt, le format 7:1 sur ordinateur et 3:1 sur mobile", () => {
   const admin = read("components/AdminBannersClient.tsx");
   assert.doesNotMatch(admin, /Texte alternatif|Lien \(facultatif|alt_text|link_url/);
   assert.match(admin, /className="ad-drop"/);
   assert.match(admin, /onDrop=\{drop\}/);
   assert.match(admin, /image\/gif/);
+  assert.match(admin, /7:1/);
   assert.match(admin, /3:1/);
   assert.match(admin, /5 Mo au plus/);
   assert.match(read("app/admin/page.tsx"), /AdminBannersClient/);

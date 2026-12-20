@@ -71,7 +71,7 @@ DEFAULT_ALT_TEXT = "Bannière sponsorisée"
 
 
 class AdminBannerListCreateView(APIView):
-    """Console d'administration → Bannières. Un seul upload, deux variantes générées, une période, un bouton « Publier »."""
+    """Console d'administration → Bannières. Une image (ordinateur 7:1, et mobile 3:1 tiré de la même image), une image mobile facultative, une période, un bouton « Publier »."""
     permission_classes = [IsAuthenticated, IsSuperuserOnly]
     parser_classes = [MultiPartParser, FormParser]
 
@@ -104,8 +104,9 @@ class AdminBannerListCreateView(APIView):
         if ends_at <= timezone.now():
             return fail("La date de fin est déjà passée.")
         focus_x, focus_y = _float(request.data.get("focus_x")), _float(request.data.get("focus_y"))
+        mobile_upload = request.FILES.get("image_mobile")  # facultative : sans elle, la version mobile est tirée de la même image
         try:
-            variants = build_variants(upload.read(), focus_x, focus_y)
+            variants = build_variants(upload.read(), focus_x, focus_y, mobile_upload.read() if mobile_upload is not None else None)
         except BannerImageError as error:
             return fail(str(error))
         banner = AdBanner.objects.create(alt_text=alt_text, link_url=link_url, starts_at=starts_at, ends_at=ends_at, image_desktop=variants["desktop"], image_mobile=variants["mobile"], animated=variants["animated"], focus_x=focus_x, focus_y=focus_y, created_by=request.user)

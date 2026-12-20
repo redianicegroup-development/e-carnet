@@ -43,16 +43,34 @@ def frames_of(data):
 
 
 class BannerImageTests(TestCase):
-    def test_ratio_is_3_to_1_for_both_variants_whatever_the_source(self):
-        for size in ((3000, 1000), (2400, 1800), (1200, 1200 * 2)):
+    def test_desktop_is_7_to_1_and_mobile_is_3_to_1_whatever_the_source(self):
+        for size in ((3000, 1000), (2400, 1800), (1500, 1500 * 2), (2100, 300)):
             variants = build_variants(png(*size))
-            self.assertEqual(Image.open(BytesIO(variants["desktop"])).size, (1500, 500))
+            self.assertEqual(Image.open(BytesIO(variants["desktop"])).size, (2100, 300))
             self.assertEqual(Image.open(BytesIO(variants["mobile"])).size, (750, 250))
             self.assertLessEqual(len(variants["desktop"]), 200 * 1024)
+
+    def test_a_separate_mobile_image_gives_the_mobile_variant_and_is_cropped_to_3_to_1(self):
+        desktop = png(2100, 300, color=(200, 40, 40))
+        mobile = png(1500, 1000, color=(30, 30, 200))
+        variants = build_variants(desktop, mobile_data=mobile)
+        self.assertEqual(Image.open(BytesIO(variants["desktop"])).size, (2100, 300))
+        self.assertEqual(Image.open(BytesIO(variants["mobile"])).size, (750, 250))
+        self.assertGreater(Image.open(BytesIO(variants["desktop"])).convert("RGB").getpixel((10, 10))[0], 150, "ordinateur : l'image rouge")
+        self.assertGreater(Image.open(BytesIO(variants["mobile"])).convert("RGB").getpixel((10, 10))[2], 150, "mobile : la seconde image, bleue")
+
+    def test_a_bad_mobile_image_is_reported_as_such(self):
+        with self.assertRaisesMessage(BannerImageError, "Image mobile : "):
+            build_variants(png(2100, 300), mobile_data=b"pas une image")
+        with self.assertRaisesMessage(BannerImageError, "Image mobile : Image trop petite"):
+            build_variants(png(2100, 300), mobile_data=png(300, 100))
 
     def test_rejects_small_unreadable_and_oversized_files(self):
         with self.assertRaises(BannerImageError):
             build_variants(png(900, 300))
+        with self.assertRaises(BannerImageError):
+            build_variants(png(1300, 186))  # moins de 1400 px de large : trop flou une fois étiré sur un écran d'ordinateur
+        self.assertEqual(Image.open(BytesIO(build_variants(png(1400, 200))["desktop"])).size, (2100, 300))
         with self.assertRaises(BannerImageError):
             build_variants(b"not an image")
         with self.assertRaises(BannerImageError):
@@ -63,15 +81,15 @@ class BannerImageTests(TestCase):
         variants = build_variants(gif(frames=12, duration=80))
         self.assertTrue(variants["animated"])
         self.assertEqual(variants["notice"], "")
-        self.assertEqual(frames_of(variants["desktop"]), ("WEBP", (1500, 500), 12))
+        self.assertEqual(frames_of(variants["desktop"]), ("WEBP", (1498, 214), 12), "7:1 : jamais agrandi, largeur multiple de 7")
         self.assertEqual(frames_of(variants["mobile"]), ("WEBP", (750, 250), 12))
         self.assertLessEqual(len(variants["desktop"]), 900 * 1024)
         self.assertLessEqual(len(variants["mobile"]), 450 * 1024)
 
     def test_small_gifs_are_accepted_but_not_tiny_ones(self):
-        small = build_variants(gif(640, 213, frames=8))
+        small = build_variants(gif(720, 240, frames=8))
         self.assertTrue(small["animated"])
-        self.assertEqual(frames_of(small["desktop"])[1], (639, 213))
+        self.assertEqual(frames_of(small["desktop"])[1], (714, 102))
         with self.assertRaises(BannerImageError):
             build_variants(gif(500, 160, frames=6))
 
@@ -80,7 +98,7 @@ class BannerImageTests(TestCase):
             variants = build_variants(gif(frames=12))
         self.assertFalse(variants["animated"])
         self.assertIn("trop lourde", variants["notice"])
-        self.assertEqual(frames_of(variants["desktop"]), ("WEBP", (1500, 500), 1))
+        self.assertEqual(frames_of(variants["desktop"]), ("WEBP", (2100, 300), 1))
 
     def test_a_still_image_is_never_flagged_animated(self):
         variants = build_variants(png())
@@ -119,9 +137,19 @@ class BannerApiTests(TestCase):
             self.assertTrue(item[key].startswith(f"/api/v1/advertising/admin/banners/{banner_id}/image/"), "la console lit sa propre route, pas celle des accueils")
             image = self.client.get(item[key])
             self.assertEqual((image.status_code, image.headers["Content-Type"]), (200, "image/webp"))
-            self.assertEqual(Image.open(BytesIO(image.content)).size, (1500, 500) if key == "desktop_url" else (750, 250))
+            self.assertEqual(Image.open(BytesIO(image.content)).size, (2100, 300) if key == "desktop_url" else (750, 250))
         public = self.client.get(f"/api/v1/advertising/banners/{banner_id}/image/mobile/")
         self.assertEqual(public.status_code, 200, "pilote 1 : la route publique n'est plus fermée par le niveau")
+
+    def test_an_optional_mobile_image_is_accepted_and_a_bad_one_is_refused_with_a_clear_message(self):
+        response = self.publish(image=SimpleUploadedFile("pc.png", png(2100, 300), content_type="image/png"), image_mobile=SimpleUploadedFile("mob.png", png(1500, 500), content_type="image/png"))
+        self.assertEqual(response.status_code, 201, response.content)
+        banner_id = response.json()["data"]["id"]
+        self.assertEqual(Image.open(BytesIO(self.client.get(f"{LIST}{banner_id}/image/desktop/").content)).size, (2100, 300))
+        self.assertEqual(Image.open(BytesIO(self.client.get(f"{LIST}{banner_id}/image/mobile/").content)).size, (750, 250))
+        refused = self.publish(image=SimpleUploadedFile("pc.png", png(2100, 300), content_type="image/png"), image_mobile=SimpleUploadedFile("mob.png", b"pas une image", content_type="image/png"))
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn("Image mobile", refused.json()["message"])
 
     def test_console_preview_is_for_the_superuser_only_and_never_guesses(self):
         banner_id = self.publish().json()["data"]["id"]

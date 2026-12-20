@@ -30,7 +30,7 @@ class ImageLimitTests(SimpleTestCase):
 
     def test_a_banner_of_the_documented_size_is_still_accepted(self):
         variants = build_variants(png(3000, 1000))
-        self.assertEqual(Image.open(BytesIO(variants["desktop"])).size, (1500, 500))
+        self.assertEqual(Image.open(BytesIO(variants["desktop"])).size, (2100, 300))
 
     def test_a_still_image_above_the_pixel_limit_is_refused_before_being_loaded(self):
         with mock.patch.object(images, "MAX_SOURCE_PIXELS", 2_000_000):
