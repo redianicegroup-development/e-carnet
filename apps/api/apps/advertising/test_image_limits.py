@@ -16,6 +16,9 @@ def png(width, height):
     return buffer.getvalue()
 
 
+MOBILE = png(1500, 500)
+
+
 def gif(width, height, frames=3):
     buffer = BytesIO()
     pictures = [Image.new("P", (width, height), index) for index in range(frames)]
@@ -29,23 +32,23 @@ class ImageLimitTests(SimpleTestCase):
         self.assertEqual(images.MAX_ANIMATED_FRAME_PIXELS, 4_000_000)
 
     def test_a_banner_of_the_documented_size_is_still_accepted(self):
-        variants = build_variants(png(3000, 1000))
-        self.assertEqual(Image.open(BytesIO(variants["desktop"])).size, (2100, 300))
+        variants = build_variants(png(3000, 1000), MOBILE)
+        self.assertEqual(Image.open(BytesIO(variants["desktop"])).size, (2400, 240))
 
     def test_a_still_image_above_the_pixel_limit_is_refused_before_being_loaded(self):
         with mock.patch.object(images, "MAX_SOURCE_PIXELS", 2_000_000):
             with self.assertRaisesMessage(BannerImageError, "trop grande en pixels"):
-                build_variants(png(2000, 1500))
+                build_variants(png(2000, 1500), MOBILE)
 
     def test_an_animated_image_above_the_frame_limit_is_refused(self):
         with mock.patch.object(images, "MAX_ANIMATED_FRAME_PIXELS", 500_000):
             with self.assertRaisesMessage(BannerImageError, "Image animée trop grande en pixels"):
-                build_variants(gif(1500, 500))
+                build_variants(gif(1500, 500), MOBILE)
 
     def test_the_message_for_animated_images_names_the_new_limit(self):
         with mock.patch.object(images, "MAX_ANIMATED_FRAME_PIXELS", 500_000):
             with self.assertRaisesMessage(BannerImageError, "4 millions de pixels"):
-                build_variants(gif(1500, 500))
+                build_variants(gif(1500, 500), MOBILE)
 
 
 class OneImageAtATimeTests(SimpleTestCase):
@@ -54,13 +57,13 @@ class OneImageAtATimeTests(SimpleTestCase):
         try:
             with mock.patch.object(images, "PROCESSING_WAIT_SECONDS", 0.05):
                 with self.assertRaisesMessage(BannerImageError, "Un autre envoi d'image est en cours"):
-                    build_variants(png(3000, 1000))
+                    build_variants(png(3000, 1000), MOBILE)
         finally:
             images._PROCESSING_LOCK.release()
 
     def test_the_lock_is_released_even_when_the_image_is_refused(self):
         with self.assertRaises(BannerImageError):
-            build_variants(b"pas une image")
+            build_variants(b"pas une image", MOBILE)
         self.assertTrue(images._PROCESSING_LOCK.acquire(timeout=1))
         images._PROCESSING_LOCK.release()
 
@@ -81,7 +84,7 @@ class OneImageAtATimeTests(SimpleTestCase):
 
         data = png(3000, 1000)
         with mock.patch.object(images, "_build_variants", watched):
-            workers = [threading.Thread(target=build_variants, args=(data,)) for _ in range(4)]
+            workers = [threading.Thread(target=build_variants, args=(data, MOBILE)) for _ in range(4)]
             for worker in workers:
                 worker.start()
             for worker in workers:

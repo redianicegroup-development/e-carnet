@@ -173,7 +173,7 @@ export function SpaceBanner({ space, accountId }: { space: SpaceId; accountId: s
               const picture = armed ? (
                 <picture>
                   <source media="(max-width: 919px)" srcSet={still ? stillUrl(slide.mobile_url) : slide.mobile_url} />
-                  <img src={still ? stillUrl(slide.desktop_url) : slide.desktop_url} alt={slide.alt_text} width={2100} height={300} decoding="async" draggable={false} />
+                  <img src={still ? stillUrl(slide.desktop_url) : slide.desktop_url} alt={slide.alt_text} width={2400} height={240} decoding="async" draggable={false} />
                 </picture>
               ) : null;
               const active = position === index;

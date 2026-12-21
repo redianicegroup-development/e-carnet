@@ -1,7 +1,7 @@
 """Une image source, deux variantes générées côté serveur, en WebP.
 
-- Ordinateur : bandeau fin 7:1 (2100×300).
-- Mobile : 3:1 (750×250), tirée de la même image (recadrée) ou d'une seconde image facultative (« image_mobile »).
+- Ordinateur : bandeau fin 10:1 (2400×240), depuis l'image « image ».
+- Mobile : 3:1 (750×250), depuis l'image « image_mobile ». Les deux images sont obligatoires, chacune recadrée à son rapport.
 
 Une image animée (GIF, WebP ou PNG animé) garde son animation : les variantes sont alors des WebP animés (boucle infinie), bien plus légers que le GIF
 d'origine, avec un poids plafonné (900 Ko ordinateur, 450 Ko mobile). Si l'animation ne tient pas dans ce poids même en allégeant (qualité, puis une image sur
@@ -11,15 +11,15 @@ from io import BytesIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-SIZES = {"desktop": (2100, 300), "mobile": (750, 250)}
-RATIOS = {"desktop": 7, "mobile": 3}  # largeur / hauteur
-IDEAL = {"desktop": "2100 × 300", "mobile": "750 × 250"}
+SIZES = {"desktop": (2400, 240), "mobile": (750, 250)}
+RATIOS = {"desktop": 10, "mobile": 3}  # largeur / hauteur
+IDEAL = {"desktop": "2400 × 240", "mobile": "750 × 250"}
 # Minimum de la source : image fixe, puis image animée (les GIF publicitaires sont souvent plus petits qu'une photo).
-MIN_STILL = {"desktop": (1400, 200), "mobile": (600, 200)}
-MIN_ANIMATED = {"desktop": (700, 100), "mobile": (450, 150)}
+MIN_STILL = {"desktop": (1600, 160), "mobile": (600, 200)}
+MIN_ANIMATED = {"desktop": (800, 80), "mobile": (450, 150)}
 MAX_SOURCE_BYTES = 5 * 1024 * 1024
 # Audit A21 : à 40 Mpx un PNG faisait monter la mémoire de 336 Mo et un GIF de 7,8 Mpx × 400 images en prenait 289 Mo, sur une instance de 512 Mo.
-# 16 Mpx suffisent largement pour une bannière de 2100 × 300 ; 4 Mpx par image animée aussi (par exemple 3000 × 1000).
+# 16 Mpx suffisent largement pour une bannière de 2400 × 240 ; 4 Mpx par image animée aussi (par exemple 3000 × 1000).
 MAX_SOURCE_PIXELS = 16_000_000
 MAX_ANIMATED_FRAME_PIXELS = 4_000_000  # par image : on garde un seul cadre en mémoire à la fois, mais il reste décompressé
 PROCESSING_WAIT_SECONDS = 20  # attente maximale du tour quand une autre image est en cours de traitement
@@ -47,7 +47,7 @@ def _flatten(image):
 
 
 def _crop(image, ratio, focus_x, focus_y):
-    """Recadre au rapport largeur/hauteur voulu (7 pour l'ordinateur, 3 pour le mobile), autour du point de cadrage."""
+    """Recadre au rapport largeur/hauteur voulu (10 pour l'ordinateur, 3 pour le mobile), autour du point de cadrage."""
     width, height = image.size
     target_height = width / ratio
     if height >= target_height:
@@ -146,16 +146,15 @@ def still_frame(data):
 _PROCESSING_LOCK = threading.Lock()
 
 
-def build_variants(data, focus_x=0.5, focus_y=0.5, mobile_data=None):
+def build_variants(data, mobile_data, focus_x=0.5, focus_y=0.5):
     """Retourne {"desktop": bytes, "mobile": bytes, "animated": bool, "notice": str}. Lève BannerImageError avec un message clair.
 
-    `data` donne la variante ordinateur (7:1) et, sans `mobile_data`, la variante mobile (3:1, recadrée avec le même point de cadrage).
-    `mobile_data` (facultatif) est une seconde image, recadrée au centre en 3:1, qui donne la variante mobile.
+    `data` donne la variante ordinateur (10:1, recadrée autour du point de cadrage), `mobile_data` la variante mobile (3:1, recadrée au centre).
     Les images sont traitées une par une : si une autre est en cours, on attend son tour (PROCESSING_WAIT_SECONDS au plus)."""
     if not _PROCESSING_LOCK.acquire(timeout=PROCESSING_WAIT_SECONDS):
         raise BannerImageError("Un autre envoi d'image est en cours de traitement : réessayez dans un instant.")
     try:
-        return _build_variants(data, focus_x, focus_y, mobile_data)
+        return _build_variants(data, mobile_data, focus_x, focus_y)
     finally:
         _PROCESSING_LOCK.release()
 
@@ -212,15 +211,15 @@ def _render(image, animated, names, focus_x, focus_y):
     return built, False, notice
 
 
-def _build_variants(data, focus_x=0.5, focus_y=0.5, mobile_data=None):
+def _build_variants(data, mobile_data, focus_x=0.5, focus_y=0.5):
     focus_x = min(1.0, max(0.0, float(focus_x)))
     focus_y = min(1.0, max(0.0, float(focus_y)))
-    image, animated = _open(data)
-    if not mobile_data:
-        built, is_animated, notice = _render(image, animated, ("desktop", "mobile"), focus_x, focus_y)
-        return {**built, "animated": is_animated, "notice": notice}
-    desktop, desktop_animated, desktop_notice = _render(image, animated, ("desktop",), focus_x, focus_y)
-    image.close()  # une seule image décompressée en mémoire à la fois (audit A21)
+    try:
+        image, animated = _open(data)
+        desktop, desktop_animated, desktop_notice = _render(image, animated, ("desktop",), focus_x, focus_y)
+        image.close()  # une seule image décompressée en mémoire à la fois (audit A21)
+    except BannerImageError as error:
+        raise BannerImageError(f"Image ordinateur : {error}")
     try:
         second, second_animated = _open(mobile_data)
         mobile, mobile_animated, mobile_notice = _render(second, second_animated, ("mobile",), 0.5, 0.5)
