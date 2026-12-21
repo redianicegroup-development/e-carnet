@@ -4,7 +4,7 @@
   display: inline-grid; place-items: center; width: 26px; height: 26px; min-width: 26px; padding: 0; border: 0; border-radius: 50%;
   background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text);
   font: italic 700 .9rem/1 Georgia, "Times New Roman", serif; cursor: pointer;
-  transition: background-color .15s ease, transform .15s ease;
+  transition: background-color var(--motion-fast) ease, transform var(--motion-fast) ease;
 }
 .info-tip__button:hover { background: color-mix(in srgb, var(--text) 18%, transparent); }
 .info-tip__button[aria-expanded="true"] { background: var(--text); color: var(--bg); }
@@ -12,11 +12,11 @@
 .info-tip__button:active { transform: scale(.92); }
 
 .info-tip__bubble {
-  position: fixed; z-index: 2200; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 24px));
-  padding: 10px 13px; border-radius: 14px; background: var(--text); color: var(--bg);
+  position: fixed; z-index: var(--z-tip); box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 24px));
+  padding: 10px 13px; border-radius: var(--r-ctrl); background: var(--text); color: var(--bg);
   font-size: .86rem; font-weight: 550; line-height: 1.45; text-align: left; white-space: normal; overflow-wrap: anywhere;
   box-shadow: 0 12px 28px -12px rgb(0 0 0 / .45);
-  animation: info-tip-in .16s ease-out;
+  animation: info-tip-in var(--motion-fast) ease-out;
 }
 .info-tip__bubble strong { color: inherit; }
 @keyframes info-tip-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

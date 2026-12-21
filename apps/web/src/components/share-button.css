@@ -1,6 +1,6 @@
 /* Icône « Partager » posée à côté d'un code généré. */
 .share-code { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
-.share-code__button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--primary); cursor: pointer; transition: background-color .2s ease, transform .15s ease; }
+.share-code__button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--surface); color: var(--primary); cursor: pointer; transition: background-color var(--motion-base) ease, transform var(--motion-fast) ease; }
 .share-code__button:hover { background: var(--surface-tint); }
 .share-code__button:active { transform: scale(.94); }
 .share-code__button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }

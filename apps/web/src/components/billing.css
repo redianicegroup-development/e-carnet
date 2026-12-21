@@ -4,9 +4,9 @@
 .billing__list li:last-child { border-bottom: 0; padding-bottom: 0; }
 .billing__list p { margin: 0; }
 .billing__line { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.billing__pay { padding: 12px; border-radius: 14px; background: var(--surface-muted, #FFF7E6); }
-.billing__notice--warning { background: #FFF3D6; color: #5C4000; border-color: #8A6100; }
-.billing__notice--danger { background: #FBEAE8; color: #7A1F1F; border-color: #A32D2D; }
+.billing__pay { padding: 12px; border-radius: var(--r-ctrl); background: var(--surface-muted, #FFF7E6); }
+.billing__notice--warning { background: var(--status-declared-bg); color: var(--status-declared-fg); border-color: var(--status-declared-fg); }
+.billing__notice--danger { background: var(--status-contested-bg); color: var(--status-contested-fg); border-color: var(--danger); }
 .billing .row { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ---------- Cartes de tarifs : nom, durée, trait, gros prix, liste (coches / croix) dans un bloc teinté, bouton arrondi, pastille inclinée.
@@ -23,18 +23,18 @@
 .billing__amount { font-size: clamp(2rem, 4.6vw, 2.6rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
 .billing__amount--quote { font-size: clamp(1.6rem, 3.6vw, 2rem); }
 .billing__unit { color: var(--text-muted); font-size: .85rem; font-weight: 700; }
-.billing__features { flex: 1; display: grid; align-content: start; gap: 11px; margin: 0; padding: 16px 14px; list-style: none; border-radius: 20px; background: color-mix(in srgb, var(--tone) 15%, var(--surface, #fff)); font-size: .9rem; line-height: 1.35; }
+.billing__features { flex: 1; display: grid; align-content: start; gap: 11px; margin: 0; padding: 16px 14px; list-style: none; border-radius: var(--r-lg); background: color-mix(in srgb, var(--tone) 15%, var(--surface, #fff)); font-size: .9rem; line-height: 1.35; }
 .billing__features li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; align-items: start; }
 .billing__features li > .icon, .billing__features li > svg { margin-top: 1px; }
 .billing__features li[data-included="true"] > .icon, .billing__features li[data-included="true"] > svg { color: var(--success, #1f7a4d); }
 .billing__features li[data-included="false"] { color: var(--text-muted); }
 .billing__features li[data-included="false"] > .icon, .billing__features li[data-included="false"] > svg { box-sizing: border-box; padding: 3px; border: 1.5px solid currentColor; border-radius: 50%; color: var(--danger, #b42318); }
-.billing__cta { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 22px; border: 1.5px solid var(--text); border-radius: 999px; background: var(--surface, #fff); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
+.billing__cta { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 22px; border: 1.5px solid var(--text); border-radius: var(--r-pill); background: var(--surface, #fff); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
 .billing__cta--primary { background: var(--text); color: var(--surface, #fff); }
 .billing__cta:focus-visible { outline: 3px solid var(--focus, var(--primary, #3B826C)); outline-offset: 3px; }
 .billing__cta:disabled { cursor: default; opacity: .7; }
 .billing__quote { display: grid; gap: 10px; }
 .billing__quote p { margin: 0; color: var(--text-muted); font-size: .85rem; font-weight: 600; text-align: center; }
 .billing__quote .billing__cta { width: 100%; box-sizing: border-box; text-decoration: none; }
-.billing__sticker { position: absolute; top: -13px; right: 16px; z-index: 1; padding: 5px 13px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 68%, #000); color: #fff; font-size: .75rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; transform: rotate(4deg); box-shadow: 0 6px 14px -8px rgb(0 0 0 / .5); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) { .billing__offer { transition: transform .18s ease; } .billing__offer:hover { transform: translateY(-3px); } }
+.billing__sticker { position: absolute; top: -13px; right: 16px; z-index: 1; padding: 5px 13px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--tone) 68%, #000); color: #fff; font-size: .75rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; transform: rotate(4deg); box-shadow: 0 6px 14px -8px rgb(0 0 0 / .5); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .billing__offer { transition: transform var(--motion-base) ease; } .billing__offer:hover { transform: translateY(-3px); } }

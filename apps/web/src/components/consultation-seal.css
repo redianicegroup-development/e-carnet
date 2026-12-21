@@ -1,7 +1,7 @@
 /* Sceau de validation et cartes de consultation : mêmes teintes dérivées de la palette que le reste de l'app. */
 .seal { margin-top: 12px; display: grid; gap: 12px; }
 .seal__toggle { justify-self: start; }
-.seal__panel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; align-items: start; padding: 14px 16px; border-radius: 18px; background: var(--bg); box-shadow: var(--press-sm); }
+.seal__panel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; align-items: start; padding: 14px 16px; border-radius: var(--r-panel); background: var(--bg); box-shadow: var(--press-sm); }
 .seal__stamp { width: 56px; height: 56px; color: var(--primary); }
 .seal__panel .muted { grid-column: 1 / -1; margin: 0; }
 .visit-details { margin-top: 12px; }

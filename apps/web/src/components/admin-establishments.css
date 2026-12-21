@@ -6,7 +6,7 @@
 .admin-table-wrap { max-width: 100%; }
 
 .admin-structure { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.admin-structure__logo { display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; overflow: hidden; border-radius: 12px; background: var(--primary-tint); color: var(--primary-text); font-size: .8rem; font-weight: 800; }
+.admin-structure__logo { display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; overflow: hidden; border-radius: var(--r-field); background: var(--primary-tint); color: var(--primary-text); font-size: .8rem; font-weight: 800; }
 .admin-structure__logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .admin-structure__text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .admin-renamed { display: block; margin-top: 6px; white-space: normal; color: var(--text-muted); }
@@ -21,7 +21,7 @@
   .admin-table--stack thead { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .admin-table--stack, .admin-table--stack tbody, .admin-table--stack tr, .admin-table--stack th, .admin-table--stack td { display: block; width: 100%; min-width: 0; }
   .admin-table--stack tbody { display: grid; gap: 12px; }
-  .admin-table--stack tr { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  .admin-table--stack tr { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-ctrl); background: var(--surface); }
   .admin-table--stack tbody tr:hover { background: var(--surface); }
   .admin-table--stack th, .admin-table--stack td { padding: 0; border: 0; background: transparent; text-transform: none; letter-spacing: 0; white-space: normal; font-size: .9rem; }
   .admin-table--stack td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--text-muted); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
@@ -41,5 +41,5 @@
 .admin-key__state { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: .82rem; font-weight: 700; color: var(--text); }
 .admin-key__dot { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; background: var(--key-tone); }
 .admin-key__line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.admin-key__value { padding: 6px 10px; border: 1px solid var(--key-tone); border-radius: 10px; background: color-mix(in srgb, var(--key-tone) 14%, transparent); color: var(--text); font-family: var(--font-mono, ui-monospace, monospace); font-size: .92rem; letter-spacing: .05em; overflow-wrap: anywhere; user-select: all; }
+.admin-key__value { padding: 6px 10px; border: 1px solid var(--key-tone); border-radius: var(--r-sm); background: color-mix(in srgb, var(--key-tone) 14%, transparent); color: var(--text); font-family: var(--font-mono, ui-monospace, monospace); font-size: .92rem; letter-spacing: .05em; overflow-wrap: anywhere; user-select: all; }
 .admin-key[data-tone="off"] .admin-key__value { color: var(--text-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--key-tone) 70%, transparent); }

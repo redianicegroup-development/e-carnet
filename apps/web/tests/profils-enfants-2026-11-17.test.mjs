@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { num, token } from "./helpers/tokens.mjs";
 
 const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 
@@ -9,8 +10,8 @@ const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 
 
 test("proches de confiance : la fenêtre d'action passe au-dessus de la fenêtre des paramètres", () => {
   const css = read("components/modal/modal.css");
-  const panel = Number(/\.modal-backdrop--panel \{[^}]*z-index: (\d+)/.exec(css)?.[1]);
-  const settings = Number(/\.settings-modal-backdrop \{[^}]*z-index: (\d+)/.exec(read("app/globals.css"))?.[1]);
+  const panel = num(/\.modal-backdrop--panel \{[^}]*z-index: ([^;}]+)/.exec(css)?.[1] ?? "NaN");
+  const settings = num(/\.settings-modal-backdrop \{[^}]*z-index: ([^;}]+)/.exec(read("app/globals.css"))?.[1] ?? "NaN");
   assert.ok(panel > settings, `la fenêtre d'action (${panel}) doit recouvrir celle des paramètres (${settings})`);
   const dialog = read("components/modal/PanelDialog.tsx");
   assert.match(dialog, /modal-backdrop modal-backdrop--panel/);

@@ -18,11 +18,11 @@
 
 /* ---------- Fond + boîte ---------- */
 .modal-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(8, 19, 29, .58); }
-.modal-backdrop--greeting { z-index: 1300; align-items: start; padding: clamp(16px, 8vh, 64px) 16px 0; background: transparent; pointer-events: none; }
-.modal-backdrop--panel { z-index: 1500; } /* fenêtre ouverte depuis les paramètres (1200) : au-dessus d'eux et du feedback (1400), sous les confirmations */
-.modal-backdrop--sheet { z-index: 1550; } /* fiche d'une personne (ProfileSheet) : au-dessus des fenêtres d'action (1500), sous les confirmations qu'elle déclenche (1600) */
-.modal-backdrop--confirm { z-index: 1600; } /* au-dessus des paramètres (1200), de l'accueil (1300), du feedback et des enquêtes (1400) */
-.modal-dialog { width: min(100%, 440px); max-height: min(92vh, 720px); max-height: min(92dvh, 720px); overflow: auto; overscroll-behavior: contain; display: grid; justify-items: center; gap: 16px; padding: 28px 24px 22px; text-align: center; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: 0 24px 80px rgba(0, 0, 0, .24); }
+.modal-backdrop--greeting { z-index: var(--z-greeting); align-items: start; padding: clamp(16px, 8vh, 64px) 16px 0; background: transparent; pointer-events: none; }
+.modal-backdrop--panel { z-index: var(--z-modal); } /* fenêtre ouverte depuis les paramètres (1200) : au-dessus d'eux et du feedback (1400), sous les confirmations */
+.modal-backdrop--sheet { z-index: var(--z-modal-nested); } /* fiche d'une personne (ProfileSheet) : au-dessus des fenêtres d'action (1500), sous les confirmations qu'elle déclenche (1600) */
+.modal-backdrop--confirm { z-index: var(--z-modal-top); } /* au-dessus des paramètres (1200), de l'accueil (1300), du feedback et des enquêtes (1400) */
+.modal-dialog { width: min(100%, 440px); max-height: min(92vh, 720px); max-height: min(92dvh, 720px); overflow: auto; overscroll-behavior: contain; display: grid; justify-items: center; gap: 16px; padding: 28px 24px 22px; text-align: center; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); color: var(--text); box-shadow: 0 24px 80px rgba(0, 0, 0, .24); }
 .modal-greeting { width: min(100%, 400px); max-height: none; overflow: visible; grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: 12px; padding: 16px 20px; text-align: left; pointer-events: none; }
 .modal-greeting .modal-copy { justify-items: start; }
 .modal-greeting .modal-copy h2 { font-size: 1.15rem; }
@@ -30,7 +30,7 @@
 .modal-copy { display: grid; justify-items: center; gap: 8px; max-width: 100%; }
 .modal-copy h2 { margin: 0; font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; }
 .modal-message { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
-.modal-note { margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text-muted); font-size: .875rem; line-height: 1.4; }
+.modal-note { margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--bg); color: var(--text-muted); font-size: .875rem; line-height: 1.4; }
 
 /* ---------- Boutons ---------- */
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
@@ -47,9 +47,9 @@
 
 /* ---------- Mouvement : transform/opacity uniquement, désactivé si l'utilisateur le demande ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .modal-backdrop { animation: modal-fade .18s ease-out both; }
-  .modal-dialog { animation: modal-rise .26s cubic-bezier(.2, .8, .2, 1) both; }
-  .modal-illustration { animation: modal-pop .5s cubic-bezier(.2, .9, .3, 1.25) .08s both; }
+  .modal-backdrop { animation: modal-fade var(--motion-base) ease-out both; }
+  .modal-dialog { animation: modal-rise var(--motion-base) cubic-bezier(.2, .8, .2, 1) both; }
+  .modal-illustration { animation: modal-pop var(--motion-reveal) cubic-bezier(.2, .9, .3, 1.25) .08s both; }
 }
 @keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes modal-rise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -72,10 +72,10 @@
 
 /* Bienvenue : toast visuel, accessible et totalement non bloquant. */
 /* Le message de bienvenue est centré au milieu de l'écran (horizontalement ET verticalement), sur ordinateur comme sur téléphone : la scène fixe occupe tout l'écran, le toast s'y centre. Il ne bloque rien (pointer-events: none). */
-.greeting-stage { position: fixed; z-index: 1300; top: 0; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; align-items: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); pointer-events: none; }
+.greeting-stage { position: fixed; z-index: var(--z-greeting); top: 0; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; align-items: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); pointer-events: none; }
 .greeting-toast { position: relative; z-index: 1; display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 14px; width: min(460px, 100%); overflow: hidden; padding: 15px 20px 15px 14px; border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border)); border-radius: 24px; background: color-mix(in srgb, var(--surface) 94%, var(--primary)); color: var(--text); box-shadow: 0 20px 60px rgba(10, 31, 28, .18); pointer-events: none; }
 .greeting-toast__halo { position: absolute; right: -32px; top: -56px; width: 150px; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--primary) 13%, transparent); }
-.greeting-toast__character { position: relative; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 22px; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
+.greeting-toast__character { position: relative; display: grid; place-items: center; width: 88px; height: 88px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--primary) 11%, var(--surface)); }
 .greeting-toast__character { color: var(--primary-text); }
 .greeting-toast__character .wc { width: 74px; height: 74px; }
 .greeting-toast__copy { position: relative; display: grid; gap: 4px; min-width: 0; }
@@ -90,9 +90,9 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .greeting-stage::before { background: color-mix(in srgb, var(--bg) 78%, transparent); } }
 @media (prefers-reduced-motion: no-preference) { .greeting-stage::before { animation: greeting-veil 4.2s ease both; } }
 @keyframes greeting-veil { 0% { opacity: 0; } 10% { opacity: 1; } 86% { opacity: 1; } 100% { opacity: 0; } }
-@media (max-width: 520px) { .greeting-toast { grid-template-columns: 66px minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: 20px; } .greeting-toast__character { width: 66px; height: 66px; border-radius: 18px; } .greeting-toast__character .wc { width: 60px; height: 60px; } .greeting-toast__copy p { font-size: .76rem; } }
+@media (max-width: 520px) { .greeting-toast { grid-template-columns: 66px minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: var(--r-lg); } .greeting-toast__character { width: 66px; height: 66px; border-radius: var(--r-panel); } .greeting-toast__character .wc { width: 60px; height: 60px; } .greeting-toast__copy p { font-size: .76rem; } }
 @media (prefers-reduced-motion: no-preference) {
-  .greeting-toast { animation: greeting-arrive .62s cubic-bezier(.2,.8,.2,1) both; }
+  .greeting-toast { animation: greeting-arrive var(--motion-morph) cubic-bezier(.2,.8,.2,1) both; }
   .greeting-toast__spark--one { animation: greeting-spark 1.5s ease-in-out .4s both; }
   .greeting-toast__spark--two { animation: greeting-spark 1.5s ease-in-out .65s both; }
 }

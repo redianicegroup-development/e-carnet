@@ -8,10 +8,10 @@
 /* ---------- Indicateurs ---------- */
 body .space--admin .admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 720px) { body .space--admin .admin-metrics { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; } }
-body .space--admin .admin-metric { min-height: 118px; padding: 16px; border: 0; border-radius: 22px; background: var(--bg); box-shadow: var(--raise-md); overflow-wrap: anywhere; }
+body .space--admin .admin-metric { min-height: 118px; padding: 16px; border: 0; border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--raise-md); overflow-wrap: anywhere; }
 body .space--admin .admin-metric::before { display: none; }
 /* Cartes de chiffres de l'admin : mêmes teintes pastel que les tuiles (couleur principale et couleur d'accent de la palette choisie, en damier), sans couleur propre. */
-body .space--admin .admin-metrics > .admin-metric { --hue: var(--primary); --wash: 15%; border-radius: 26px; background: color-mix(in srgb, var(--hue) var(--wash), var(--surface, var(--bg))); box-shadow: none; }
+body .space--admin .admin-metrics > .admin-metric { --hue: var(--primary); --wash: 15%; border-radius: var(--r-xl); background: color-mix(in srgb, var(--hue) var(--wash), var(--surface, var(--bg))); box-shadow: none; }
 body .space--admin .admin-metrics > .admin-metric:nth-child(4n + 2), body .space--admin .admin-metrics > .admin-metric:nth-child(4n + 3) { --hue: var(--brand-3, var(--primary)); --wash: 32%; }
 body .space--admin .admin-metrics > .admin-metric > .muted:first-child { color: color-mix(in srgb, var(--text) 78%, transparent); }
 body .space--admin .admin-metric strong { font-family: var(--font-heading); font-size: clamp(1.6rem, 6vw, 2.2rem); font-weight: 700; }
@@ -20,7 +20,7 @@ body .space--admin .admin-metrics--compact .admin-metric { min-height: 96px; }
 
 /* ---------- Tableaux : creusés dans le fond sur PC, cartes sur mobile ---------- */
 body .admin-table-card { border-radius: var(--r-xl); }
-body .admin-table-wrap { border: 0; border-radius: 18px; background: var(--bg); box-shadow: var(--press-sm); }
+body .admin-table-wrap { border: 0; border-radius: var(--r-panel); background: var(--bg); box-shadow: var(--press-sm); }
 body .admin-table th { background: var(--tone-cream); }
 body .admin-table tbody tr:hover { background: color-mix(in srgb, var(--tone-honey-1) 30%, transparent); }
 @media (max-width: 860px) {
@@ -37,10 +37,10 @@ body .admin-table tbody tr:hover { background: color-mix(in srgb, var(--tone-hon
   body .admin-page-heading .button { width: 100%; }
   body .admin-chart-plot { height: 220px; }
 }
-body .admin-search input { min-height: 48px; border-radius: 999px; }
-body .admin-feedback-item { border: 0; border-radius: 18px; background: var(--bg); box-shadow: var(--raise-sm); }
+body .admin-search input { min-height: 48px; border-radius: var(--r-pill); }
+body .admin-feedback-item { border: 0; border-radius: var(--r-panel); background: var(--bg); box-shadow: var(--raise-sm); }
 body .admin-chart-card { border-radius: var(--r-xl); }
-body .admin-management-grid > .card { border-radius: 22px; }
+body .admin-management-grid > .card { border-radius: var(--r-lg); }
 
 /* ---------- Écran de connexion administrateur ---------- */
 body .admin-login { border-radius: var(--r-xl); box-shadow: var(--raise-lg); }
@@ -49,6 +49,6 @@ body .admin-login h1 { font-family: var(--font-heading); font-size: var(--fs-h1)
 /* ---------- Mobile : cibles de 44 px, rien ne déborde ---------- */
 @media (max-width: 919.98px) {
   body .space--admin .button, body .admin-management-grid .button { min-height: 44px; }
-  body .space--admin .field input, body .space--admin .field select, body .space--admin .field textarea { min-height: 48px; border-radius: 16px; }
+  body .space--admin .field input, body .space--admin .field select, body .space--admin .field textarea { min-height: 48px; border-radius: var(--r-md); }
   body .space--admin .admin-space-main [role="tabpanel"] table { max-width: 100%; }
 }

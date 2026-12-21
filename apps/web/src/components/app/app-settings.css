@@ -2,7 +2,7 @@
 .settings-app { display: grid; gap: 6px; margin-block-start: 10px; padding-block-start: 12px; border-block-start: 1px solid var(--border); }
 .settings-app__title { margin: 0; padding-inline: 10px; font-size: .8125rem; font-weight: 700; letter-spacing: .02em; color: var(--text-muted); }
 .settings-app .setting-list { gap: 2px; }
-.settings-directory .settings-app .setting-item { padding: 12px 10px; border-color: transparent; border-radius: 12px; background: transparent; }
+.settings-directory .settings-app .setting-item { padding: 12px 10px; border-color: transparent; border-radius: var(--r-field); background: transparent; }
 .settings-directory .settings-app .setting-item:hover { background: var(--surface-tint); }
 .settings-app__aside { flex-shrink: 0; max-width: 40%; color: var(--text-muted); font-size: .85rem; text-align: end; overflow-wrap: anywhere; }
 .settings-app__aside--alert { color: var(--primary-text); font-weight: 700; }

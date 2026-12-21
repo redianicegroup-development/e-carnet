@@ -5,7 +5,7 @@
 
 /* Pointeur : Leaflet pose le conteneur ; on ne dessine que l'intérieur. */
 .partners-marker-icon { background: none; border: 0; }
-.partners-marker { position: relative; width: 44px; height: 54px; cursor: pointer; transition: transform .15s ease; transform-origin: 50% 100%; }
+.partners-marker { position: relative; width: 44px; height: 54px; cursor: pointer; transition: transform var(--motion-fast) ease; transform-origin: 50% 100%; }
 .partners-marker__badge {
   display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; overflow: hidden;
   border-radius: 50%; border: 3px solid var(--primary); background: var(--surface); box-shadow: var(--shadow-md);
@@ -20,7 +20,7 @@
 .leaflet-marker-icon.is-selected .partners-marker { transform: scale(1.25); }
 .leaflet-marker-icon.is-selected .partners-marker__badge { border-color: var(--danger); }
 .leaflet-marker-icon.is-selected .partners-marker::after { border-top-color: var(--danger); }
-.partners-marker-icon:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 12px; }
+.partners-marker-icon:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--r-field); }
 
 /* « Vous êtes ici » */
 .partners-me-icon { background: none; border: 0; }

@@ -65,7 +65,7 @@
 
   /* échelle typographique et formes (maquettes mobile 390 px) */
   --fs-display: clamp(1.9rem, 6.5vw, 2.4rem);
-  --fs-h1: 1.75rem; --fs-h2: 1.125rem; --fs-body: 1rem; --fs-small: .8125rem;
+  --fs-h1: 1.75rem; --fs-h2: 1.05rem; --fs-body: 1rem; --fs-small: .8125rem;
   --r-xl: 26px; --r-orb: 16px; --r-orb-s: 12px;
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
 }
@@ -74,4 +74,20 @@
 :root {
   --chart-grid: color-mix(in srgb, var(--text) 12%, transparent);
   --chart-text: var(--text-muted);
+}
+
+/* =====================================================================================================
+   DS-CDC v1.1 — formes, mouvement, couches, bannière. Seules ces valeurs existent : on ne crée pas de valeur isolée dans un composant.
+   ===================================================================================================== */
+:root {
+  /* rayons récurrents (en plus de --r-sm 10 / --r-md 16 / --r-lg 22 / --r-xl 26 / --r-pill) */
+  --r-xs: 6px; --r-field: 12px; --r-ctrl: 14px; --r-panel: 18px;
+  /* mouvement : rapide (survol), standard (états), lent (entrées de panneau), révélation (entrées expressives, rebonds) et morphing (la goutte du menu, le repérage de la visite) + courbe de sortie douce */
+  --motion-fast: .15s; --motion-base: .2s; --motion-slow: .35s; --motion-reveal: .5s; --motion-morph: .7s; --ease-out: cubic-bezier(.2, .8, .2, 1);
+  /* bannière sponsorisée : 10:1 sur ordinateur (dès 920 px), 3:1 en dessous */
+  --ad-ratio-desktop: 10 / 1; --ad-ratio-mobile: 3 / 1;
+  /* pile des couches (valeurs historiques conservées) : navigation < fenêtres < retours système */
+  --z-ad-dock: 34; --z-header-mobile: 35; --z-nav-veil: 39; --z-nav: 40; --z-menu: 70; --z-flyout: 80; --z-skip: 100;
+  --z-settings: 1200; --z-popover: 1250; --z-greeting: 1300; --z-feedback: 1400; --z-modal-sheet: 1450; --z-modal: 1500; --z-modal-nested: 1550; --z-modal-top: 1600;
+  --z-loader: 2000; --z-network: 2100; --z-tip: 2200;
 }

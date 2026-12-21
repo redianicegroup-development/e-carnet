@@ -1,7 +1,7 @@
 /* Console d'administration — Utilisateurs, journaux, indicateurs, portail de surveillance. Variables du thème (palette Miel par défaut). */
 .admin-users { display: grid; gap: 14px; }
 .admin-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.admin-chip { display: grid; gap: 2px; min-width: 92px; padding: 10px 14px; text-align: left; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.admin-chip { display: grid; gap: 2px; min-width: 92px; padding: 10px 14px; text-align: left; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
 .admin-chip strong { font-size: 1.25rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .admin-chip span { font-size: .78rem; color: var(--text-muted); }
 .admin-chip[data-active="true"] { border-color: var(--primary); background: var(--primary-tint, var(--surface-tint)); }
@@ -17,7 +17,7 @@
 .admin-fold > summary::after { content: "Afficher"; justify-self: end; margin-top: -22px; font-size: .8rem; color: var(--text-muted); }
 .admin-fold[open] > summary::after { content: "Masquer"; }
 .admin-fold > :not(summary) { padding: 0 18px 18px; }
-.admin-fold > summary:focus-visible { outline: 3px solid var(--focus, var(--primary)); outline-offset: -3px; border-radius: 18px; }
+.admin-fold > summary:focus-visible { outline: 3px solid var(--focus, var(--primary)); outline-offset: -3px; border-radius: var(--r-panel); }
 
 .admin-journal { display: grid; gap: 10px; }
 .admin-journal h3 { margin: 6px 0 0; }
@@ -39,7 +39,7 @@
 .ops-portal__secret input { flex: 1; min-width: 0; }
 .ops-portal__hint { font-size: .85rem; }
 .ops-portal-open { display: grid; gap: 16px; align-content: start; padding-bottom: 40px; }
-.ops-portal__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+.ops-portal__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
 .ops-portal__bar > div { display: grid; gap: 2px; }
 
 @media (max-width: 520px) {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { num, token } from "./helpers/tokens.mjs";
 
 /* Lot du 19/11/2026 (2) : tuiles « Profil » partout, onboarding enfant, devis par e-mail, ordre des écrans, landing, correctif proches de confiance.
    Même méthode que les autres tests : on lit les sources et on vérifie ce qui doit y être. */
@@ -45,7 +46,8 @@ test("menu de changement de profil : posé dans <body>, position fixe, jamais pl
   assert.match(switcher, /window\.visualViewport\?\.width/);
   assert.match(switcher, /Math\.max\(16, Math\.min\(anchor\.left, viewport - width - 16\)\)/, "toujours à 16 px des bords");
   const css = read("src/components/patient-profiles.css");
-  assert.match(css, /\.profile-menu \{ position: fixed; z-index: 1250;[^}]*max-width: calc\(100vw - 32px\)/);
+  assert.match(css, /\.profile-menu \{ position: fixed; z-index: var\(--z-popover\);[^}]*max-width: calc\(100vw - 32px\)/);
+  assert.equal(num("var(--z-popover)"), 1250);
 });
 
 test("onboarding enfant : photo, prénom, nom, date de naissance, carnet ; modal succès ou échec ; boutons qui ne débordent pas", () => {

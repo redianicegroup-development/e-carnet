@@ -35,16 +35,16 @@ body {
 body .goo-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 
 /* ---------- Surfaces en relief ---------- */
-body .card { background: var(--bg); border-color: transparent; border-radius: 26px; box-shadow: var(--raise-lg); }
-body .card-link { transition: transform .2s ease, box-shadow .2s ease; }
+body .card { background: var(--bg); border-color: transparent; border-radius: var(--r-xl); box-shadow: var(--raise-lg); }
+body .card-link { transition: transform var(--motion-base) ease, box-shadow var(--motion-base) ease; }
 body .card-link:hover { transform: translateY(-2px); box-shadow: 12px 12px 28px var(--neu-dark), -12px -12px 28px var(--neu-light); }
 /* éléments d'une liste : des puits creusés dans la carte */
-body .record, body .item, body .list-row, body .notice { background: var(--bg); border-color: transparent; border-radius: 18px; box-shadow: var(--press-sm); }
-body .empty { border: 0; border-radius: 18px; background: var(--bg); box-shadow: var(--press-sm); }
-body .skeleton i { border-radius: 14px; }
+body .record, body .item, body .list-row, body .notice { background: var(--bg); border-color: transparent; border-radius: var(--r-panel); box-shadow: var(--press-sm); }
+body .empty { border: 0; border-radius: var(--r-panel); background: var(--bg); box-shadow: var(--press-sm); }
+body .skeleton i { border-radius: var(--r-ctrl); }
 
 /* ---------- Étiquettes et pastilles ---------- */
-body .eyebrow { padding: 5px 14px; border-radius: 999px; background: var(--bg); color: var(--text-muted); font-weight: 650; box-shadow: var(--press-sm); }
+body .eyebrow { padding: 5px 14px; border-radius: var(--r-pill); background: var(--bg); color: var(--text-muted); font-weight: 650; box-shadow: var(--press-sm); }
 body .count-badge { background: var(--bg); color: var(--text); box-shadow: var(--raise-sm); }
 /* Une pastille ne se déforme jamais, quelle que soit la longueur du texte voisin. */
 body .badge { flex: none; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -64,7 +64,7 @@ body .preconsult-read__item p { margin: 4px 0 0; overflow-wrap: anywhere; }
 body .preconsult-draft__text { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 /* « Ma carte virtuelle » : ce que la carte affiche, modifiable depuis le carnet */
 body .carnet-card-fields__list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-body .carnet-card-fields__list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 12px 14px; border-radius: 18px; background: var(--bg); box-shadow: var(--press-sm); }
+body .carnet-card-fields__list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 12px 14px; border-radius: var(--r-panel); background: var(--bg); box-shadow: var(--press-sm); }
 body .carnet-card-fields__name { grid-column: 1; color: var(--text-muted); font-size: .78rem; font-weight: 700; }
 body .carnet-card-fields__value { grid-column: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 body .carnet-card-fields__value.is-empty { color: var(--text-muted); font-weight: 500; font-style: italic; }
@@ -72,14 +72,14 @@ body .carnet-card-fields__list .button { grid-column: 2; grid-row: 1 / span 2; }
 
 /* ---------- Champs : creusés, avec un liseré qui garde la frontière lisible ---------- */
 body .field input, body .field select, body .field textarea, body .ax-field input, body .ax-field textarea {
-  background: var(--bg); border: 1.5px solid var(--border-strong); border-radius: 14px; box-shadow: var(--press-sm);
+  background: var(--bg); border: 1.5px solid var(--border-strong); border-radius: var(--r-ctrl); box-shadow: var(--press-sm);
 }
 body .field input:focus-visible, body .field select:focus-visible, body .field textarea:focus-visible, body .ax-field input:focus-visible, body .ax-field textarea:focus-visible {
   border-color: var(--primary); box-shadow: var(--press-sm), 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent);
 }
 
 /* ---------- Boutons : relief doux, enfoncés au toucher ---------- */
-body .button { border: 1px solid color-mix(in srgb, var(--border-strong) 60%, transparent); border-radius: 16px; background: var(--bg); box-shadow: var(--raise-sm); transition: box-shadow .15s ease, transform .15s ease, background-color .2s ease; }
+body .button { border: 1px solid color-mix(in srgb, var(--border-strong) 60%, transparent); border-radius: var(--r-md); background: var(--bg); box-shadow: var(--raise-sm); transition: box-shadow var(--motion-fast) ease, transform var(--motion-fast) ease, background-color var(--motion-base) ease; }
 body .button:hover { background: var(--bg); box-shadow: var(--raise-md); }
 body .button:active { transform: translateY(1px); box-shadow: var(--press-sm); }
 body .button.ghost { background: transparent; border-color: transparent; box-shadow: none; }
@@ -98,11 +98,11 @@ body .ax-social:hover { box-shadow: var(--raise-md); }
 /* =====================================================================================================
    Navigation : barre basse mobile, sidebar desktop, barre haute mobile
    ===================================================================================================== */
-body .sb__item { color: var(--text-muted); transition: color .2s ease, box-shadow .2s ease, transform .15s ease; }
+body .sb__item { color: var(--text-muted); transition: color var(--motion-base) ease, box-shadow var(--motion-base) ease, transform var(--motion-fast) ease; }
 body .sb__item:hover { color: var(--text); }
 body .sb__item:active { transform: scale(.94); }
 body .sb__item.is-active { color: var(--primary-text); }
-body .sb__menu { background: var(--bg); border-color: transparent; border-radius: 20px; box-shadow: var(--raise-lg); }
+body .sb__menu { background: var(--bg); border-color: transparent; border-radius: var(--r-panel); box-shadow: var(--raise-lg); }
 body .sb__menu-item:hover, body .sb__menu-item:focus-visible { background: var(--bg); box-shadow: var(--press-sm); }
 
 /* la goutte (mobile uniquement) : l'onglet actif est une goutte d'accent qui glisse et se fond d'un onglet à l'autre */
@@ -112,8 +112,8 @@ body .sb__goo { display: none; }
   body .sb__list { position: relative; z-index: 1; }
   body .sb__goo { display: block; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; filter: url(#ecarnet-gooey-soft) drop-shadow(3px 4px 6px color-mix(in srgb, var(--primary) 40%, transparent)); }
   body .sb__blob { position: absolute; left: 0; top: 0; display: block; width: var(--size, 48px); height: var(--size, 48px); border-radius: 50%; background: var(--primary); transform: translate(var(--x, 0), var(--y, 0)); will-change: transform; }
-  body .sb__blob--lead { transition: transform .34s cubic-bezier(.2, .9, .25, 1); }
-  body .sb__blob--trail { transition: transform .62s var(--spring-soft); }
+  body .sb__blob--lead { transition: transform var(--motion-slow) cubic-bezier(.2, .9, .25, 1); }
+  body .sb__blob--trail { transition: transform var(--motion-morph) var(--spring-soft); }
   body .sb__goo[data-still="true"] .sb__blob { transition: none; }
   /* La goutte prend le relais du fond de l'onglet actif (tant qu'elle est en place) ; l'icône passe en couleur « sur accent ». */
   body .sb__scroll[data-goo="on"] .sb__item.is-active { background: transparent; box-shadow: none; color: var(--on-primary); }
@@ -127,7 +127,7 @@ body .sb__goo { display: none; }
 body .sb__orb { display: none; }
 @media (max-width: 919px) {
   body .sb__item--featured { isolation: isolate; }
-  body .sb__item--featured .sb__orb { display: block; position: absolute; inset: 4px; z-index: -1; border-radius: 50%; background: var(--orb-honey); box-shadow: var(--orb-shine), 0 5px 10px -5px color-mix(in srgb, var(--text) 45%, transparent); pointer-events: none; transition: transform .15s ease; }
+  body .sb__item--featured .sb__orb { display: block; position: absolute; inset: 4px; z-index: -1; border-radius: 50%; background: var(--orb-honey); box-shadow: var(--orb-shine), 0 5px 10px -5px color-mix(in srgb, var(--text) 45%, transparent); pointer-events: none; transition: transform var(--motion-fast) ease; }
   body .sb__item--featured:active .sb__orb { transform: scale(.94); }
   body .sb .sb__scroll .sb__item.sb__item--featured, body .sb .sb__scroll .sb__item.sb__item--featured:hover, body .sb .sb__scroll .sb__item.sb__item--featured.is-active { color: var(--text); }
   body .sb .sb__scroll .sb__item.sb__item--featured.is-active { background: transparent; box-shadow: none; }
@@ -143,7 +143,7 @@ body .sb__orb { display: none; }
 
 /* Dernier onglet de la barre basse = menu du compte : le menu déroulant a la matière de la page (relief doux) ; ouvert, l'onglet est « enfoncé ». */
 @media (max-width: 919px) {
-  body .sb__dropdown { border: 0; border-radius: 26px; background: var(--bg); box-shadow: var(--raise-lg); }
+  body .sb__dropdown { border: 0; border-radius: var(--r-xl); background: var(--bg); box-shadow: var(--raise-lg); }
   body .sb__item--account.is-open:not(.is-active) { box-shadow: var(--press-sm); color: var(--text); }
 }
 
@@ -157,7 +157,7 @@ body .sb__orb { display: none; }
 
 /* ---------- Menu du compte en goutte (mobile) ---------- */
 body .gm { position: relative; flex: 0 0 auto; width: 46px; height: 46px; z-index: 5; }
-body .gm__trigger { position: relative; z-index: 3; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: var(--bg); cursor: pointer; box-shadow: var(--raise-sm); transition: box-shadow .15s ease, transform .15s ease; }
+body .gm__trigger { position: relative; z-index: 3; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: var(--bg); cursor: pointer; box-shadow: var(--raise-sm); transition: box-shadow var(--motion-fast) ease, transform var(--motion-fast) ease; }
 body .gm__trigger:active { transform: scale(.95); box-shadow: var(--press-sm); }
 body .gm__trigger:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 body .gm__trigger .sb__avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; object-fit: cover; font-size: .8rem; }
@@ -165,27 +165,27 @@ body .gm__trigger .sb__avatar { width: 38px; height: 38px; flex: none; border-ra
 body .gm__goo { position: absolute; z-index: 1; top: -30px; right: -30px; width: calc(46px + 60px); height: calc(46px + 60px); pointer-events: none; filter: url(#ecarnet-gooey) drop-shadow(7px 8px 12px var(--neu-dark)) drop-shadow(-6px -6px 10px var(--neu-light)); transition: width 0s .75s, height 0s .75s; }
 body .gm[data-open="true"] .gm__goo { width: calc(var(--gm-w, 300px) + 60px); height: calc(var(--gm-h, 200px) + 96px + 60px); transition: none; }
 body .gm__anchor, body .gm__blob { position: absolute; top: 30px; right: 30px; display: block; width: 46px; height: 46px; border-radius: 23px; background: var(--bg); }
-body .gm__blob { transform: translateY(0); transition: width .7s var(--spring), height .7s var(--spring), transform .7s var(--spring), border-radius .7s var(--spring); }
-body .gm[data-open="true"] .gm__blob { width: var(--gm-w, 300px); height: var(--gm-h, 200px); border-radius: 26px; transform: translateY(60px); }
+body .gm__blob { transform: translateY(0); transition: width var(--motion-morph) var(--spring), height var(--motion-morph) var(--spring), transform var(--motion-morph) var(--spring), border-radius var(--motion-morph) var(--spring); }
+body .gm[data-open="true"] .gm__blob { width: var(--gm-w, 300px); height: var(--gm-h, 200px); border-radius: var(--r-xl); transform: translateY(60px); }
 /* panneau net (texte non filtré), même taille que la goutte */
 body .gm__panel { position: absolute; z-index: 2; top: 0; right: 0; width: 46px; height: 46px; overflow: hidden; border-radius: 23px; pointer-events: none; visibility: hidden; transform: translateY(0);
-  transition: width .7s var(--spring), height .7s var(--spring), transform .7s var(--spring), border-radius .7s var(--spring), visibility 0s .75s; }
-body .gm[data-open="true"] .gm__panel { width: var(--gm-w, 300px); height: var(--gm-h, 200px); border-radius: 26px; transform: translateY(60px); pointer-events: auto; visibility: visible; transition-delay: 0s; }
+  transition: width var(--motion-morph) var(--spring), height var(--motion-morph) var(--spring), transform var(--motion-morph) var(--spring), border-radius var(--motion-morph) var(--spring), visibility 0s .75s; }
+body .gm[data-open="true"] .gm__panel { width: var(--gm-w, 300px); height: var(--gm-h, 200px); border-radius: var(--r-xl); transform: translateY(60px); pointer-events: auto; visibility: visible; transition-delay: 0s; }
 body .gm__content { position: absolute; top: 0; right: 0; width: var(--gm-w, 300px); display: grid; gap: 2px; padding: 16px 14px 14px; color: var(--text); }
-body .gm__item { opacity: 0; transform: translateY(14px); filter: blur(6px); transition: opacity .2s ease, transform .2s ease, filter .2s ease; }
-body .gm[data-open="true"] .gm__item { opacity: 1; transform: none; filter: blur(0); transition: opacity .4s ease calc(.16s + var(--i, 0) * .055s), transform .5s var(--spring-soft) calc(.16s + var(--i, 0) * .055s), filter .4s ease calc(.16s + var(--i, 0) * .055s); }
+body .gm__item { opacity: 0; transform: translateY(14px); filter: blur(6px); transition: opacity var(--motion-base) ease, transform var(--motion-base) ease, filter var(--motion-base) ease; }
+body .gm[data-open="true"] .gm__item { opacity: 1; transform: none; filter: blur(0); transition: opacity var(--motion-reveal) ease calc(.16s + var(--i, 0) * .055s), transform var(--motion-reveal) var(--spring-soft) calc(.16s + var(--i, 0) * .055s), filter var(--motion-reveal) ease calc(.16s + var(--i, 0) * .055s); }
 body .gm__who { display: grid; gap: 1px; margin: 0 0 6px; padding: 0 8px 10px; border-bottom: 1px solid var(--border); min-width: 0; }
 body .gm__who strong { font-size: 1rem; overflow-wrap: anywhere; }
 body .gm__who small { color: var(--text-muted); font-size: .78rem; overflow-wrap: anywhere; }
 body .gm__sep { height: 1px; margin: 4px 8px; background: var(--border); }
 body .gm__notice { margin: 4px 8px 0; font-size: .78rem; color: var(--danger-text, var(--text)); }
-body .gm .sb__menu-item { min-height: 44px; border-radius: 14px; }
+body .gm .sb__menu-item { min-height: 44px; border-radius: var(--r-ctrl); }
 @media (min-width: 920px) { body .gm { display: none; } }
 
 /* ---------- Carte d'urgence ---------- */
 body .ecard { box-shadow: var(--raise-md); }
 body .ecard__photo-frame { box-shadow: inset 0 0 0 4px #fff, 0 2px 8px -3px rgb(0 0 0 / .35); }
-body .ecard-qr { background: var(--bg); border-color: transparent; border-radius: 22px; box-shadow: var(--raise-sm); }
+body .ecard-qr { background: var(--bg); border-color: transparent; border-radius: var(--r-lg); box-shadow: var(--raise-sm); }
 body .ecard-qr__box { box-shadow: var(--press-sm); }
 body .ecard-qr__off { display: grid; gap: 10px; justify-items: start; padding: 16px; }
 body .ecard-qr__off p { margin: 0; }
@@ -201,7 +201,7 @@ body .ecard-qr__off p { margin: 0; }
 body .button { --goo-tone: var(--bg); position: relative; isolation: isolate; overflow: visible; }
 body .button.primary { --goo-tone: var(--primary); }
 body .button.ghost { --goo-tone: color-mix(in srgb, var(--text) 9%, var(--bg)); }
-body .button.small { border-radius: 14px; }
+body .button.small { border-radius: var(--r-ctrl); }
 body .button[aria-pressed="true"] { box-shadow: var(--press-sm); color: var(--primary-text); }
 body .button.primary[aria-pressed="true"] { color: var(--on-primary); }
 body .button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -210,7 +210,7 @@ body .button.danger { color: var(--danger); }
 body .button.primary.danger { --goo-tone: var(--danger); border-color: transparent; background: var(--danger); color: #fff; box-shadow: 4px 5px 12px color-mix(in srgb, var(--danger) 42%, transparent), -3px -3px 8px var(--neu-light); }
 body .button.primary.danger:hover { background: color-mix(in srgb, var(--danger) 92%, #fff); }
 /* contrôles flottants et cartes de marque : seule leur position ou leur couleur de fond change, jamais le type de bouton */
-body .feedback-fab { position: fixed; border-radius: 999px; }
+body .feedback-fab { position: fixed; border-radius: var(--r-pill); }
 /* « Remonter » : `body .button` (position: relative) l'emportait sur `body .public-scroll-top` et laissait le bouton dans le flux, collé à gauche. Plus spécifique, il reste fixé à droite, au-dessus du bouton d'avis. */
 body .button.public-scroll-top { position: fixed; left: auto; right: max(18px, env(safe-area-inset-right)); bottom: calc(74px + env(safe-area-inset-bottom)); }
 @media (max-width: 600px) { body .button.public-scroll-top { right: max(14px, env(safe-area-inset-right)); } }
@@ -218,7 +218,7 @@ body .pub-footer__card--brand .button.primary, body .pub-footer__card--brand .bu
 body .ax-submit { min-height: 54px; font-size: 1rem; }
 /* petits contrôles d'icône : des discrets */
 body .ax-back, body .ax-eye, body .sb__toggle, body .feedback-dialog__close, body .settings-modal__close, body .cookie-consent__close {
-  border: 0; background: transparent; box-shadow: none; color: var(--text-muted); transition: box-shadow .18s ease, color .18s ease;
+  border: 0; background: transparent; box-shadow: none; color: var(--text-muted); transition: box-shadow var(--motion-base) ease, color var(--motion-base) ease;
 }
 body .ax-back:active, body .ax-eye:active, body .sb__toggle:active, body .feedback-dialog__close:active, body .settings-modal__close:active, body .cookie-consent__close:active { box-shadow: var(--press-sm); }
 @media (hover: hover) {
@@ -239,7 +239,7 @@ body .modal-dialog, body .settings-modal, body .feedback-dialog, body .product-s
   position: relative; z-index: 1; border: 0; background: var(--bg); transform-origin: 50% 100%;
   box-shadow: 0 30px 70px -28px rgb(0 0 0 / .5), inset 2px 2px 0 var(--neu-light);
 }
-body .modal-dialog { border-radius: 26px; }
+body .modal-dialog { border-radius: var(--r-xl); }
 body .modal-note { border: 0; background: var(--bg); box-shadow: var(--press-sm); }
 body .modal-illustration { background: var(--bg); box-shadow: var(--press-sm); }
 body .modal-confirm[data-tone="danger"] .modal-illustration { color: var(--danger); }

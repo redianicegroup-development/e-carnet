@@ -60,7 +60,7 @@ test("gooey unique : boutons, modales et toast reprennent le ressort et les ombr
   // la goutte de la cloche est celle du menu du compte (classes gm__*), définie une seule fois dans soft-skin.css
   const skin = read("src/app/soft-skin.css");
   assert.match(skin, /body \.gm__goo \{[^}]*drop-shadow\(7px 8px 12px/);
-  assert.match(skin, /body \.gm__blob \{[^}]*\.7s var\(--spring\)/);
+  assert.match(skin, /body \.gm__blob \{[^}]*var\(--motion-morph\) var\(--spring\)/);
 });
 
 test("le toast de bienvenue est centré sur ordinateur comme sur téléphone et porte la goutte", () => {

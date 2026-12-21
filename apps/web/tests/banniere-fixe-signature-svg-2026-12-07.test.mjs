@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { adAllowedOn, adIsClosed, closeAd, resetAdDismissal } from "../src/lib/ad-banner.ts";
+import { num, token } from "./helpers/tokens.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (rel) => readFileSync(new URL(rel, root), "utf8");
@@ -72,7 +73,8 @@ test("le style colle la bannière sous l'en-tête et la masque comme lui en bas 
   const rule = css.match(/\.ad-dock \{[^}]*\}/)?.[0] ?? "";
   assert.match(rule, /position: sticky/);
   assert.match(rule, /var\(--ad-dock-top, 0px\)/);
-  assert.match(rule, /z-index: 34/, "sous l'en-tête (35), sous la barre (40) et son voile (39)");
+  assert.match(rule, /z-index: var\(--z-ad-dock\)/);
+  assert.equal(num("var(--z-ad-dock)"), 34, "sous l'en-tête (35), sous la barre (40) et son voile (39)");
   assert.match(css, /html\[data-at-footer="true"\] \.ad-dock/);
   assert.match(css, /\.ad-dock__close::after \{ content: ""; position: absolute; inset: -6px; \}/, "zone de toucher élargie");
 });

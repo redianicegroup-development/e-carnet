@@ -2,7 +2,7 @@
 .dossier { display: grid; gap: 14px; }
 .dossier__head { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .dossier__head h2 { margin: 2px 0 0; overflow-wrap: anywhere; }
-.dossier__role { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: 6px 0 0; padding: 3px 11px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--text); font-size: .82rem; font-weight: 750; overflow-wrap: anywhere; }
+.dossier__role { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: 6px 0 0; padding: 3px 11px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--text); font-size: .82rem; font-weight: 750; overflow-wrap: anywhere; }
 .dossier__role .icon { flex: 0 0 auto; }
 .dossier__list { display: grid; gap: 10px; margin: 0; }
 .dossier__list > div { display: grid; gap: 2px; min-width: 0; }
@@ -20,7 +20,7 @@
 /* Rubriques du dossier toujours ouvertes (Dossier patient, Dossier médecin) : lisibles d'un coup d'œil, sans rien déplier. */
 .dossier-sections { display: grid; gap: 14px; }
 .dossier-section { display: grid; gap: 12px; padding: 16px; }
-.dossier-section__head { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 18px; background: color-mix(in srgb, var(--primary) 12%, var(--bg)); }
+.dossier-section__head { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--r-panel); background: color-mix(in srgb, var(--primary) 12%, var(--bg)); }
 .dossier-section__head h3 { margin: 0; font-size: 1.05rem; }
 .dossier-section__head small { display: block; }
 .dossier-section__body { min-width: 0; }
@@ -45,12 +45,12 @@
 .dossier__head > div { flex: 1 1 auto; min-width: 0; }
 .dossier__head .section-intro { position: relative; z-index: 2; width: fit-content; max-width: 100%; }
 .dossier__toggle { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.dossier__toggle::after { content: ""; position: absolute; inset: 0; border-radius: 22px; }
+.dossier__toggle::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-lg); }
 .dossier__toggle:focus-visible { outline: none; }
 .dossier__toggle:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 4px; }
-.dossier__chevron { display: inline-grid; flex: 0 0 auto; place-items: center; color: var(--text-muted); transition: transform .2s ease; }
+.dossier__chevron { display: inline-grid; flex: 0 0 auto; place-items: center; color: var(--text-muted); transition: transform var(--motion-base) ease; }
 .dossier--foldable[data-open="true"] .dossier__chevron { transform: rotate(90deg); }
-.dossier__panel { display: grid; gap: 14px; min-width: 0; animation: dossier-panel-in .2s ease-out; }
+.dossier__panel { display: grid; gap: 14px; min-width: 0; animation: dossier-panel-in var(--motion-base) ease-out; }
 .dossier--unified .dossier__panel { gap: 6px; }
 @keyframes dossier-panel-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .dossier__chevron { transition: none; } .dossier__panel { animation: none; } }

@@ -8,7 +8,7 @@
 .settings-account-summary__copy h2, .settings-account-summary__copy p { overflow-wrap: anywhere; }
 
 /* Logo de structure : carré arrondi, image entière (un logo ne se recadre pas en rond). */
-.avatar--logo, .establishment-editor__logo .avatar { border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--primary-text); }
+.avatar--logo, .establishment-editor__logo .avatar { border-radius: var(--r-panel); border: 1px solid var(--border); background: var(--surface); color: var(--primary-text); }
 .avatar--logo img, .establishment-editor__logo .avatar img { border-radius: 0; object-fit: contain; padding: 4px; }
 .establishment-editor__logo { display: flex; align-items: center; gap: 14px; }
 .establishment-editor__logo p { margin: 0; font-size: .85rem; }

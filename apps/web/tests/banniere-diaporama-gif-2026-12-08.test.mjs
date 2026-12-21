@@ -76,7 +76,7 @@ test("le composant défile, s'arrête quand il faut, respecte « moins d'animati
 
 test("le style fait défiler une piste horizontale, balayable, avec pastilles", () => {
   const css = read("src/components/ad-banner.css");
-  assert.match(css, /\.ad-dock__track \{[^}]*display: flex;[^}]*transition: transform \.5s/);
+  assert.match(css, /\.ad-dock__track \{[^}]*display: flex;[^}]*transition: transform var\(--motion-reveal\)/);
   assert.match(css, /\.ad-dock__viewport \{[^}]*touch-action: pan-y/);
   assert.match(css, /\.ad-dock__slide \{ flex: 0 0 100%/);
   assert.match(css, /\.ad-dock__dot\[aria-current="true"\]::before/);

@@ -4,7 +4,7 @@
 .break-glass-form h2 { margin: 0; }
 .break-glass-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .break-glass-form__error { color: var(--danger); }
-.break-glass-form__confirm { display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px; border: 1px solid var(--border); border-radius: 12px; line-height: 1.45; cursor: pointer; }
+.break-glass-form__confirm { display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--r-field); line-height: 1.45; cursor: pointer; }
 .break-glass-form__confirm input { margin-top: 3px; accent-color: var(--primary); flex: 0 0 auto; }
 .break-glass-card { display: grid; gap: 14px; border-color: var(--danger); }
 .break-glass-card__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 18px; }
@@ -12,7 +12,7 @@
 .break-glass-timer { display: grid; justify-items: end; gap: 1px; text-align: right; }
 .break-glass-timer span, .break-glass-timer small { color: var(--text-muted); font-size: .8rem; }
 .break-glass-timer strong { font-size: 1.7rem; font-variant-numeric: tabular-nums; color: var(--primary-text); }
-.break-glass-card__blood { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface-tint); }
+.break-glass-card__blood { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; border-radius: var(--r-field); background: var(--surface-tint); }
 .break-glass-card__blood strong { font-size: 1.35rem; }
 .break-glass-card__block h3 { margin: 0 0 6px; font-size: 1rem; }
 .break-glass-card__block ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 5px; overflow-wrap: anywhere; }

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { num, token } from "./helpers/tokens.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (rel) => readFileSync(new URL(rel, root), "utf8");
@@ -41,9 +42,11 @@ test("le menu de l'avatar (dernier onglet de la barre basse) floute la page derr
   assert.match(sidebar, /!scrim\.current\?\.contains\(target\)/);
   const css = read("src/components/shell/sidebar.css");
   const rule = css.match(/\.sb__scrim \{[^}]*\}/)?.[0] ?? "";
-  assert.match(rule, /z-index: 39/);
+  assert.match(rule, /z-index: var\(--z-nav-veil\)/);
+  assert.equal(num("var(--z-nav-veil)"), 39);
   assert.match(rule, /backdrop-filter: blur\(6px\)/);
   assert.match(css, /@media \(min-width: 920px\) \{ \.sb__scrim \{ display: none; \} \}/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.sb__scrim \{ animation: none; \} \}/);
-  assert.match(css, /\.sb \{ position: fixed; z-index: 40;/);
+  assert.match(css, /\.sb \{ position: fixed; z-index: var\(--z-nav\);/);
+  assert.equal(num("var(--z-nav)"), 40, "la barre reste au-dessus de son voile (39)");
 });

@@ -1,29 +1,29 @@
 .attest-tile { display: grid; gap: 10px; text-align: left; }
 .attest-tile__head { display: flex; align-items: center; gap: 12px; }
-.attest-tile__count { margin-left: auto; min-width: 32px; padding: 2px 10px; border-radius: 999px; background: var(--primary, #3B826C); color: #fff; font-weight: 700; text-align: center; }
+.attest-tile__count { margin-left: auto; min-width: 32px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--primary, #3B826C); color: #fff; font-weight: 700; text-align: center; }
 .attest-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .attest-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .9rem; }
 .attest-files a { overflow-wrap: anywhere; }
 .attest-picker { display: grid; gap: 6px; max-height: 240px; overflow-y: auto; }
-.attest-picker label { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border, #E3D9C2); background: var(--surface, #fff); }
+.attest-picker label { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 10px; border-radius: var(--r-field); border: 1px solid var(--border, #E3D9C2); background: var(--surface, #fff); }
 .attest-picker input { width: 22px; height: 22px; flex: none; }
 .attest-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.attest-share { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--surface-muted, #FFF7E6); }
+.attest-share { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-ctrl); background: var(--surface-muted, #FFF7E6); }
 .attest-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Carte « Déclarations à attester » : même style que les tuiles (pastel aux couleurs de la palette choisie, objet en relief en bas à droite).
    Elle prend la couleur d'accent de la palette (--brand-3 : le jaune de Miel…), le compteur garde la couleur principale. */
 body .attest-tile {
   --hue: var(--brand-3, var(--primary)); --on-hue: var(--text);
-  position: relative; min-height: 150px; padding-bottom: 18px; border: 0; border-radius: 26px;
+  position: relative; min-height: 150px; padding-bottom: 18px; border: 0; border-radius: var(--r-xl);
   background: color-mix(in srgb, var(--hue) 32%, var(--surface, var(--bg))); box-shadow: none;
 }
 body .attest-tile__head { padding-right: 78px; }
 body .attest-tile__count { position: absolute; top: 14px; right: 14px; margin: 0; background: var(--primary, #3B826C); color: var(--on-primary, #fff); }
-body .attest-tile .button { justify-self: start; align-self: end; border-radius: 999px; }
+body .attest-tile .button { justify-self: start; align-self: end; border-radius: var(--r-pill); }
 /* objet en relief : badge sans fond propre, plaque arrière (::before) et plaque avant en dégradé (::after), icône par-dessus */
 body .attest-tile .carnet-accordion__badge {
-  position: absolute; right: 14px; bottom: 14px; isolation: isolate; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 20px; transform: rotate(-9deg);
+  position: absolute; right: 14px; bottom: 14px; isolation: isolate; display: grid; place-items: center; width: 60px; height: 60px; border-radius: var(--r-panel); transform: rotate(-9deg);
   background: none; box-shadow: none; color: var(--on-hue);
 }
 body .attest-tile .carnet-accordion__badge::before, body .attest-tile .carnet-accordion__badge::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }

@@ -11,13 +11,13 @@
 .access-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .access-card__time { margin: 0; font-weight: 700; color: var(--primary-text); }
 .access-past { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.access-past__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.access-past__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .access-past__row:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); }
 .access-past__row small { color: var(--text-muted); }
 
 /* Historique : une carte par professionnel */
 .access-pros { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.access-pro { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: var(--raise-sm, var(--shadow-sm)); transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+.access-pro { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-panel); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: var(--raise-sm, var(--shadow-sm)); transition: transform var(--motion-fast) ease, box-shadow var(--motion-fast) ease, border-color var(--motion-fast) ease; }
 .access-pro:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); }
 .access-pro:active { transform: scale(.99); box-shadow: var(--press-sm, var(--shadow-sm)); }
 .access-pro:focus-visible, .access-past__row:focus-visible, .access-dialog__close:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -28,17 +28,17 @@
 .access-pro__counts { font-size: .78rem; font-variant-numeric: tabular-nums; }
 
 /* Fenêtre de détail : feuille qui monte du bas sur mobile, boîte centrée sur grand écran */
-.access-backdrop { z-index: 1450; align-items: end; padding: 0; }
-.access-dialog { width: min(100%, 560px); max-height: 92dvh; justify-items: stretch; gap: 14px; padding: 20px 18px 18px; border-radius: 26px 26px 0 0; text-align: left; animation: access-sheet-up .32s var(--spring-soft, cubic-bezier(.2, .8, .2, 1)); }
-@media (min-width: 640px) { .access-backdrop { align-items: center; padding: 16px; } .access-dialog { border-radius: 26px; } }
+.access-backdrop { z-index: var(--z-modal-sheet); align-items: end; padding: 0; }
+.access-dialog { width: min(100%, 560px); max-height: 92dvh; justify-items: stretch; gap: 14px; padding: 20px 18px 18px; border-radius: 26px 26px 0 0; text-align: left; animation: access-sheet-up var(--motion-slow) var(--spring-soft, cubic-bezier(.2, .8, .2, 1)); }
+@media (min-width: 640px) { .access-backdrop { align-items: center; padding: 16px; } .access-dialog { border-radius: var(--r-xl); } }
 @keyframes access-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .access-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .access-dialog__close { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%; background: var(--bg); color: var(--text); cursor: pointer; }
 .access-dialog__summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-.access-chip { padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary-text); font-size: .78rem; font-weight: 700; }
+.access-chip { padding: 4px 11px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary-text); font-size: .78rem; font-weight: 700; }
 .access-chip--live { background: color-mix(in srgb, var(--primary) 22%, var(--surface)); }
 .access-sessions { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.access-session { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 18px; background: color-mix(in srgb, var(--bg) 70%, var(--surface)); }
+.access-session { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-panel); background: color-mix(in srgb, var(--bg) 70%, var(--surface)); }
 .access-session__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .access-session__head > div { display: grid; gap: 2px; min-width: 0; }
 .access-timeline { position: relative; display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -57,7 +57,7 @@
 .access-dialog__done { justify-self: stretch; }
 @media (prefers-reduced-motion: reduce) { .access-dialog { animation: none; } .access-pro { transition: none; } }
 .access-past__title { margin: 6px 0 0; font-size: .9rem; color: var(--text-muted); }
-.share-qr-connected { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary-text); text-align: left; }
+.share-qr-connected { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary-text); text-align: left; }
 .share-qr-connected > .icon { flex: 0 0 auto; margin-top: 2px; }
 
 /* Fenêtre « Partager en QR » (15/11/2026) : sur ordinateur elle est plus large et le QR se place à gauche, les détails à droite, sans compression

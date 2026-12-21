@@ -2,16 +2,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { num, token } from "./helpers/tokens.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (rel) => readFileSync(new URL(rel, root), "utf8");
 
 test("la bannière fixée est en 3:1 sur mobile et en 10:1 dès 920 px", () => {
   const css = read("src/components/ad-banner.css");
-  assert.match(css, /\.ad-dock__frame \{[^}]*aspect-ratio: 3 \/ 1;/);
-  assert.match(css, /@media \(min-width: 920px\) \{ \.ad-dock__frame \{ aspect-ratio: 10 \/ 1; \} \}/);
-  assert.match(css, /\.ad-frame--desktop \{ aspect-ratio: 10 \/ 1; \}/, "l'aperçu ordinateur de la console est en 10:1");
-  assert.match(css, /\.ad-frame--thumb\.ad-frame--wide \{ aspect-ratio: 10 \/ 1;/);
+  assert.match(css, /\.ad-dock__frame \{[^}]*aspect-ratio: var\(--ad-ratio-mobile\);/);
+  assert.equal(token("--ad-ratio-mobile"), "3 / 1");
+  assert.equal(token("--ad-ratio-desktop"), "10 / 1");
+  assert.match(css, /@media \(min-width: 920px\) \{ \.ad-dock__frame \{ aspect-ratio: var\(--ad-ratio-desktop\); \} \}/);
+  assert.match(css, /\.ad-frame--desktop \{ aspect-ratio: var\(--ad-ratio-desktop\); \}/, "l'aperçu ordinateur de la console est en 10:1");
+  assert.match(css, /\.ad-frame--thumb\.ad-frame--wide \{ aspect-ratio: var\(--ad-ratio-desktop\);/);
   assert.doesNotMatch(css, /7 \/ 1/, "plus aucune trace de l'ancien format");
 });
 

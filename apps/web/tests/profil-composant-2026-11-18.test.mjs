@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { num, token } from "./helpers/tokens.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../src");
 const read = (file) => readFileSync(path.join(root, file), "utf8");
@@ -44,7 +45,7 @@ test("une action peut renvoyer une phrase affichée dans la fiche, fermer la fic
 
 test("la fiche passe au-dessus des fenêtres d'action et sous les confirmations qu'elle déclenche", () => {
   const css = read("components/modal/modal.css");
-  const z = (selector) => Number(new RegExp(`\\.${selector} \\{[^}]*z-index: (\\d+)`).exec(css)?.[1]);
+  const z = (selector) => num(new RegExp(`\\.${selector} \\{[^}]*z-index: ([^;}]+)`).exec(css)?.[1] ?? "NaN");
   assert.ok(z("modal-backdrop--sheet") > z("modal-backdrop--panel"), "au-dessus d'une fenêtre d'action");
   assert.ok(z("modal-backdrop--sheet") < z("modal-backdrop--confirm"), "sous « Révoquer ce lien ? »");
   assert.match(read("components/ui/ProfileSheet.tsx"), /modal-backdrop modal-backdrop--sheet/);
