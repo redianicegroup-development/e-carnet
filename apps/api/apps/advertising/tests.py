@@ -1,4 +1,5 @@
 from datetime import timedelta
+import os
 from io import BytesIO
 from unittest import mock
 
@@ -64,19 +65,34 @@ class BannerImageTests(TestCase):
             build_variants(b"pas une image", MOBILE)
         with self.assertRaisesMessage(BannerImageError, "Image mobile : "):
             build_variants(png(2400, 240), b"pas une image")
-        with self.assertRaisesMessage(BannerImageError, "Image mobile : Image trop petite"):
-            build_variants(png(2400, 240), png(300, 100))
         with self.assertRaisesMessage(BannerImageError, "Image mobile : Importez une image"):
             build_variants(png(2400, 240), b"")
 
-    def test_rejects_small_and_oversized_files_and_accepts_the_minimum(self):
+    def test_any_size_and_ratio_is_accepted_and_a_small_image_only_gets_a_warning(self):
+        for size in ((900, 300), (1500, 150), (100, 100), (10, 10), (4000, 200), (300, 3000)):
+            variants = build_variants(png(*size), png(*size))
+            self.assertEqual(Image.open(BytesIO(variants["desktop"])).size, (2400, 240), size)
+            self.assertEqual(Image.open(BytesIO(variants["mobile"])).size, (750, 250), size)
+        self.assertIn("peut paraître floue", build_variants(png(300, 100), MOBILE)["notice"])
+        self.assertEqual(build_variants(png(2400, 240), MOBILE)["notice"], "")
         with self.assertRaises(BannerImageError):
-            build_variants(png(900, 300), MOBILE)
-        with self.assertRaises(BannerImageError):
-            build_variants(png(1500, 150), MOBILE)  # moins de 1600 px de large : trop flou une fois étiré sur un écran d'ordinateur
-        with self.assertRaises(BannerImageError):
-            build_variants(png(), b"x" * (5 * 1024 * 1024 + 1))
-        self.assertEqual(Image.open(BytesIO(build_variants(png(1600, 160), png(600, 200))["desktop"])).size, (2400, 240))
+            build_variants(png(), b"x" * (5 * 1024 * 1024 + 1))  # le seul plafond : le poids et la mémoire du serveur
+
+    def test_every_common_image_format_is_accepted(self):
+        source = Image.new("RGB", (1800, 600), (200, 40, 40))
+        for fmt in ("PNG", "JPEG", "WEBP", "GIF", "BMP", "TIFF", "AVIF", "MPO"):
+            buffer = BytesIO()
+            source.save(buffer, fmt, **({"save_all": True, "append_images": [source.copy()]} if fmt == "MPO" else {}))
+            variants = build_variants(buffer.getvalue(), buffer.getvalue())
+            self.assertFalse(variants["animated"], fmt)
+            self.assertEqual(Image.open(BytesIO(variants["desktop"])).size, (2400, 240), fmt)
+
+    def test_a_very_detailed_image_is_lightened_instead_of_refused(self):
+        noise = BytesIO()
+        Image.frombytes("RGB", (1600, 480), os.urandom(1600 * 480 * 3)).save(noise, "PNG")
+        variants = build_variants(noise.getvalue(), noise.getvalue())
+        self.assertLessEqual(len(variants["desktop"]), 200 * 1024)
+        self.assertLessEqual(len(variants["mobile"]), 200 * 1024)
 
     def test_an_animated_gif_stays_animated_in_its_variant(self):
         variants = build_variants(gif(frames=12, duration=80), gif(750, 250, frames=12, duration=80))
@@ -97,12 +113,15 @@ class BannerImageTests(TestCase):
         self.assertEqual(frames_of(mobile_only["desktop"])[2], 1)
         self.assertEqual(frames_of(mobile_only["mobile"])[2], 12)
 
-    def test_small_gifs_are_accepted_but_not_tiny_ones(self):
+    def test_small_gifs_stay_animated_and_only_get_a_warning_when_very_small(self):
         small = build_variants(gif(820, 82, frames=8), MOBILE)
         self.assertTrue(small["animated"])
         self.assertEqual(frames_of(small["desktop"])[1], (820, 82))
-        with self.assertRaises(BannerImageError):
-            build_variants(gif(500, 50, frames=6), MOBILE)
+        self.assertEqual(small["notice"], "")
+        tiny = build_variants(gif(500, 50, frames=6), MOBILE)
+        self.assertTrue(tiny["animated"])
+        self.assertEqual(frames_of(tiny["desktop"])[1], (500, 50))
+        self.assertIn("peut paraître floue", tiny["notice"])
 
     def test_a_gif_too_heavy_to_stay_animated_falls_back_to_the_still_image_with_a_message(self):
         with mock.patch.dict("apps.advertising.images.MAX_ANIMATED_BYTES", {"desktop": 2000, "mobile": 2000}):

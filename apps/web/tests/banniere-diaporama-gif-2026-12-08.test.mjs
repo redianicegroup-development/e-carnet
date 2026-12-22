@@ -89,6 +89,6 @@ test("la console admin annonce que le GIF reste animé, avec ses seuils, et sign
   assert.match(admin, /GIF animé : l’animation est conservée/);
   assert.match(admin, /const MIN_ANIMATED = \{ w: 800, h: 80 \}/);
   assert.match(admin, /item\.animated && <> <span className="badge declared">Animée<\/span><\/>/);
-  assert.match(admin, /created\.notice \? "Bannière publiée en image fixe" : "Bannière publiée"/);
+  assert.match(admin, /created\.notice\?\.includes\("image fixe"\) \? "Bannière publiée en image fixe" : "Bannière publiée"/);
   assert.match(admin, /elles défilent ensemble, toutes les 4 secondes/);
 });

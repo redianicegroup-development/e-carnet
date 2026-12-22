@@ -53,6 +53,6 @@ test("la console n'a plus de texte alternatif ni de lien : l'image suffit, avec 
   assert.match(admin, /image\/gif/);
   assert.match(admin, /10:1/);
   assert.match(admin, /3:1/);
-  assert.match(admin, /5 Mo au plus/);
+  assert.match(admin, /30 Mo au plus/);
   assert.match(read("app/admin/page.tsx"), /AdminBannersClient/);
 });

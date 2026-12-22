@@ -14,7 +14,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 SIZES = {"desktop": (2400, 240), "mobile": (750, 250)}
 RATIOS = {"desktop": 10, "mobile": 3}  # largeur / hauteur
 IDEAL = {"desktop": "2400 × 240", "mobile": "750 × 250"}
-# Minimum de la source : image fixe, puis image animée (les GIF publicitaires sont souvent plus petits qu'une photo).
+# Tailles conseillées, jamais exigées : toute image est acceptée, recadrée et agrandie au besoin. En dessous, un message prévient seulement qu'elle peut paraître floue.
 MIN_STILL = {"desktop": (1600, 160), "mobile": (600, 200)}
 MIN_ANIMATED = {"desktop": (800, 80), "mobile": (450, 150)}
 MAX_SOURCE_BYTES = 5 * 1024 * 1024
@@ -28,7 +28,8 @@ MAX_ANIMATED_BYTES = {"desktop": 900 * 1024, "mobile": 450 * 1024}
 MAX_SOURCE_FRAMES = 400
 MAX_KEPT_FRAMES = 50  # au-delà, on répartit : même durée totale, moins d'images
 DEFAULT_FRAME_MS = 100  # un GIF sans durée (ou ≤ 10 ms) tourne à 100 ms dans les navigateurs
-ALLOWED_FORMATS = {"PNG", "JPEG", "WEBP", "GIF"}
+ALLOWED_FORMATS = {"PNG", "JPEG", "WEBP", "GIF", "BMP", "TIFF", "MPO", "AVIF"}  # MPO : certains appareils photo de téléphone
+ANIMATABLE_FORMATS = {"PNG", "WEBP", "GIF", "AVIF"}  # un MPO ou un TIFF à plusieurs vues reste une image fixe
 
 
 class BannerImageError(ValueError):
@@ -51,32 +52,38 @@ def _crop(image, ratio, focus_x, focus_y):
     width, height = image.size
     target_height = width / ratio
     if height >= target_height:
-        top = round((height - target_height) * focus_y)
-        return image.crop((0, top, width, top + round(target_height)))
-    target_width = height * ratio
-    left = round((width - target_width) * focus_x)
-    return image.crop((left, 0, left + round(target_width), height))
+        rows = max(1, round(target_height))
+        top = round((height - rows) * focus_y)
+        return image.crop((0, top, width, top + rows))
+    columns = max(1, round(height * ratio))
+    left = round((width - columns) * focus_x)
+    return image.crop((left, 0, left + columns, height))
 
 
 def _fit(name, available_width):
     """Taille d'une variante animée : jamais agrandie, largeur multiple du rapport pour que la hauteur reste entière."""
     ratio = RATIOS[name]
     width = min(SIZES[name][0], available_width)
-    width -= width % ratio
+    width = max(ratio, width - width % ratio)
     return width, width // ratio
 
 
 def _encode(image):
-    for quality in (82, 72, 62, 52, 42):
-        buffer = BytesIO()
-        image.save(buffer, "WEBP", quality=quality, method=4)
-        if buffer.tell() <= MAX_VARIANT_BYTES:
-            return buffer.getvalue()
-    raise BannerImageError("Image trop détaillée pour tenir en 200 Ko : simplifiez-la ou réduisez ses détails.")
+    """WebP sous 200 Ko : on baisse la qualité, puis les dimensions. Une image très détaillée est allégée, jamais refusée."""
+    data = b""
+    for shrink in (1, 0.8, 0.64, 0.5):
+        candidate = image if shrink == 1 else image.resize((max(1, round(image.width * shrink)), max(1, round(image.height * shrink))), Image.LANCZOS)
+        for quality in (82, 72, 62, 52, 42, 32):
+            buffer = BytesIO()
+            candidate.save(buffer, "WEBP", quality=quality, method=4)
+            data = buffer.getvalue()
+            if len(data) <= MAX_VARIANT_BYTES:
+                return data
+    return data
 
 
 def _is_animated(image):
-    return bool(getattr(image, "is_animated", False)) and getattr(image, "n_frames", 1) > 1
+    return image.format in ANIMATABLE_FORMATS and bool(getattr(image, "is_animated", False)) and getattr(image, "n_frames", 1) > 1
 
 
 def _frame_ms(image):
@@ -107,8 +114,8 @@ def _encode_animated(frames, durations, limit):
 def _animated_variants(image, names, focus_x, focus_y):
     """{variante: WebP animé} pour les variantes demandées, ou None si l'animation ne tient pas dans le poids autorisé."""
     count = image.n_frames
-    if count > MAX_SOURCE_FRAMES:
-        raise BannerImageError(f"Image animée trop longue : {MAX_SOURCE_FRAMES} images au plus.")
+    if count > MAX_SOURCE_FRAMES or image.width * image.height > MAX_ANIMATED_FRAME_PIXELS:
+        return None  # trop longue ou trop grande pour la mémoire du serveur : l'appelant publie l'image fixe et le dit
     keep = {int(index * count / MAX_KEPT_FRAMES) for index in range(MAX_KEPT_FRAMES)} if count > MAX_KEPT_FRAMES else set(range(count))
     frames, durations, sizes = {name: [] for name in names}, [], None
     for index in range(count):
@@ -168,47 +175,38 @@ def _open(data):
     try:
         image = Image.open(BytesIO(data))
         if image.format not in ALLOWED_FORMATS:
-            raise BannerImageError("Format non pris en charge : PNG, JPG, WebP ou GIF.")
+            raise BannerImageError("Ce fichier n'est pas une image lisible : essayez en PNG ou JPG.")
         if image.width * image.height > MAX_SOURCE_PIXELS:
             raise BannerImageError("Image trop grande en pixels : 16 millions de pixels au plus (par exemple 5000 × 3000).")
         animated = _is_animated(image)
-        if animated and image.width * image.height > MAX_ANIMATED_FRAME_PIXELS:
-            raise BannerImageError("Image animée trop grande en pixels : réduisez-la (4 millions de pixels par image au plus, par exemple 3000 × 1000).")
         image.seek(0)
         image.load()
     except BannerImageError:
         raise
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, EOFError):
-        raise BannerImageError("Image illisible : importez un PNG, JPG, WebP ou GIF valide.")
+        raise BannerImageError("Image illisible : essayez en PNG ou JPG.")
     return image, animated
 
 
 def _render(image, animated, names, focus_x, focus_y):
-    """Génère les variantes `names` à partir d'une image ouverte : ({variante: bytes}, animée ?, message)."""
-    lead = names[0]  # le minimum exigé est celui de la première variante (l'ordinateur, plus exigeant, quand les deux sortent de la même image)
-    notice = ""
-    too_heavy = False
+    """Génère les variantes `names` à partir d'une image ouverte : ({variante: bytes}, animée ?, message). Aucune taille ni proportion n'est refusée."""
+    lead = names[0]  # la taille conseillée qui sert au message
+    notices = []
+    recommended = (MIN_ANIMATED if animated else MIN_STILL)[lead]
+    if image.width < recommended[0] or image.height < recommended[1]:
+        notices.append(f"Image plus petite que conseillé ({IDEAL[lead]} px) : elle peut paraître floue.")
     if animated:
-        min_width, min_height = MIN_ANIMATED[lead]
-        if image.width < min_width or image.height < min_height:
-            raise BannerImageError(f"Image animée trop petite : {min_width} × {min_height} px au minimum (idéal : {IDEAL[lead]}).")
         try:
             built = _animated_variants(image, names, focus_x, focus_y)
         except (OSError, ValueError, EOFError):
-            raise BannerImageError("Image animée illisible : importez un GIF, WebP ou PNG animé valide.")
+            raise BannerImageError("Image animée illisible : essayez un autre GIF, ou une image fixe.")
         if built is not None:
-            return built, True, ""
-        too_heavy = True
-        notice = "Cette image animée est trop lourde pour rester animée (900 Ko au plus sur ordinateur, 450 Ko sur mobile) : son image fixe a été publiée. Réduisez sa durée, ses couleurs ou sa taille pour garder l’animation."
+            return built, True, " ".join(notices)
+        notices.append("Cette image animée est trop lourde (ou trop grande, ou trop longue) pour rester animée : son image fixe a été publiée. Réduisez sa durée, ses couleurs ou sa taille pour garder l’animation.")
         image.seek(0)
     image = _flatten(image)
-    min_width, min_height = MIN_STILL[lead]
-    if image.width < min_width or image.height < min_height:
-        if too_heavy:
-            raise BannerImageError("Cette image animée est trop lourde pour rester animée (900 Ko au plus) et trop petite pour être publiée en image fixe : réduisez sa durée ou ses couleurs.")
-        raise BannerImageError(f"Image trop petite : {min_width} × {min_height} px au minimum (idéal : {IDEAL[lead]}).")
     built = {name: _encode(_crop(image, RATIOS[name], focus_x, focus_y).resize(SIZES[name], Image.LANCZOS)) for name in names}
-    return built, False, notice
+    return built, False, " ".join(notices)
 
 
 def _build_variants(data, mobile_data, focus_x=0.5, focus_y=0.5):

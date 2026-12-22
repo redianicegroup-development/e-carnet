@@ -40,15 +40,17 @@ class ImageLimitTests(SimpleTestCase):
             with self.assertRaisesMessage(BannerImageError, "trop grande en pixels"):
                 build_variants(png(2000, 1500), MOBILE)
 
-    def test_an_animated_image_above_the_frame_limit_is_refused(self):
+    def test_an_animated_image_above_the_frame_limit_is_published_as_a_still_image_with_a_message(self):
         with mock.patch.object(images, "MAX_ANIMATED_FRAME_PIXELS", 500_000):
-            with self.assertRaisesMessage(BannerImageError, "Image animée trop grande en pixels"):
-                build_variants(gif(1500, 500), MOBILE)
+            variants = build_variants(gif(1500, 500), MOBILE)
+        self.assertFalse(variants["animated"])
+        self.assertIn("image fixe a été publiée", variants["notice"])
+        self.assertEqual(Image.open(BytesIO(variants["desktop"])).size, (2400, 240))
 
-    def test_the_message_for_animated_images_names_the_new_limit(self):
-        with mock.patch.object(images, "MAX_ANIMATED_FRAME_PIXELS", 500_000):
-            with self.assertRaisesMessage(BannerImageError, "4 millions de pixels"):
-                build_variants(gif(1500, 500), MOBILE)
+    def test_a_too_long_animation_is_not_decoded_frame_by_frame(self):
+        with mock.patch.object(images, "MAX_SOURCE_FRAMES", 2):
+            variants = build_variants(gif(1500, 500, frames=3), MOBILE)
+        self.assertFalse(variants["animated"])
 
 
 class OneImageAtATimeTests(SimpleTestCase):

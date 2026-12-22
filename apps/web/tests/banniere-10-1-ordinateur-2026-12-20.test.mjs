@@ -33,7 +33,7 @@ test("la console exige les deux images : ordinateur 10:1 (2400 × 240 px) et mob
   assert.match(admin, /3:1 · 750 × 250 px conseillé/);
   assert.doesNotMatch(admin, /facultative/, "l'image mobile n'est plus facultative");
   assert.match(admin, /if \(!mobileFile\) \{ setError\("Importez aussi l’image mobile de la bannière\."\)/);
-  assert.match(admin, /form\.append\("image_mobile", mobileFile\)/);
+  assert.match(admin, /form\.append\("image_mobile", mobileUpload\)/);
   assert.match(admin, /disabled=\{busy \|\| !file \|\| !mobileFile\}/);
   assert.match(admin, /<BannerThumb src=\{item\.desktop_url\} wide \/>/);
   assert.match(admin, /Math\.abs\(natural\.w \/ natural\.h - 10\) < 0\.15/);
